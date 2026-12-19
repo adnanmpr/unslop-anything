@@ -1,0 +1,3 @@
+Build the home page of the website for Nine Loaves, a neighborhood bakery at 14 Mercer Street. People visit it to see what is baked today and when, the opening hours, and to reserve a sourdough loaf for Saturday, which usually sells out.
+
+Write it as one self-contained HTML file named before.html in the current directory, laid out for a 1440x900 desktop browser window. Use realistic sample data.

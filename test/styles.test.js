@@ -52,7 +52,7 @@ test("every style has a gallery image and a gallery entry", () => {
   for (const name of styles) {
     assert.ok(fs.existsSync(path.join(gallery, `${name}.png`)), `docs/styles/${name}.png missing`);
     assert.ok(page.includes(`](${name}.png)`), `${name}.png not shown in docs/styles/README.md`);
-    assert.ok(page.includes(`## ${name}\n`), `${name} has no section in docs/styles/README.md`);
+    assert.ok(new RegExp(`## ${name}\r?\n`).test(page), `${name} has no section in docs/styles/README.md`);
   }
 });
 

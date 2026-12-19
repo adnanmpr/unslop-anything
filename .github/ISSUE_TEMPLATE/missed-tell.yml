@@ -1,0 +1,52 @@
+name: Missed tell
+description: Generated-looking UI or copy that the detector did not flag.
+title: "Missed tell: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Show the code the detector should have caught, and one case it should leave alone if you have one.
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      description: The rule that should have caught it, or "new" if no rule covers it yet.
+      placeholder: new
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Snippet
+      description: The smallest piece of code that shows the tell. Remove anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: The finding you expected, and why this reads as generated.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What the detector printed instead, or "nothing".
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: framework
+    attributes:
+      label: Framework
+      description: The stack and file type, for example SwiftUI, Compose, Flutter, React Native, Next.js, Vue, plain HTML.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `node ~/.claude/skills/unslop-anything/scripts/detect.js --version` (swap in the skills folder from the README's install table for other agents, or write "plugin" if you installed it as a plugin).

@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1, viewport-fit=cover">
+<title>Fernly</title>
+<style>
+  :root {
+    --bg: #F4F1EA;
+    --surface: #FFFFFF;
+    --surface-2: #EDE9DF;
+    --ink: #1D2B22;
+    --ink-2: #5B675F;
+    --ink-3: #8C958F;
+    --line: rgba(29, 43, 34, 0.08);
+    --green: #2F6B47;
+    --green-soft: #DCE9DF;
+    --water: #2F7DB8;
+    --water-soft: #DDEBF6;
+    --late: #B9502F;
+    --late-soft: #F6E0D7;
+    --shadow: 0 1px 2px rgba(29,43,34,.06), 0 4px 14px rgba(29,43,34,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121713;
+      --surface: #1B221D;
+      --surface-2: #242D27;
+      --ink: #EEF2EC;
+      --ink-2: #A9B4AC;
+      --ink-3: #75817A;
+      --line: rgba(255,255,255,0.07);
+      --green: #7FC69A;
+      --green-soft: #22372A;
+      --water: #7DB8E6;
+      --water-soft: #1D2F3D;
+      --late: #EC8B6C;
+      --late-soft: #3A2620;
+      --shadow: none;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    width: 390px; height: 844px; margin: 0 auto; overflow: hidden; position: relative;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink); -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+  /* status bar */
+  .status {
+    position: absolute; top: 0; left: 0; right: 0; height: 54px; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 30px 0 34px; font-weight: 600; font-size: 16px;
+    background: linear-gradient(var(--bg) 70%, transparent);
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+
+  .scroll {
+    position: absolute; inset: 0; overflow-y: auto; padding: 58px 20px 120px;
+    scrollbar-width: none;
+  }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* header */
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 17px; color: var(--green); letter-spacing: -0.2px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .date { font-size: 13px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.4px; }
+  h1 { font-size: 30px; line-height: 1.12; letter-spacing: -0.6px; font-weight: 700; margin: 4px 0 16px; }
+
+  /* progress card */
+  .summary {
+    background: var(--surface); border-radius: 20px; padding: 16px 18px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 16px; margin-bottom: 26px;
+  }
+  .ring { width: 52px; height: 52px; flex: none; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring circle { transition: stroke-dashoffset .5s ease; }
+  .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .summary b { display: block; font-size: 15px; font-weight: 600; }
+  .summary small { font-size: 13px; color: var(--ink-2); }
+
+  /* sections */
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 10px; }
+  .section-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .section-head span { font-size: 13px; color: var(--ink-3); font-weight: 500; }
+  section { margin-bottom: 26px; }
+  .day-label { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 14px 4px 8px; }
+  .day-label:first-of-type { margin-top: 0; }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .plant {
+    background: var(--surface); border-radius: 18px; padding: 12px 12px 12px 12px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 12px;
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  .plant.leaving { opacity: 0; transform: translateX(24px) scale(.98); }
+  .plant.compact { padding: 10px 12px; border-radius: 16px; }
+  .thumb { width: 52px; height: 52px; border-radius: 14px; flex: none; display: grid; place-items: center; }
+  .compact .thumb { width: 42px; height: 42px; border-radius: 12px; }
+  .compact .thumb svg { width: 26px; height: 26px; }
+  .info { flex: 1; min-width: 0; }
+  .name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .tags { display: flex; gap: 6px; margin-top: 7px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--water-soft); color: var(--water); }
+  .tag.late { background: var(--late-soft); color: var(--late); }
+  .tag.plain { background: var(--surface-2); color: var(--ink-2); font-weight: 500; }
+
+  .water-btn {
+    flex: none; height: 40px; padding: 0 14px 0 11px; border-radius: 99px; background: var(--water); color: #fff;
+    display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600;
+    transition: transform .15s ease, background .2s ease;
+  }
+  @media (prefers-color-scheme: dark) { .water-btn { color: #0F1A22; } }
+  .water-btn:active { transform: scale(.94); }
+  .water-btn.done { background: var(--green); }
+  .water-sm {
+    flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--water-soft); color: var(--water);
+    display: grid; place-items: center; transition: transform .15s ease;
+  }
+  .water-sm:active { transform: scale(.9); }
+  .when { font-size: 13px; color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+
+  .empty {
+    background: var(--green-soft); color: var(--green); border-radius: 18px; padding: 22px 18px; text-align: center;
+  }
+  .empty b { display: block; font-size: 16px; margin: 6px 0 2px; }
+  .empty small { font-size: 13px; opacity: .85; }
+
+  /* FAB + tab bar */
+  .fab {
+    position: absolute; right: 20px; bottom: 104px; z-index: 6; height: 52px; padding: 0 20px 0 16px;
+    border-radius: 99px; background: var(--green); color: #fff; font-weight: 600; font-size: 15px;
+    display: flex; align-items: center; gap: 6px; box-shadow: 0 6px 20px rgba(47,107,71,.35);
+  }
+  @media (prefers-color-scheme: dark) { .fab { color: #0E1A12; } }
+  .fab:active { transform: scale(.96); }
+  .tabbar {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 86px; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding-top: 8px;
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 500; color: var(--ink-3); width: 72px; }
+  .tab.active { color: var(--green); }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--ink); z-index: 9; }
+
+  /* toast */
+  .toast {
+    position: absolute; left: 20px; right: 20px; bottom: 100px; z-index: 7;
+    background: var(--ink); color: var(--bg); border-radius: 14px; padding: 13px 14px 13px 16px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500;
+    transform: translateY(20px); opacity: 0; pointer-events: none; transition: all .25s ease;
+  }
+  .toast.show { transform: none; opacity: 1; pointer-events: auto; }
+  .toast button { color: var(--green-soft); font-weight: 700; padding: 4px 6px; }
+  @media (prefers-color-scheme: dark) { .toast button { color: var(--green); } }
+  .toast.show ~ .fab { opacity: 0; pointer-events: none; }
+
+  /* sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(10,16,12,.38); z-index: 10; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--bg);
+    border-radius: 24px 24px 0 0; padding: 8px 20px 34px; max-height: 780px; overflow-y: auto;
+    transform: translateY(100%); transition: transform .32s cubic-bezier(.2,.8,.2,1);
+  }
+  .sheet.open { transform: none; }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--ink-3); opacity: .4; margin: 0 auto 12px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .sheet-head h3 { font-size: 17px; font-weight: 600; }
+  .sheet-head button { font-size: 16px; color: var(--green); padding: 4px; }
+  .sheet-head .save { font-weight: 700; }
+  .sheet-head .save:disabled { color: var(--ink-3); cursor: default; }
+  .field { margin-bottom: 18px; }
+  .field > label, .field > .lbl { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 0 4px 7px; }
+  .field input[type=text] {
+    width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface);
+    padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink);
+  }
+  .field input::placeholder { color: var(--ink-3); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    height: 36px; padding: 0 14px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line);
+    font-size: 14px; font-weight: 500; color: var(--ink-2);
+  }
+  .chip[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+  @media (prefers-color-scheme: dark) { .chip[aria-pressed="true"] { color: #0E1A12; } }
+  .stepper {
+    display: flex; align-items: center; justify-content: space-between; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px; height: 52px; padding: 0 6px 0 16px;
+  }
+  .stepper b { font-size: 16px; font-weight: 600; }
+  .stepper .btns { display: flex; gap: 6px; }
+  .stepper button { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); font-size: 20px; font-weight: 500; display: grid; place-items: center; }
+  .hint { font-size: 12px; color: var(--ink-3); margin: 7px 4px 0; }
+</style>
+</head>
+<body>
+
+<div class="status" aria-hidden="true">
+  <span>9:41</span>
+  <span class="status-icons">
+    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.5c2.3 0 4.4.9 5.9 2.4l1.1-1.1A9.9 9.9 0 0 0 8 1 9.9 9.9 0 0 0 1 3.8l1.1 1.1A8.4 8.4 0 0 1 8 2.5Zm0 3c1.5 0 2.8.6 3.8 1.5l1.1-1.1A6.9 6.9 0 0 0 8 4a6.9 6.9 0 0 0-4.9 1.9L4.2 7A5.4 5.4 0 0 1 8 5.5Zm0 3c.7 0 1.3.3 1.7.7L8 11 6.3 9.2c.4-.4 1-.7 1.7-.7Z" fill="currentColor"/></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" opacity=".5"/></svg>
+  </span>
+</div>
+
+<main class="scroll" id="scroll">
+  <div class="top">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 13c-4 0-7-3-7-8 4 0 7 3 7 8Zm0-2c0-4 2.5-7 7-7 0 4.5-3 7-7 7Z" fill="currentColor"/></svg>
+      Fernly
+    </div>
+    <div class="avatar" aria-label="Profile">MR</div>
+  </div>
+  <div class="date" id="date"></div>
+  <h1 id="headline"></h1>
+
+  <div class="summary">
+    <div class="ring">
+      <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+        <circle cx="26" cy="26" r="22" fill="none" stroke="var(--surface-2)" stroke-width="6"/>
+        <circle id="ringArc" cx="26" cy="26" r="22" fill="none" stroke="var(--green)" stroke-width="6" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+      </svg>
+      <span id="ringText"></span>
+    </div>
+    <div>
+      <b id="sumTitle"></b>
+      <small id="sumSub"></small>
+    </div>
+  </div>
+
+  <section aria-labelledby="todayH">
+    <div class="section-head"><h2 id="todayH">Water today</h2><span id="todayCount"></span></div>
+    <div class="list" id="todayList"></div>
+  </section>
+
+  <section aria-labelledby="soonH">
+    <div class="section-head"><h2 id="soonH">Coming up</h2><span id="plantCount"></span></div>
+    <div id="soonList"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="undoBtn">Undo</button></div>
+
+<button class="fab" id="addBtn" aria-label="Add a plant">
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  Add plant
+</button>
+
+<nav class="tabbar" aria-label="Main">
+  <button class="tab active" aria-current="page">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 3.4 5.5 6.6 5.5 9.8a5.5 5.5 0 0 1-11 0c0-3.2 2.5-6.4 5.5-9.8Z" fill="currentColor"/></svg>
+    Today
+  </button>
+  <button class="tab">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 14c-4 0-6.5-2.7-6.5-7 4 0 6.5 2.7 6.5 7Zm0-2c0-4 2.3-6.5 6.5-6.5 0 4-2.5 6.5-6.5 6.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    My plants
+  </button>
+  <button class="tab">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    Schedule
+  </button>
+  <button class="tab">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    Settings
+  </button>
+</nav>
+<div class="home-ind" aria-hidden="true"></div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="grabber"></div>
+  <div class="sheet-head">
+    <button id="cancelBtn">Cancel</button>
+    <h3 id="sheetTitle">New plant</h3>
+    <button class="save" id="saveBtn" disabled>Add</button>
+  </div>
+  <div class="field">
+    <label for="fName">Name</label>
+    <input type="text" id="fName" placeholder="e.g. Basil on the sill" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="fSpecies">Plant type <span style="font-weight:400;color:var(--ink-3)">(optional)</span></label>
+    <input type="text" id="fSpecies" placeholder="e.g. Ocimum basilicum" autocomplete="off">
+  </div>
+  <div class="field">
+    <span class="lbl">Room</span>
+    <div class="chips" id="roomChips"></div>
+  </div>
+  <div class="field">
+    <span class="lbl">Water every</span>
+    <div class="stepper">
+      <b id="freqText">7 days</b>
+      <div class="btns">
+        <button id="freqMinus" aria-label="Fewer days">−</button>
+        <button id="freqPlus" aria-label="More days">+</button>
+      </div>
+    </div>
+  </div>
+  <div class="field">
+    <span class="lbl">Last watered</span>
+    <div class="chips" id="lastChips"></div>
+    <p class="hint" id="nextHint"></p>
+  </div>
+</div>
+
+<script>
+const DAY = 86400000;
+const today = new Date(); today.setHours(0,0,0,0);
+const daysAgo = n => new Date(today.getTime() - n * DAY);
+
+// kind picks the thumbnail glyph; hue tints its tile
+let plants = [
+  { id: 1,  name: "Monty",            species: "Monstera deliciosa",      room: "Living room", every: 7,  last: daysAgo(9),  kind: "monstera",  hue: 145 },
+  { id: 2,  name: "Fiddle-leaf fig",  species: "Ficus lyrata",            room: "Living room", every: 10, last: daysAgo(10), kind: "broad",     hue: 120 },
+  { id: 3,  name: "Calathea",         species: "Calathea orbifolia",      room: "Bedroom",     every: 5,  last: daysAgo(5),  kind: "round",     hue: 160 },
+  { id: 4,  name: "Fern in the shower", species: "Nephrolepis exaltata",  room: "Bathroom",    every: 3,  last: daysAgo(4),  kind: "fern",      hue: 105 },
+  { id: 5,  name: "Golden pothos",    species: "Epipremnum aureum",       room: "Kitchen",     every: 7,  last: daysAgo(6),  kind: "trail",     hue: 85  },
+  { id: 6,  name: "Bird of paradise", species: "Strelitzia nicolai",      room: "Living room", every: 8,  last: daysAgo(7),  kind: "broad",     hue: 135 },
+  { id: 7,  name: "Peace lily",       species: "Spathiphyllum wallisii",  room: "Bedroom",     every: 6,  last: daysAgo(4),  kind: "tall",      hue: 150 },
+  { id: 8,  name: "Zed",              species: "Zamioculcas zamiifolia",  room: "Office",      every: 14, last: daysAgo(12), kind: "round",     hue: 130 },
+  { id: 9,  name: "Pilea",            species: "Pilea peperomioides",     room: "Kitchen",     every: 7,  last: daysAgo(4),  kind: "round",     hue: 95  },
+  { id: 10, name: "Aloe",             species: "Aloe vera",               room: "Kitchen",     every: 21, last: daysAgo(17), kind: "succulent", hue: 170 },
+  { id: 11, name: "String of pearls", species: "Senecio rowleyanus",      room: "Office",      every: 10, last: daysAgo(5),  kind: "trail",     hue: 110 },
+  { id: 12, name: "Snake plant",      species: "Dracaena trifasciata",    room: "Hallway",     every: 14, last: daysAgo(8),  kind: "tall",      hue: 75  },
+];
+let wateredToday = new Set();
+
+const GLYPHS = {
+  monstera: '<path d="M16 28V17" stroke-width="1.8" stroke-linecap="round"/><path d="M16 18c-6.5 0-10-4.2-10-10 0-1.6 1.2-3 3-3 3.7 0 7 2.6 7 6 0-3.4 3.3-6 7-6 1.8 0 3 1.4 3 3 0 5.8-3.5 10-10 10Z"/><path d="M10 9.5l2 2M22 9.5l-2 2M16 11v3" stroke-width="1.4" stroke-linecap="round" class="cut"/>',
+  broad:    '<path d="M16 28V14" stroke-width="1.8" stroke-linecap="round"/><path d="M16 16C9 16 7 9 9 4c5 0 8 4.5 7 12Z"/><path d="M16 19c6.5 0 9-5.5 7.5-10-4.6 0-8 3.6-7.5 10Z"/>',
+  round:    '<path d="M16 28V18M16 22l-5-5M16 21l5-6" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="11" r="5"/><circle cx="9" cy="15" r="3.6"/><circle cx="23" cy="13" r="3.6"/>',
+  fern:     '<path d="M16 28C16 18 13 10 8 4" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M15.5 22l-5-1.5M14.8 18l-5.2-2M13.6 14l-5-2.6M12 10.5 8 7.5M16 22l5-2.5M15.4 18l4.6-3M14.4 14l4-3.4M13 10.5l2.8-3.8" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+  trail:    '<path d="M8 10h16l-2 6H10Z"/><path d="M11 16c-1 4-3 6-3 10M16 16c0 4 1 7 0 11M21 16c1 3 3 5 3 9" stroke-width="1.4" stroke-linecap="round" fill="none"/><circle cx="8" cy="22" r="1.8"/><circle cx="16.5" cy="24" r="1.8"/><circle cx="23.5" cy="21" r="1.8"/><path d="M12 10c0-3 2-5 4-6 2 1 4 3 4 6"/>',
+  tall:     '<path d="M12 28c-1-8-1-15 1-24 2 8 2 16 0 24ZM17 28c0-7 1-13 4-19 1 7 0 13-2 19ZM14 28c-3-5-6-8-8-14 4 3 6 7 7 12Z"/>',
+  succulent:'<path d="M16 26c-1.5-6-1.5-12 0-20 1.5 8 1.5 14 0 20ZM15 26c-4-3-7-8-8-14 4 3 7 8 8 14ZM17 26c4-3 7-8 8-14-4 3-7 8-8 14ZM14 27c-4 0-7-2-9-5 4 0 7 2 9 5ZM18 27c4 0 7-2 9-5-4 0-7 2-9 5Z"/>',
+};
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+function thumb(p) {
+  const bg = dark ? `hsl(${p.hue} 22% 20%)` : `hsl(${p.hue} 35% 90%)`;
+  const fg = dark ? `hsl(${p.hue} 40% 62%)` : `hsl(${p.hue} 45% 32%)`;
+  return `<div class="thumb" style="background:${bg}"><svg width="32" height="32" viewBox="0 0 32 32" fill="${fg}" stroke="${fg}" aria-hidden="true">${GLYPHS[p.kind]}</svg></div>`;
+}
+const drop = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 3.4 5.5 6.6 5.5 9.8a5.5 5.5 0 0 1-11 0c0-3.2 2.5-6.4 5.5-9.8Z" fill="currentColor"/></svg>`;
+const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const dueIn = p => Math.round((p.last.getTime() + p.every * DAY - today.getTime()) / DAY);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const dayName = n => n === 1 ? 'Tomorrow'
+  : new Date(today.getTime() + n * DAY).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+const lastText = p => {
+  const d = Math.round((today - p.last) / DAY);
+  return d === 0 ? 'Watered today' : d === 1 ? 'Watered yesterday' : `Last watered ${d} days ago`;
+};
+
+function render() {
+  document.getElementById('date').textContent =
+    today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  const due = plants.filter(p => dueIn(p) <= 0).sort((a, b) => dueIn(a) - dueIn(b));
+  const later = plants.filter(p => dueIn(p) > 0).sort((a, b) => dueIn(a) - dueIn(b) || a.name.localeCompare(b.name));
+  const doneCount = wateredToday.size;
+  const totalToday = due.length + doneCount;
+
+  document.getElementById('headline').innerHTML = due.length
+    ? `${due.length} ${due.length === 1 ? 'plant is' : 'plants are'}<br>thirsty today`
+    : `Everyone's<br>had a drink`;
+
+  const frac = totalToday ? doneCount / totalToday : 1;
+  document.getElementById('ringArc').style.strokeDashoffset = 138.2 * (1 - frac);
+  document.getElementById('ringText').textContent = `${doneCount}/${totalToday}`;
+  const overdue = due.filter(p => dueIn(p) < 0).length;
+  document.getElementById('sumTitle').textContent = due.length
+    ? `${doneCount} of ${totalToday} watered today` : 'All done for today';
+  document.getElementById('sumSub').textContent = due.length
+    ? (overdue ? `${overdue} overdue · start with ${due[0].name}` : 'Nothing overdue — nice work')
+    : (later.length ? `Next up: ${later[0].name}, ${dayName(dueIn(later[0])).toLowerCase().startsWith('tomorrow') ? 'tomorrow' : dayName(dueIn(later[0])).split(',')[0]}` : '');
+
+  document.getElementById('todayCount').textContent = due.length ? `${due.length} left` : '';
+  document.getElementById('plantCount').textContent = `${plants.length} plants`;
+
+  document.getElementById('todayList').innerHTML = due.length ? due.map(p => {
+    const n = dueIn(p);
+    const tag = n < 0
+      ? `<span class="tag late">${-n === 1 ? '1 day' : -n + ' days'} overdue</span>`
+      : `<span class="tag">Due today</span>`;
+    return `<article class="plant" data-id="${p.id}">
+      ${thumb(p)}
+      <div class="info">
+        <div class="name">${esc(p.name)}</div>
+        <div class="meta">${esc(p.room)} · every ${p.every} days</div>
+        <div class="tags">${tag}</div>
+      </div>
+      <button class="water-btn" data-water="${p.id}" aria-label="Mark ${esc(p.name)} as watered">${drop()}Water</button>
+    </article>`;
+  }).join('') : `<div class="empty">${drop(26)}<b>All caught up</b><small>${lastWateredSummary()}</small></div>`;
+
+  // group upcoming plants by day
+  let html = '', current = null;
+  for (const p of later) {
+    const n = dueIn(p);
+    const label = n <= 7 ? dayName(n) : 'Later';
+    if (label !== current) {
+      if (current !== null) html += '</div>';
+      html += `<div class="day-label">${label}</div><div class="list">`;
+      current = label;
+    }
+    html += `<article class="plant compact" data-id="${p.id}">
+      ${thumb(p)}
+      <div class="info">
+        <div class="name">${esc(p.name)}</div>
+        <div class="meta">${esc(p.room)} · ${lastText(p)}</div>
+      </div>
+      ${wateredToday.has(p.id)
+        ? `<span class="when" style="color:var(--green)">Done ✓</span>`
+        : `<button class="water-sm" data-water="${p.id}" aria-label="Water ${esc(p.name)} early">${drop(17)}</button>`}
+    </article>`;
+  }
+  if (current !== null) html += '</div>';
+  document.getElementById('soonList').innerHTML = html;
+}
+
+function lastWateredSummary() {
+  const n = later => later;
+  const next = plants.filter(p => dueIn(p) > 0).sort((a, b) => dueIn(a) - dueIn(b))[0];
+  return next ? `${next.name} is next — ${dayName(dueIn(next)).split(',')[0].toLowerCase()}.` : '';
+}
+
+/* watering + undo */
+let undo = null, toastTimer;
+function water(id, btn) {
+  const p = plants.find(x => x.id === id);
+  undo = { id, last: p.last, wasDone: wateredToday.has(id) };
+  p.last = new Date(today);
+  wateredToday.add(id);
+  const card = btn.closest('.plant');
+  if (btn.classList.contains('water-btn')) {
+    btn.classList.add('done');
+    btn.innerHTML = check + 'Done';
+    setTimeout(() => card.classList.add('leaving'), 280);
+    setTimeout(render, 560);
+  } else {
+    render();
+  }
+  showToast(`${p.name} watered · next in ${p.every} days`);
+}
+function showToast(text) {
+  document.getElementById('toastText').textContent = text;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 4000);
+}
+document.getElementById('undoBtn').onclick = () => {
+  if (!undo) return;
+  const p = plants.find(x => x.id === undo.id);
+  p.last = undo.last;
+  if (!undo.wasDone) wateredToday.delete(undo.id);
+  undo = null;
+  document.getElementById('toast').classList.remove('show');
+  render();
+};
+document.getElementById('scroll').addEventListener('click', e => {
+  const b = e.target.closest('[data-water]');
+  if (b && !b.classList.contains('done')) water(+b.dataset.water, b);
+});
+
+/* add-plant sheet */
+const ROOMS = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Office', 'Hallway'];
+const LASTS = [['Today', 0], ['Yesterday', 1], ['3 days ago', 3], ['A week ago', 7]];
+const form = { room: 'Living room', every: 7, lastAgo: 0 };
+const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+const nameIn = document.getElementById('fName'), speciesIn = document.getElementById('fSpecies');
+
+function chips(el, items, isOn, onPick) {
+  el.innerHTML = items.map(([label, val], i) =>
+    `<button class="chip" data-i="${i}" aria-pressed="${isOn(val)}">${label}</button>`).join('');
+  el.onclick = e => { const c = e.target.closest('.chip'); if (c) { onPick(items[c.dataset.i][1]); renderForm(); } };
+}
+function renderForm() {
+  chips(document.getElementById('roomChips'), ROOMS.map(r => [r, r]), v => v === form.room, v => form.room = v);
+  chips(document.getElementById('lastChips'), LASTS, v => v === form.lastAgo, v => form.lastAgo = v);
+  document.getElementById('freqText').textContent = form.every === 1 ? 'Every day' : `${form.every} days`;
+  const n = form.every - form.lastAgo;
+  document.getElementById('nextHint').textContent =
+    n <= 0 ? 'Fernly will ask you to water it today.' : `Next watering: ${dayName(n).split(',')[0].replace(/^Tomorrow$/, 'tomorrow')}.`;
+  document.getElementById('saveBtn').disabled = !nameIn.value.trim();
+}
+function openSheet() {
+  nameIn.value = ''; speciesIn.value = '';
+  Object.assign(form, { room: 'Living room', every: 7, lastAgo: 0 });
+  renderForm();
+  sheet.classList.add('open'); scrim.classList.add('open'); sheet.setAttribute('aria-hidden', 'false');
+  setTimeout(() => nameIn.focus(), 320);
+}
+function closeSheet() {
+  sheet.classList.remove('open'); scrim.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true');
+  document.getElementById('addBtn').focus();
+}
+document.getElementById('addBtn').onclick = openSheet;
+document.getElementById('cancelBtn').onclick = closeSheet;
+scrim.onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) closeSheet(); });
+nameIn.oninput = renderForm;
+document.getElementById('freqMinus').onclick = () => { form.every = Math.max(1, form.every - 1); renderForm(); };
+document.getElementById('freqPlus').onclick = () => { form.every = Math.min(60, form.every + 1); renderForm(); };
+document.getElementById('saveBtn').onclick = () => {
+  const name = nameIn.value.trim();
+  if (!name) return;
+  const kinds = Object.keys(GLYPHS);
+  const id = Math.max(...plants.map(p => p.id)) + 1;
+  plants.push({
+    id, name, species: speciesIn.value.trim(), room: form.room, every: form.every,
+    last: daysAgo(form.lastAgo), kind: kinds[id % kinds.length], hue: 80 + (id * 37) % 100,
+  });
+  closeSheet();
+  render();
+  showToast(`${name} added to your plants`);
+  undo = null;
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`[data-id="${id}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+};
+[nameIn, speciesIn].forEach(i => i.addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('saveBtn').click();
+}));
+
+render();
+</script>
+</body>
+</html>

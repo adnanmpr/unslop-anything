@@ -97,6 +97,13 @@ Bad: "Classic AI slop." It is generic, which is the thing we are treating.
 
 List what changed by screen. Capture before and after screenshots of the same screen, same data, same device, same appearance, when you can. Then run the self-check in [treatment.md](treatment.md) and give the new score.
 
+End with a Rewritten list: every string you changed or wrote, old to new, with the file it lives in and the tell it fixes. Rewritten copy is where a fix is most likely to say something the product never said, so the owner reads this list first. Leave it out when no copy changed.
+
+```text
+Rewritten
+- <file:line> "<old>" -> "<new>" (<tell or rule id>)
+```
+
 ## Saving the visit
 
 Write the report to `.unslop-anything/visits/<YYYY-MM-DD-HHmm>-<scope>.md`, with the local time in 24-hour form and the scope as a short slug of the screens ("home", "checkout-flow"). If that file already exists, add `-2`, `-3`, and so on before `.md`; never overwrite a visit. Skip saving if `.unslop-anything/chart.md` says `Visits: off`.

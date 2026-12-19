@@ -3,7 +3,11 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-const args = process.argv.slice(2);
+// `--agent=claude` is the same as `--agent claude`, as it is for `detect`.
+const args = process.argv.slice(2).flatMap((arg) => {
+  const m = /^(--agent|--dir)=([\s\S]*)$/.exec(arg);
+  return m ? [m[1], m[2]] : [arg];
+});
 const root = path.join(__dirname, "..");
 const skill = path.join(root, "skills", "unslop-anything");
 
@@ -28,7 +32,14 @@ if (args.includes("--version") || args.includes("-v")) {
 }
 
 function homeFolder() {
-  const home = os.homedir();
+  // Windows throws instead of returning "" when HOME (USERPROFILE) is empty: uv_os_homedir
+  // returns ENOENT (issue #1897). The message below is the one the user should see on every OS.
+  let home;
+  try {
+    home = os.homedir();
+  } catch {
+    home = "";
+  }
   if (!home || !path.isAbsolute(home)) {
     console.error("Could not find your home folder. Set HOME (USERPROFILE on Windows) to an absolute path.");
     process.exit(1);
@@ -56,7 +67,7 @@ const usage = `Usage:
   npx unslop-anything --dir <folder>       install into any skills folder
   npx unslop-anything detect [paths...]    scan mobile and web source for slop
   npx unslop-anything record [--check]     record links, fields and handlers before a treatment, then check none went missing
-  npx unslop-anything hook [--project]     run the detector after each edit Claude Code makes (--remove takes it out)
+  npx unslop-anything hook [--project]     run the detector after each edit Claude Code makes, in projects with a .unslop-anything folder (--remove takes it out)
   npx unslop-anything --version            print the package version`;
 
 function option(name) {
@@ -75,8 +86,11 @@ const known = [...withValue, "--project", "--help", "-h"];
 const seen = new Set();
 for (let i = 0; i < args.length; i++) {
   if (withValue.includes(args[i])) {
-    if (!args[i + 1] || args[i + 1].startsWith("--")) {
-      console.error(usage);
+    if (!args[i + 1] || args[i + 1].startsWith("-")) {
+      const reason = args[i] === "--agent"
+        ? `Missing value for --agent. Choose from ${Object.keys(AGENTS).join(", ")}.`
+        : "Missing value for --dir. Pass the skills folder to install into.";
+      console.error(`${reason}\n\n${usage}`);
       process.exit(1);
     }
     if (seen.has(args[i])) {
@@ -102,7 +116,9 @@ if (args.includes("--dir") && (args.includes("--agent") || args.includes("--proj
 function removeOldSkill(base) {
   const old = path.join(base, "unslopovich");
   try {
-    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(path.join(old, "SKILL.md"), "utf8"));
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(
+      fs.readFileSync(path.join(old, "SKILL.md"), "utf8").replace(/^\uFEFF/, ""),
+    );
     if (front && /^name:\s*unslopovich\s*$/m.test(front[1])) {
       fs.rmSync(old, { recursive: true, force: true });
     }
@@ -186,6 +202,16 @@ function copySkill(base) {
   if (overlapsSkill(dest)) {
     throw new Error(`${dest} is where the skill is installed from, so there is nothing to install.`);
   }
+  let head = null;
+  try {
+    head = fs
+      .readFileSync(path.join(base, "SKILL.md"), "utf8")
+      .replace(/^\uFEFF/, "")
+      .match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  } catch {}
+  if (head && /^name:\s*unslop-anything\s*$/m.test(head[1])) {
+    throw new Error(`${base} is the skill folder itself. Pass the folder that holds it: ${path.dirname(base)}`);
+  }
   let found = null;
   try {
     found = fs.lstatSync(dest);
@@ -225,8 +251,12 @@ if (dir) {
 const project = args.includes("--project");
 const requested = option("--agent");
 let agents;
-if (requested) {
-  agents = requested.split(",").map((a) => a.trim().toLowerCase());
+if (requested !== null) {
+  agents = [...new Set(requested.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean))];
+  if (!agents.length) {
+    console.error(`No agent named. Choose from ${Object.keys(AGENTS).join(", ")}.`);
+    process.exit(1);
+  }
   const unknown = agents.filter((a) => !Object.hasOwn(AGENTS, a));
   if (unknown.length) {
     console.error(`Unknown agent: ${unknown.join(", ")}. Choose from ${Object.keys(AGENTS).join(", ")}.`);

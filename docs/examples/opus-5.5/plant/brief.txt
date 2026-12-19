@@ -1,0 +1,3 @@
+Build the home screen of an iPhone app called Fernly that helps someone look after their 12 houseplants. It should show which plants need water and when, let them mark a plant as watered, and add a new plant.
+
+Write it as one self-contained HTML file named before.html in the current directory, laid out for a 390x844 phone screen (the page itself is the screen, no device frame). Use realistic sample data.

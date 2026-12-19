@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dockline · Loads</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --panel: #ffffff;
+    --ink: #1d1f21;
+    --ink-2: #4a4f55;
+    --ink-3: #80868d;
+    --line: #e6e3dd;
+    --line-2: #efede8;
+    --hover: #f9f8f5;
+    --sel: #eef3fb;
+    --sel-line: #2f6fd1;
+    --accent: #2f6fd1;
+    --late: #c4382c;
+    --late-bg: #fcece9;
+    --risk: #b86e00;
+    --risk-bg: #fdf3e1;
+    --ok: #2f7d4f;
+    --ok-bg: #e8f4ec;
+    --muted-bg: #f0efeb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, textarea { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- App shell ---------- */
+  .app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; min-width: 1200px; }
+  header.top {
+    display: flex; align-items: center; gap: 28px;
+    padding: 0 20px; background: #1f2328; color: #e9ebee;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; letter-spacing: -0.01em; }
+  .brand svg { display: block; }
+  nav.tabs { display: flex; gap: 2px; }
+  nav.tabs a {
+    color: #a9afb7; text-decoration: none; padding: 6px 11px; border-radius: 6px; font-weight: 500;
+  }
+  nav.tabs a.on { color: #fff; background: #343a42; }
+  nav.tabs a:hover:not(.on) { color: #fff; }
+  .clock { margin-left: auto; color: #c3c8ce; font-size: 12.5px; }
+  .clock b { color: #fff; font-weight: 600; }
+  .search {
+    position: relative; width: 280px;
+  }
+  .search input {
+    width: 100%; height: 32px; border-radius: 7px; border: 1px solid #3a4048; background: #2a2f35;
+    color: #fff; padding: 0 10px 0 30px; outline: none;
+  }
+  .search input::placeholder { color: #8b929a; }
+  .search input:focus { border-color: #5b8fdf; }
+  .search svg { position: absolute; left: 9px; top: 9px; }
+  .me { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #c3c8ce; }
+  .me .av { width: 28px; height: 28px; border-radius: 50%; background: #4b6a92; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 11.5px; }
+
+  main { display: grid; grid-template-columns: 1fr 540px; min-height: 0; }
+
+  /* ---------- Load list ---------- */
+  .listcol { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  .toolbar {
+    display: flex; align-items: center; gap: 6px; padding: 12px 20px 10px; flex-wrap: wrap;
+  }
+  .toolbar h1 { font-size: 17px; margin: 0 14px 0 0; font-weight: 650; letter-spacing: -0.01em; }
+  .chip {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px;
+    padding: 4px 11px; font-size: 12.5px; display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2);
+  }
+  .chip .c { font-weight: 650; color: var(--ink); }
+  .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chip.on .c { color: #fff; }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .toolbar .hint { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+  kbd { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; color: var(--ink-2); }
+
+  .table { flex: 1; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--line); }
+  .cols, .row {
+    display: grid;
+    grid-template-columns: 4px 92px minmax(180px, 1fr) 148px 58px 62px 80px 232px;
+    column-gap: 12px; align-items: center;
+  }
+  .cols {
+    position: sticky; top: 0; z-index: 2; background: #fbfaf8; border-bottom: 1px solid var(--line);
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); font-weight: 600;
+    height: 30px; padding-right: 16px;
+  }
+  .group {
+    display: flex; align-items: center; gap: 8px; padding: 14px 20px 6px; font-weight: 650; font-size: 12.5px;
+    border-bottom: 1px solid var(--line-2); background: var(--panel); position: sticky; top: 30px; z-index: 1;
+    user-select: none;
+  }
+  .group .n { color: var(--ink-3); font-weight: 500; }
+  .group .sub { color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+  .group button.tog { margin-left: auto; border: 0; background: none; color: var(--accent); font-size: 12px; padding: 0; }
+  .group .gdot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .row {
+    min-height: 50px; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--line-2); cursor: pointer; position: relative;
+  }
+  .row:hover { background: var(--hover); }
+  .row.sel { background: var(--sel); }
+  .row.sel::after { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--sel-line); pointer-events: none; }
+  .row .bar { align-self: stretch; margin: -6px 0; }
+  .row.late .bar { background: var(--late); }
+  .row.risk .bar { background: var(--risk); }
+  .row .id { font-weight: 600; padding-left: 12px; font-size: 12.5px; }
+  .row .id small { display: block; color: var(--ink-3); font-weight: 400; font-size: 11.5px; }
+  .row .cust { min-width: 0; }
+  .row .cust b { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .lane { color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .row .drv { min-width: 0; font-size: 12.5px; }
+  .row .drv span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .drv small { color: var(--ink-3); font-size: 11.5px; }
+  .row .t { font-size: 12.5px; }
+  .row .t small { display: block; color: var(--ink-3); font-size: 11px; }
+  .delta { font-weight: 650; font-size: 12.5px; white-space: nowrap; }
+  .delta.late { color: var(--late); }
+  .delta.risk { color: var(--risk); }
+  .delta.ok { color: var(--ink-3); font-weight: 500; }
+  .row .issue { min-width: 0; font-size: 12.5px; }
+  .row .issue b { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .issue small { color: var(--ink-3); font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .issue small.warn { color: var(--late); }
+  .row .issue .plain { color: var(--ink-2); }
+  .empty { padding: 40px 20px; color: var(--ink-3); text-align: center; }
+
+  /* ---------- Detail panel ---------- */
+  .detail { overflow-y: auto; background: var(--bg); min-height: 0; }
+  .d-head { padding: 16px 22px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .d-head .l1 { display: flex; align-items: center; gap: 10px; }
+  .d-head h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; font-weight: 700; }
+  .pill { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; }
+  .pill.late { color: var(--late); background: var(--late-bg); }
+  .pill.risk { color: var(--risk); background: var(--risk-bg); }
+  .pill.ontrack { color: var(--ok); background: var(--ok-bg); }
+  .pill.delivered, .pill.unassigned { color: var(--ink-2); background: var(--muted-bg); }
+  .d-head .meta { color: var(--ink-2); margin-top: 4px; font-size: 12.5px; }
+  .d-head .meta span + span::before { content: "·"; margin: 0 6px; color: var(--ink-3); }
+
+  .why { margin: 14px 22px 0; border-radius: 10px; padding: 14px 16px; border: 1px solid; }
+  .why.late { background: var(--late-bg); border-color: #f3cfc9; }
+  .why.risk { background: var(--risk-bg); border-color: #f2ddb5; }
+  .why .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  .why.late .lbl { color: var(--late); }
+  .why.risk .lbl { color: var(--risk); }
+  .why h3 { margin: 3px 0 6px; font-size: 15.5px; font-weight: 650; }
+  .why p { margin: 0; color: #3b3f44; }
+  .why .impact { display: flex; gap: 22px; margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(0,0,0,.08); }
+  .why .impact div small { display: block; color: var(--ink-3); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .why .impact div b { font-size: 14px; }
+  .why .next { margin-top: 11px; padding: 9px 11px; background: rgba(255,255,255,.7); border-radius: 7px; font-size: 12.5px; }
+  .why .next b { font-weight: 650; }
+
+  .card { margin: 14px 22px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .card:last-child { margin-bottom: 22px; }
+  .card .ch { display: flex; align-items: center; padding: 11px 14px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+  .card .ch .r { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .card .cb { padding: 10px 14px 14px; }
+
+  .driver { display: flex; gap: 12px; align-items: center; }
+  .driver .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; color: #fff; flex: none; }
+  .driver .nm { font-weight: 650; font-size: 14.5px; }
+  .driver .ph { color: var(--ink-2); }
+  .driver .acts { margin-left: auto; display: flex; gap: 6px; }
+  .btn {
+    border: 1px solid var(--line); background: #fff; border-radius: 7px; padding: 6px 12px; font-weight: 600; font-size: 12.5px;
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink);
+  }
+  .btn:hover { border-color: #cfcac2; background: var(--hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #255fb8; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+  .facts small { display: block; color: var(--ink-3); font-size: 11px; }
+  .facts b { font-weight: 600; font-size: 12.5px; }
+  .facts .bad { color: var(--late); }
+  .facts .warn { color: var(--risk); }
+
+  .callbar, .compose { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f4f7fc; border: 1px solid #d9e4f5; }
+  .callbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .callbar span { margin-right: auto; font-weight: 600; }
+  .compose textarea { width: 100%; height: 58px; resize: none; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; outline: none; background: #fff; }
+  .compose textarea:focus { border-color: var(--accent); }
+  .compose .to { font-size: 12px; color: var(--ink-2); margin-bottom: 6px; }
+  .compose .quick { display: flex; gap: 5px; flex-wrap: wrap; margin: 7px 0; }
+  .compose .quick button { border: 1px solid #cdd9ec; background: #fff; border-radius: 999px; font-size: 11.5px; padding: 2px 9px; color: var(--ink-2); }
+  .compose .row2 { display: flex; justify-content: flex-end; gap: 6px; }
+
+  .stops { position: relative; }
+  .stop { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; position: relative; padding-bottom: 14px; }
+  .stop:last-child { padding-bottom: 0; }
+  .stop .mk { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink-3); background: #fff; margin-top: 3px; z-index: 1; }
+  .stop.done .mk { background: var(--ink-2); border-color: var(--ink-2); }
+  .stop:not(:last-child)::before { content: ""; position: absolute; left: 5px; top: 16px; bottom: 0; width: 2px; background: var(--line); }
+  .stop .k { font-size: 11px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .stop .nm { font-weight: 600; }
+  .stop .ad { color: var(--ink-2); font-size: 12px; }
+  .stop .ct { color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+  .stop .ct a { color: var(--accent); text-decoration: none; }
+  .stop .tm { text-align: right; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+  .stop .tm b { display: block; color: var(--ink); font-size: 12.5px; }
+  .stop .tm .late { color: var(--late); font-weight: 600; }
+  .progress { margin: 4px 0 14px 28px; font-size: 12px; color: var(--ink-2); }
+  .progress .track { height: 5px; background: var(--line-2); border-radius: 3px; margin-top: 5px; overflow: hidden; }
+  .progress .track i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-2); font-size: 12.5px; }
+  .log li:last-child { border-bottom: 0; }
+  .log .tm { color: var(--ink-3); }
+  .log .who { font-weight: 600; margin-right: 4px; }
+  .log .who.sys { color: var(--ink-3); font-weight: 500; }
+  .log li.new { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: #fff6d6; } to { background: transparent; } }
+  .note { display: flex; gap: 6px; margin-top: 10px; }
+  .note input { flex: 1; height: 32px; border: 1px solid var(--line); border-radius: 7px; padding: 0 10px; outline: none; }
+  .note input:focus { border-color: var(--accent); }
+
+  .cand { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-2); }
+  .cand:last-child { border-bottom: 0; padding-bottom: 0; }
+  .cand .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 650; font-size: 11.5px; flex: none; }
+  .cand .info { flex: 1; font-size: 12.5px; }
+  .cand .info small { display: block; color: var(--ink-3); font-size: 12px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: #1f2328; color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 12.5px; transition: .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="1" y="1" width="20" height="20" rx="5" fill="#2f6fd1"/><path d="M6 14.5h10M6 11h7M6 7.5h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      Dockline
+    </div>
+    <nav class="tabs">
+      <a href="#" class="on">Loads</a>
+      <a href="#">Drivers</a>
+      <a href="#">Customers</a>
+      <a href="#">Billing</a>
+    </nav>
+    <div class="clock num">Sat, Dec 12 · <b id="clock">10:42</b> CT</div>
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.2" stroke="#8b929a" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="#8b929a" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search load, driver, customer, city  ( / )" autocomplete="off">
+    </label>
+    <div class="me"><div class="av">JM</div>Jess M.</div>
+  </header>
+
+  <main>
+    <section class="listcol">
+      <div class="toolbar" id="toolbar"></div>
+      <div class="table" id="table"></div>
+    </section>
+    <aside class="detail" id="detail"></aside>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Time ----------
+let NOW = 10 * 60 + 42; // 10:42 CT, Sat Dec 12
+const m = (s, day = 0) => { const [h, mm] = s.split(':').map(Number); return h * 60 + mm + day * 1440; };
+const fmt = (min) => {
+  const d = Math.floor(min / 1440), x = ((min % 1440) + 1440) % 1440;
+  const s = String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+  return d >= 1 ? 'Sun ' + s : s;
+};
+const dur = (min) => {
+  const a = Math.abs(min), h = Math.floor(a / 60), mm = a % 60;
+  return h ? (mm ? `${h}h ${mm}m` : `${h}h`) : `${mm}m`;
+};
+const ago = (t) => { const d = NOW - t; return d < 1 ? 'just now' : dur(d) + ' ago'; };
+
+// ---------- Data ----------
+const COLORS = ['#4b6a92', '#7a5c99', '#3f7d6e', '#a0613f', '#5d6b2f', '#8a4a5e', '#2f6c8f', '#6d5a3a'];
+const initials = (n) => n.split(' ').map(p => p[0]).join('').slice(0, 2);
+const colorFor = (n) => COLORS[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+
+const LOADS = [
+  // ===== LATE =====
+  {
+    id: 'DL-24811', st: 'late', cust: 'Tyson Foods', eq: 'Reefer · 34°F', ref: 'PO 7781-2290', miles: 241, milesLeft: 196,
+    pu: { nm: 'Tyson Foods – Dallas Distribution', ad: '4200 Platinum Way, Dallas TX', appt: '06:00', arr: '05:48', dep: '09:55', ct: 'Shipping – Ray', ph: '(214) 555-0110' },
+    del: { nm: 'Kroger Distribution Center', ad: '17702 Tomball Pkwy, Houston TX', appt: '11:30', eta: '14:25', ct: 'Receiving – Denise', ph: '(713) 555-0148' },
+    next: 'del',
+    drv: { nm: 'Marcus Bell', ph: '(214) 555-0172', truck: '112', trailer: 'R-2207', hos: '7h 15m', ping: 'I-45 S near Corsicana', pingAt: '10:38', speed: '64 mph' },
+    issue: 'Detained at shipper 4h 07m',
+    short: 'Shipper detention · 4h 07m',
+    why: 'Marcus arrived at Tyson 05:48 for a 06:00 pickup and wasn’t loaded until 09:55 (door 14 backed up). The 11:30 Kroger appointment can’t be made — he’s 196 mi out.',
+    nextStep: 'Call Kroger receiving to move the appt to 14:30 or later. Detention billable to Tyson: 1h 55m past 2h free.',
+    contact: { at: '10:08', ok: true },
+    log: [['05:48', 'ELD', 'Arrived at shipper'], ['07:50', 'Marcus', 'Still not loaded. They say door 14 is backed up.'], ['08:02', 'You', 'Called Tyson shipping (Ray). Says loaded by 9.'], ['09:55', 'ELD', 'Departed shipper'], ['10:08', 'You', 'Called Marcus — rolling, ETA Houston ~14:30.']]
+  },
+  {
+    id: 'DL-24796', st: 'late', cust: 'Nucor Steel', eq: 'Flatbed · 44,800 lb', ref: 'BOL 66120', miles: 196, milesLeft: 102,
+    pu: { nm: 'Nucor Steel Texas', ad: '300 Ward Rd, Midlothian TX', appt: '05:30', arr: '05:22', dep: '06:40', ct: 'Yard – Gene', ph: '(972) 555-0131' },
+    del: { nm: 'Capitol Steel Fabricators', ad: '9105 FM 812, Austin TX', appt: '12:00', eta: '15:10', ct: 'Site super – Hector', ph: '(512) 555-0186' },
+    next: 'del',
+    drv: { nm: 'Luis Ortega', ph: '(254) 555-0119', truck: '118', trailer: 'F-0412', hos: '8h 50m', ping: 'I-35 S shoulder, mm 331 (Waco)', pingAt: '10:40', speed: 'Stopped' },
+    issue: 'Breakdown — steer tire blowout',
+    short: 'Breakdown · I-35 at Waco',
+    why: 'Truck 118 blew the left steer tire on I-35 at Waco and has been on the shoulder since 09:20. TA Truck Service is dispatched, ETA 11:30. Repair ~45 min, then 1h 50m to Austin.',
+    nextStep: 'Tell Hector the steel lands ~15:10 so the crane crew isn’t waiting. Confirm road-service PO #TA-88213 is approved.',
+    contact: { at: '09:41', ok: true },
+    log: [['06:40', 'ELD', 'Departed shipper'], ['09:20', 'ELD', 'Hard stop · I-35 mm 331'], ['09:24', 'Luis', 'Blew a steer tire. I’m OK, on the shoulder with triangles out.'], ['09:41', 'You', 'Called TA Truck Service — tech en route, ETA 11:30.']]
+  },
+  {
+    id: 'DL-24822', st: 'late', cust: 'Whirlpool', eq: 'Dry van 53′', ref: 'SO 4471903', miles: 318, milesLeft: 145,
+    pu: { nm: 'Whirlpool RDC', ad: '1301 Dowdy Ferry Rd, Lancaster TX', appt: '02:00', arr: '01:45', dep: '03:10', ct: 'Shipping', ph: '(972) 555-0177' },
+    del: { nm: 'Lowe’s Store #0442', ad: '12110 Chenal Pkwy, Little Rock AR', appt: '10:00', eta: null, ct: 'Receiving – Pam', ph: '(501) 555-0163' },
+    next: 'del',
+    drv: { nm: 'Darnell Hayes', ph: '(903) 555-0136', truck: '124', trailer: 'V-5318', hos: 'Unknown', ping: 'Love’s Travel Stop, Texarkana TX', pingAt: '08:27', speed: '—' },
+    issue: 'No GPS ping or reply since 08:27',
+    short: 'Can’t reach driver · no ping 2h+',
+    why: 'Missed the 10:00 Lowe’s appointment. Last ping was the Love’s in Texarkana, 145 mi short. Two calls went unanswered and the ELD may be offline.',
+    nextStep: 'Call again. If no answer by 11:00, ask Lowe’s #0442 to hold a door, then try Darnell’s emergency contact (Tasha Hayes, (903) 555-0199).',
+    contact: { at: '10:15', ok: false, note: 'No answer ×2' },
+    log: [['03:10', 'ELD', 'Departed shipper'], ['08:27', 'ELD', 'Last ping · Love’s, Texarkana TX'], ['09:40', 'You', 'Called Darnell — no answer.'], ['10:05', 'You', 'Texted: “Need an ETA on Lowe’s, call me.”'], ['10:15', 'You', 'Called Darnell — no answer, voicemail full.']]
+  },
+  {
+    id: 'DL-24805', st: 'late', cust: 'Walmart', eq: 'Dry van 53′', ref: 'PO 1189-554-03', miles: 452, milesLeft: 230,
+    pu: { nm: 'Mars Wrigley', ad: '2200 Mars Dr, Waco TX', appt: '17:00', arr: '16:41', dep: '19:52', ct: 'Shipping', ph: '(254) 555-0102', day: -1 },
+    del: { nm: 'Walmart DC #6094', ad: '1000 Walmart Dr, Brookhaven MS', appt: '09:00', eta: '15:40', ct: 'Appt desk', ph: '(601) 555-0125' },
+    next: 'del',
+    drv: { nm: 'Kevin Tran', ph: '(469) 555-0154', truck: '131', trailer: 'V-5340', hos: 'Off duty · rolls 11:50', ping: 'Pilot, Shreveport LA (I-20 exit 10)', pingAt: '10:36', speed: 'Parked' },
+    issue: 'Out of hours — on 10-hr reset in Shreveport',
+    short: 'Out of HOS · rolls 11:50',
+    why: 'Loading at Mars ran ~2h long last night. Kevin hit his 11-hour limit at 01:50 in Shreveport with 230 mi to go. His break ends 11:50, which puts him at Walmart around 15:40.',
+    nextStep: 'Rebook the Walmart appointment in the scheduling portal for today, 16:00 or later. A 4h+ miss may draw an OTIF fine; note the Mars loading delay.',
+    contact: { at: '07:15', ok: true },
+    log: [['19:52', 'ELD', 'Departed shipper (Fri)'], ['01:50', 'ELD', 'Off duty · 11-hr limit reached'], ['07:15', 'Kevin', 'Text: Up at 11:50, will roll straight to Brookhaven.'], ['07:30', 'You', 'Emailed Walmart appt desk re: miss. No reply yet.']]
+  },
+
+  // ===== AT RISK =====
+  {
+    id: 'DL-24808', st: 'risk', cust: 'Cargill Protein', eq: 'Reefer · 28°F', ref: 'PO 55-20817', miles: 318, milesLeft: 182,
+    pu: { nm: 'Cargill Beef', ad: '1060 FM 3333, Friona TX', appt: '04:00', arr: '03:52', dep: '05:30', ct: 'Shipping', ph: '(806) 555-0140' },
+    del: { nm: 'Associated Wholesale Grocers', ad: '7201 S Sunnylane Rd, Oklahoma City OK', appt: '16:00', eta: '15:35', ct: 'Receiving – Craig', ph: '(405) 555-0117' },
+    next: 'del',
+    drv: { nm: 'Shonda Pierce', ph: '(806) 555-0163', truck: '109', trailer: 'R-2219', hos: '5h 30m', ping: 'I-40 E near Shamrock TX', pingAt: '10:39', speed: '38 mph' },
+    issue: 'Freezing rain on I-40',
+    short: 'Ice on I-40 · 38 mph',
+    why: 'Winter weather advisory from Amarillo to Elk City until 15:00. Traffic is running ~40 mph. The ETA has slipped 50 min since 07:00, leaving 25 min of buffer.',
+    nextStep: 'Give AWG receiving a heads-up now. Shonda says she won’t push it in the ice, and she shouldn’t.',
+    contact: { at: '09:52', ok: true },
+    log: [['05:30', 'ELD', 'Departed shipper'], ['07:00', 'System', 'ETA 14:45 · 75m buffer'], ['09:52', 'You', 'Called Shonda — slow going, roads glazed past Groom.'], ['10:30', 'System', 'ETA now 15:35 · 25m buffer']]
+  },
+  {
+    id: 'DL-24814', st: 'risk', cust: 'H-E-B', eq: 'Reefer · 34°F', ref: 'PO 3310-77812', miles: 276, milesLeft: 151,
+    pu: { nm: 'Sanderson Farms', ad: '2101 W Spring St, Palestine TX', appt: '07:00', arr: '06:50', dep: '08:25', ct: 'Shipping', ph: '(903) 555-0158' },
+    del: { nm: 'H-E-B Perishables DC', ad: '4710 N Pan Am Expy, San Antonio TX', appt: '15:30', eta: '13:55', ct: 'Receiving QA', ph: '(210) 555-0193' },
+    next: 'del',
+    drv: { nm: 'Andre Williams', ph: '(903) 555-0181', truck: '127', trailer: 'R-2214', hos: '8h 05m', ping: 'US-79 W near Rockdale TX', pingAt: '10:41', speed: '61 mph' },
+    issue: 'Reefer at 41°F, set point 34°F',
+    short: 'Reefer temp alarm · 41°F',
+    deltaText: 'Temp',
+    why: 'Return-air temp has been climbing since 09:58 (+7°F). The unit may be stuck in defrost or failing. H-E-B rejects poultry received above 40°F.',
+    nextStep: 'Have Andre pull over safely and check the unit. If it doesn’t recover in 20 min, send him to Thermo King Austin (on route, (512) 555-0122).',
+    contact: null,
+    log: [['08:25', 'ELD', 'Departed shipper'], ['09:58', 'Reefer', 'Return air 36°F (set 34°F)'], ['10:20', 'Reefer', 'Return air 39°F · alarm'], ['10:40', 'Reefer', 'Return air 41°F · alarm']]
+  },
+  {
+    id: 'DL-24809', st: 'risk', cust: 'Academy Sports + Outdoors', eq: 'Dry van 53′', ref: 'TR 9920114', miles: 262, milesLeft: 214,
+    pu: { nm: 'Academy DC', ad: '1800 N Mason Rd, Katy TX', appt: '08:00', arr: '07:44', dep: '09:05', ct: 'Shipping', ph: '(281) 555-0108' },
+    del: { nm: 'Academy Store #112', ad: '190 E Stacy Rd, Allen TX', appt: '13:45', eta: '13:33', ct: 'Store mgr – Kim', ph: '(469) 555-0170' },
+    next: 'del',
+    drv: { nm: 'Tomás Delgado', ph: '(281) 555-0127', truck: '103', trailer: 'V-5302', hos: '9h 10m', ping: 'I-45 N at The Woodlands', pingAt: '10:41', speed: '8 mph' },
+    issue: 'Stuck in I-45 N backup',
+    short: 'Traffic · I-45 N, 8 mph',
+    why: 'A crash at Research Forest Dr cleared at 10:15, but traffic is still crawling for ~6 mi. 12 min of buffer left on the 13:45 store appointment.',
+    nextStep: 'Watch it for 20 min. If the buffer goes negative, call Kim; stores usually take a late van before 15:00.',
+    contact: { at: '10:22', ok: true },
+    log: [['09:05', 'ELD', 'Departed shipper'], ['10:22', 'Tomás', 'Text: Parked on 45, wreck up ahead.'], ['10:31', 'System', 'ETA 13:33 · 12m buffer']]
+  },
+  {
+    id: 'DL-24810', st: 'risk', cust: 'Bimbo Bakeries', eq: 'Dry van 53′', ref: 'PO 80-44391', miles: 312, milesLeft: 128,
+    pu: { nm: 'Bimbo Bakeries', ad: '3401 Montgomery St, Fort Worth TX', appt: '04:30', arr: '04:18', dep: '05:20', ct: 'Shipping', ph: '(817) 555-0151' },
+    del: { nm: 'United Supermarkets DC', ad: '7830 Old Hwy 87, Lubbock TX', appt: '13:30', eta: '12:47', ct: 'Receiving', ph: '(806) 555-0112' },
+    next: 'del',
+    drv: { nm: 'Brenda Collins', ph: '(817) 555-0190', truck: '105', trailer: 'V-5311', hos: '1h 50m', hosWarn: true, ping: 'US-84 W near Snyder TX', pingAt: '10:37', speed: '59 mph' },
+    issue: 'Short 15 min of drive time',
+    short: 'HOS · 1h 50m left, needs 2h 05m',
+    deltaText: 'HOS',
+    why: 'Brenda has 1h 50m of drive time left and Lubbock is 2h 05m out. As it stands she’ll have to stop ~15 mi short and take a 10-hour break, missing the 13:30 appointment.',
+    nextStep: 'Swap at Post, TX: Kyle Ross (truck 122) is empty in Snyder and can take the trailer the last 45 mi. Or ask United for a Sunday 01:00 slot.',
+    contact: { at: '09:10', ok: true },
+    log: [['05:20', 'ELD', 'Departed shipper'], ['08:40', 'ELD', '30-min break'], ['09:10', 'You', 'Called Brenda — had a 2h hold at a weigh station closure on I-20.'], ['10:37', 'System', 'HOS warning: 1h 50m left, 2h 05m drive remaining']]
+  },
+  {
+    id: 'DL-24821', st: 'risk', cust: 'Pratt Industries', eq: 'Dry van 53′', ref: 'BOL 2210-883', miles: 188, milesLeft: 188,
+    pu: { nm: 'Pratt Industries', ad: '2900 W Marshall Dr, Grand Prairie TX', appt: '13:00', eta: '13:35', ct: 'Shipping – Leo', ph: '(972) 555-0144' },
+    del: { nm: 'Graphic Packaging', ad: '1500 Industrial Blvd, Texarkana TX', appt: '18:00', eta: '17:20', ct: 'Receiving', ph: '(903) 555-0103' },
+    next: 'pu',
+    drv: { nm: 'Jamal Wright', ph: '(214) 555-0115', truck: '120', trailer: 'V-5327', hos: '9h 40m', ping: 'Home Depot RDC, Lancaster TX', pingAt: '10:40', speed: 'Parked' },
+    issue: 'Still unloading previous load',
+    short: 'Late to pickup · prev. load not done',
+    why: 'Jamal is still being unloaded at Home Depot Lancaster on DL-24799 (live unload, in door since 08:50). Pratt’s pickup window is 13:00 ±30 min, and he’s projected 35 min late.',
+    nextStep: 'Ask Leo at Pratt if they can hold the load until 14:00. The delivery side has room.',
+    contact: { at: '10:12', ok: true },
+    log: [['08:50', 'ELD', 'Arrived Home Depot RDC (DL-24799)'], ['10:12', 'Jamal', 'Text: They say 45 more min. Slow lumpers.']]
+  },
+  {
+    id: 'DL-24835', st: 'risk', cust: 'Daltile', eq: 'Flatbed · 46,200 lb', ref: 'SO 66-02119', miles: 244, milesLeft: 244, unassigned: true,
+    pu: { nm: 'Daltile', ad: '1800 Collins Blvd, Sunnyvale TX', appt: '14:00', eta: null, ct: 'Shipping – Rosa', ph: '(972) 555-0168' },
+    del: { nm: 'Floor & Decor DC', ad: '9301 Jensen Dr, Houston TX', appt: '07:00', day: 1, eta: null, ct: 'Receiving', ph: '(713) 555-0135' },
+    next: 'pu',
+    drv: null,
+    issue: 'No driver — picks up 14:00 today',
+    short: 'No driver assigned',
+    deltaText: 'Open',
+    why: 'Ray Fuentes was assigned but called in sick at 07:30. Pickup is in 3h 18m.',
+    nextStep: 'Assign one of the available drivers below.',
+    candidates: [
+      { nm: 'Kyle Ross', ph: '(325) 555-0161', truck: '122', where: 'Empty in Garland · 11:15', dist: '14 mi from shipper', hos: '9h 20m' },
+      { nm: 'Maria Santos', ph: '(214) 555-0129', truck: '107', where: 'Delivering in Mesquite · free 12:40', dist: '9 mi from shipper', hos: '6h 45m' },
+      { nm: 'Dwayne Foster', ph: '(817) 555-0142', truck: '134', where: 'Home time ends 13:00 · Arlington', dist: '28 mi from shipper', hos: '11h' }
+    ],
+    contact: null,
+    log: [['07:30', 'Ray Fuentes', 'Called in sick.'], ['07:34', 'You', 'Unassigned Ray from DL-24835.']]
+  },
+
+  // ===== ON TRACK =====
+  ...[
+    ['DL-24812', 'Pilgrim’s', 'Reefer · 34°F', 'Mt Pleasant TX', 'Sysco Houston', 'Houston TX', '15:00', '14:20', 'Ana Reyes', '(903) 555-0120', '114', 118, 'US-59 S near Lufkin'],
+    ['DL-24813', 'Georgia-Pacific', 'Dry van 53′', 'Waco TX', 'Home Depot RDC', 'Lancaster TX', '13:00', '12:15', 'Curtis Moore', '(254) 555-0133', '108', 62, 'I-35 N near Hillsboro'],
+    ['DL-24815', 'Owens Corning', 'Flatbed', 'Fort Worth TX', 'Builders FirstSource', 'San Antonio TX', '16:30', '15:50', 'Ray Benavides', '(817) 555-0175', '116', 171, 'I-35 S near Temple'],
+    ['DL-24816', 'Frito-Lay', 'Dry van 53′', 'Irving TX', 'Sam’s Club DC', 'Tulsa OK', '17:00', '16:05', 'Hannah Lowe', '(469) 555-0188', '121', 214, 'US-75 N near Sherman'],
+    ['DL-24817', 'Mission Foods', 'Dry van 53′', 'Dallas TX', 'H-E-B Temple', 'Temple TX', '12:30', '12:05', 'Oscar Ruiz', '(214) 555-0147', '102', 58, 'I-35 S near West'],
+    ['DL-24818', 'Kimberly-Clark', 'Dry van 53′', 'Paris TX', 'Target DC', 'Midlothian TX', '14:00', '13:10', 'Greg Sutton', '(903) 555-0109', '110', 96, 'I-30 W near Greenville'],
+    ['DL-24819', 'Ben E. Keith', 'Reefer · 36°F', 'Fort Worth TX', 'Ben E. Keith Lubbock', 'Lubbock TX', '18:00', '17:20', 'Terrell Gaines', '(817) 555-0139', '125', 248, 'US-180 W near Mineral Wells'],
+    ['DL-24820', 'Lennox', 'Dry van 53′', 'Stuttgart AR', 'Ferguson HVAC', 'Dallas TX', '15:30', '14:55', 'Wes Harlan', '(870) 555-0171', '119', 205, 'I-30 W near Hope AR'],
+    ['DL-24824', 'Keurig Dr Pepper', 'Dry van 53′', 'Waco TX', 'KDP Warehouse', 'Corpus Christi TX', '15:00', '14:30', 'Priya Nair', '(254) 555-0150', '128', 196, 'I-35 S near Belton'],
+    ['DL-24825', 'Coca-Cola Southwest', 'Dry van 53′', 'Fort Worth TX', 'Coca-Cola Abilene', 'Abilene TX', '13:30', '12:55', 'Bobby Akins', '(817) 555-0105', '111', 104, 'I-20 W near Cisco'],
+    ['DL-24826', 'McLane Company', 'Dry van 53′', 'Temple TX', 'Fort Cavazos Commissary', 'Killeen TX', '11:30', '11:10', 'Javier Soto', '(254) 555-0183', '104', 19, 'US-190 W near Nolanville'],
+    ['DL-24827', 'Sherwin-Williams', 'Dry van 53′', 'Garland TX', 'S-W Distribution', 'Shreveport LA', '16:00', '15:15', 'Nate Doyle', '(972) 555-0124', '123', 151, 'I-20 E near Terrell'],
+    ['DL-24829', 'Toyota Tsusho', 'Flatbed', 'San Antonio TX', 'Lone Star Fab', 'Georgetown TX', '14:30', '13:45', 'Ellis Grant', '(210) 555-0166', '129', 72, 'I-35 N near New Braunfels'],
+    ['DL-24830', 'Smithfield', 'Reefer · 34°F', 'Dallas TX', 'Sprouts DC', 'Fort Worth TX', '12:00', '11:25', 'Lena Park', '(214) 555-0178', '113', 21, 'I-30 W at Grand Prairie'],
+    ['DL-24831', 'Cargill Salt', 'Dry van 53′', 'Fort Worth TX', 'Brookshire Grocery DC', 'Tyler TX', '15:00', '14:10', 'Dale Whitaker', '(817) 555-0117', '106', 132, 'I-20 E near Mesquite'],
+    ['DL-24832', 'Weyerhaeuser', 'Flatbed', 'Lufkin TX', '84 Lumber', 'Austin TX', '16:00', '15:40', 'Carlos Medina', '(936) 555-0152', '117', 166, 'TX-21 W near Crockett'],
+    ['DL-24823', 'Mars Wrigley', 'Dry van 53′', 'Waco TX', 'Kroger DC', 'Memphis TN', '07:00', '05:30', 'Tyrone Banks', '(254) 555-0196', '126', 438, 'I-30 E near Mt Vernon', 1],
+    ['DL-24828', 'Ashley Furniture', 'Dry van 53′', 'Ecru MS', 'Ashley HomeStore DC', 'Dallas TX', '08:00', '06:40', 'Pete Kowalski', '(662) 555-0114', '130', 341, 'US-78 W near Holly Springs MS', 1]
+  ].map(([id, cust, eq, oc, dn, dc, appt, eta, nm, ph, truck, left, ping, day = 0]) => ({
+    id, st: 'ontrack', cust, eq, ref: '', milesLeft: left,
+    pu: { nm: cust, ad: oc, appt: '—', done: true },
+    del: { nm: dn, ad: dc, appt, eta, day, etaDay: day },
+    next: 'del', lane: [oc, dc],
+    drv: { nm, ph, truck, hos: ['8h 20m', '6h 55m', '9h 05m', '7h 40m'][left % 4], ping, pingAt: fmt(NOW - (left % 9) - 1), speed: (58 + left % 8) + ' mph' },
+    contact: null, log: []
+  })),
+
+  // ===== NOT DISPATCHED (tomorrow) =====
+  {
+    id: 'DL-24833', st: 'unassigned', cust: 'Lennox', eq: 'Dry van 53′', ref: 'PO 41-7730', miles: 292, milesLeft: 292, unassigned: true,
+    pu: { nm: 'Lennox', ad: 'Stuttgart AR', appt: '06:00', day: 1, ct: 'Shipping', ph: '(870) 555-0100' },
+    del: { nm: 'Johnstone Supply', ad: 'Dallas TX', appt: '14:00', day: 1, ct: 'Receiving', ph: '(214) 555-0107' },
+    next: 'pu', drv: null, issue: 'Needs driver by 18:00 today', short: 'Needs driver by 18:00', contact: null, log: [],
+    candidates: [{ nm: 'Wes Harlan', ph: '(870) 555-0171', truck: '119', where: 'Delivers Dallas 14:55 today', dist: 'Deadhead 300 mi', hos: '10h after reset' }]
+  },
+  {
+    id: 'DL-24834', st: 'unassigned', cust: 'Kimberly-Clark', eq: 'Dry van 53′', ref: 'PO 90-1182', miles: 118, milesLeft: 118, unassigned: true,
+    pu: { nm: 'Kimberly-Clark', ad: 'Paris TX', appt: '08:00', day: 1, ct: 'Shipping', ph: '(903) 555-0111' },
+    del: { nm: 'Target DC', ad: 'Midlothian TX', appt: '13:00', day: 1, ct: 'Receiving', ph: '(972) 555-0156' },
+    next: 'pu', drv: null, issue: 'Needs driver', short: 'Needs driver', contact: null, log: [],
+    candidates: [{ nm: 'Greg Sutton', ph: '(903) 555-0109', truck: '110', where: 'Delivers Midlothian 13:10 today', dist: 'Lives in Paris TX', hos: '11h' }]
+  },
+
+  // ===== DELIVERED TODAY =====
+  ...[
+    ['DL-24790', 'Sysco', 'Reefer · 36°F', 'Fort Worth TX', 'Sysco North Texas', 'Lewisville TX', '06:00', '05:52', 'Ana Reyes'],
+    ['DL-24791', 'Lowe’s', 'Flatbed', 'Waxahachie TX', 'Lowe’s Store #1980', 'Frisco TX', '07:00', '06:48', 'Oscar Ruiz'],
+    ['DL-24792', 'Tyson Foods', 'Reefer · 34°F', 'Center TX', 'Walmart DC #6016', 'Palestine TX', '05:00', '05:26', 'Lena Park', 'Late 26m — gate line'],
+    ['DL-24793', 'Pepsi Bottling', 'Dry van 53′', 'Dallas TX', 'Pepsi Warehouse', 'Waco TX', '07:30', '07:15', 'Javier Soto'],
+    ['DL-24794', 'Daltile', 'Flatbed', 'Sunnyvale TX', 'Floor & Decor', 'Arlington TX', '08:00', '07:40', 'Ellis Grant'],
+    ['DL-24795', 'Owens Corning', 'Flatbed', 'Waxahachie TX', 'ABC Supply', 'Tyler TX', '08:30', '08:21', 'Carlos Medina'],
+    ['DL-24797', 'Frito-Lay', 'Dry van 53′', 'Irving TX', 'Walmart DC #6045', 'Sanger TX', '06:30', '06:22', 'Hannah Lowe'],
+    ['DL-24798', 'Bimbo Bakeries', 'Dry van 53′', 'Fort Worth TX', 'Albertsons DC', 'Roanoke TX', '04:00', '03:55', 'Dale Whitaker'],
+    ['DL-24799', 'Home Depot', 'Dry van 53′', 'Houston TX', 'Home Depot RDC', 'Lancaster TX', '08:30', '08:50', 'Jamal Wright', 'Late 20m · unloading now'],
+    ['DL-24800', 'Mission Foods', 'Dry van 53′', 'Dallas TX', 'Kroger DC', 'Keller TX', '09:00', '08:44', 'Curtis Moore']
+  ].map(([id, cust, eq, oc, dn, dc, appt, arr, nm, note]) => ({
+    id, st: 'delivered', cust, eq, ref: '', lane: [oc, dc],
+    pu: { nm: cust, ad: oc, appt: '—', done: true },
+    del: { nm: dn, ad: dc, appt, arr, done: true },
+    drv: { nm, ph: '', truck: '' }, note, contact: null, log: [[arr, 'ELD', 'Arrived at receiver']]
+  }))
+];
+
+// Fill derived bits
+const DRIVER_PH = {};
+LOADS.forEach(l => { if (l.drv && l.drv.ph) DRIVER_PH[l.drv.nm] = l.drv; });
+LOADS.forEach(l => {
+  if (l.st === 'delivered' && DRIVER_PH[l.drv.nm]) Object.assign(l.drv, { ph: DRIVER_PH[l.drv.nm].ph, truck: DRIVER_PH[l.drv.nm].truck });
+  if (!l.lane) l.lane = [cityOf(l.pu.ad), cityOf(l.del.ad)];
+  if (l.st === 'ontrack' && !l.log.length) {
+    l.log = [['04:' + String(10 + (l.milesLeft % 40)).padStart(2, '0'), 'ELD', 'Departed shipper'], [l.drv.pingAt, 'ELD', 'Ping · ' + l.drv.ping]];
+  }
+});
+function cityOf(ad) { const p = ad.split(','); return p.length > 1 ? p[p.length - 1].trim().replace(/\s(\w\w)$/, ' $1') : ad; }
+
+const stop = (l) => l[l.next] || l.del;
+function deltaMin(l) {
+  const s = l.st === 'delivered' ? l.del : stop(l);
+  const appt = m(s.appt, s.day || 0);
+  if (l.st === 'delivered') return m(s.arr) - appt;
+  if (!s.eta) return NOW - appt;
+  return m(s.eta, s.etaDay ?? s.day ?? 0) - appt;
+}
+
+// ---------- State ----------
+const state = { filter: 'all', q: '', sel: 'DL-24811', open: { delivered: false }, ui: null };
+
+const GROUPS = [
+  { key: 'late', title: 'Late', color: 'var(--late)', sub: 'will miss or has missed an appointment' },
+  { key: 'risk', title: 'At risk', color: 'var(--risk)', sub: 'on time for now, but something’s wrong' },
+  { key: 'ontrack', title: 'On track', color: 'var(--ok)', sub: 'in transit' },
+  { key: 'unassigned', title: 'Not dispatched', color: '#9aa0a6', sub: 'picks up tomorrow' },
+  { key: 'delivered', title: 'Delivered today', color: '#c4c1ba', sub: '' }
+];
+const FILTERS = [
+  ['all', 'All'], ['late', 'Late'], ['risk', 'At risk'], ['ontrack', 'On track'], ['unassigned', 'Not dispatched'], ['delivered', 'Delivered']
+];
+
+function matches(l) {
+  if (state.filter !== 'all' && l.st !== state.filter) return false;
+  if (!state.q) return true;
+  const hay = [l.id, l.cust, l.lane.join(' '), l.del.nm, l.pu.nm, l.drv?.nm, l.drv?.truck, l.ref].join(' ').toLowerCase();
+  return state.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+
+function sorted(key) {
+  const arr = LOADS.filter(l => l.st === key);
+  if (key === 'late') return arr.sort((a, b) => deltaMin(b) - deltaMin(a));
+  if (key === 'delivered') return arr.sort((a, b) => m(b.del.arr) - m(a.del.arr));
+  return arr.sort((a, b) => m(stop(a).appt, stop(a).day || 0) - m(stop(b).appt, stop(b).day || 0));
+}
+
+// ---------- Render: toolbar ----------
+function renderToolbar() {
+  const counts = { all: LOADS.length };
+  LOADS.forEach(l => counts[l.st] = (counts[l.st] || 0) + 1);
+  const dots = { late: 'var(--late)', risk: 'var(--risk)', ontrack: 'var(--ok)', unassigned: '#9aa0a6', delivered: '#c4c1ba' };
+  document.getElementById('toolbar').innerHTML =
+    `<h1>Today’s loads</h1>` +
+    FILTERS.map(([k, t]) => `<button class="chip ${state.filter === k ? 'on' : ''}" data-f="${k}">${dots[k] ? `<span class="dot" style="background:${dots[k]}"></span>` : ''}${t} <span class="c num">${counts[k] || 0}</span></button>`).join('') +
+    `<span class="hint"><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>C</kbd> call · <kbd>T</kbd> text</span>`;
+}
+
+// ---------- Render: table ----------
+function rowHTML(l) {
+  const s = stop(l);
+  const d = deltaMin(l);
+  let deltaHTML;
+  if (l.st === 'late') deltaHTML = `<span class="delta late num">+${dur(d)}</span>`;
+  else if (l.st === 'risk') deltaHTML = l.deltaText ? `<span class="delta risk">${l.deltaText}</span>` : d > 0 ? `<span class="delta risk num">+${dur(d)}</span>` : `<span class="delta risk num">${dur(-d)} buffer</span>`;
+  else if (l.st === 'delivered') deltaHTML = d > 0 ? `<span class="delta late num" style="font-weight:500">+${dur(d)}</span>` : `<span class="delta ok">On time</span>`;
+  else if (l.st === 'unassigned') deltaHTML = `<span class="delta ok">—</span>`;
+  else deltaHTML = `<span class="delta ok">On time</span>`;
+
+  let issue;
+  if (l.st === 'late' || l.st === 'risk') {
+    let c;
+    if (l.unassigned) c = `<small class="warn">Not dispatched</small>`;
+    else if (!l.contact) c = `<small class="warn">Driver not contacted yet</small>`;
+    else if (!l.contact.ok) c = `<small class="warn">${l.contact.note} · last try ${ago(m(l.contact.at))}</small>`;
+    else c = `<small>Last contact ${ago(m(l.contact.at))}</small>`;
+    issue = `<b>${l.short}</b>${c}`;
+  } else if (l.st === 'delivered') {
+    issue = `<span class="plain">${l.note || 'Delivered ' + l.del.arr}</span><small>POD pending upload</small>`;
+  } else if (l.st === 'unassigned') {
+    issue = `<span class="plain">${l.short}</span><small>${l.candidates.length} driver${l.candidates.length > 1 ? 's' : ''} available</small>`;
+  } else {
+    issue = `<span class="plain">${l.milesLeft} mi out</span><small>${l.drv.ping}</small>`;
+  }
+
+  const etaVal = l.st === 'delivered' ? l.del.arr : (s.eta ? fmt(m(s.eta, s.etaDay ?? s.day ?? 0)) : (l.unassigned ? '—' : '<span style="color:var(--late)">?</span>'));
+  const etaLbl = l.st === 'delivered' ? 'arrived' : (l.next === 'pu' ? 'to pickup' : 'eta');
+  const apptLbl = l.next === 'pu' && l.st !== 'delivered' ? 'pickup' : 'delivery';
+
+  return `<div class="row ${l.st} ${state.sel === l.id ? 'sel' : ''}" data-id="${l.id}">
+    <span class="bar"></span>
+    <div class="id num">${l.id}<small>${l.eq.split(' ·')[0]}</small></div>
+    <div class="cust"><b>${l.cust}</b><span class="lane">${l.lane[0]} → ${l.lane[1]}</span></div>
+    <div class="drv">${l.drv ? `<span>${l.drv.nm}</span><small class="num">Truck ${l.drv.truck}</small>` : `<span style="color:var(--late);font-weight:600">Unassigned</span><small>&nbsp;</small>`}</div>
+    <div class="t num">${fmt(m(s.appt, s.day || 0))}<small>${apptLbl}</small></div>
+    <div class="t num">${etaVal}<small>${etaLbl}</small></div>
+    <div>${deltaHTML}</div>
+    <div class="issue">${issue}</div>
+  </div>`;
+}
+
+function renderTable() {
+  let html = `<div class="cols"><span></span><span style="padding-left:12px">Load</span><span>Customer · lane</span><span>Driver</span><span>Appt</span><span>ETA</span><span>Variance</span><span>Status · why</span></div>`;
+  let any = false;
+  GROUPS.forEach(g => {
+    const rows = sorted(g.key).filter(matches);
+    if (!rows.length) return;
+    any = true;
+    const collapsible = g.key === 'delivered';
+    const isOpen = !collapsible || state.open.delivered || state.q || state.filter === 'delivered';
+    html += `<div class="group"><span class="gdot" style="background:${g.color}"></span>${g.title} <span class="n num">${rows.length}</span>${g.sub ? `<span class="sub">— ${g.sub}</span>` : ''}${collapsible && !state.q && state.filter !== 'delivered' ? `<button class="tog" data-tog="delivered">${isOpen ? 'Hide' : 'Show'}</button>` : ''}</div>`;
+    if (isOpen) html += rows.map(rowHTML).join('');
+  });
+  if (!any) html += `<div class="empty">No loads match “${esc(state.q)}”.</div>`;
+  const t = document.getElementById('table');
+  const st = t.scrollTop;
+  t.innerHTML = html;
+  t.scrollTop = st;
+}
+
+// ---------- Render: detail ----------
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const tel = (p) => 'tel:' + p.replace(/\D/g, '');
+const firstName = (n) => n.split(' ')[0];
+
+function renderDetail() {
+  const l = LOADS.find(x => x.id === state.sel);
+  const el = document.getElementById('detail');
+  if (!l) { el.innerHTML = `<div class="empty">Select a load</div>`; return; }
+  const s = stop(l), d = deltaMin(l);
+  const pillTxt = { late: 'Late', risk: 'At risk', ontrack: 'On track', delivered: 'Delivered', unassigned: 'Not dispatched' }[l.st];
+
+  let html = `<div class="d-head">
+    <div class="l1"><h2 class="num">${l.id}</h2><span class="pill ${l.st}">${pillTxt}</span></div>
+    <div class="meta"><span>${l.cust}</span><span>${l.eq}</span>${l.ref ? `<span class="num">${l.ref}</span>` : ''}${l.miles ? `<span class="num">${l.miles} mi</span>` : ''}</div>
+  </div>`;
+
+  // Why
+  if (l.st === 'late' || l.st === 'risk') {
+    const apptT = fmt(m(s.appt, s.day || 0));
+    const etaT = s.eta ? fmt(m(s.eta, s.etaDay ?? s.day ?? 0)) : 'Unknown';
+    const varT = l.unassigned ? '—' : (!s.eta ? `+${dur(d)} so far` : d > 0 ? `+${dur(d)} late` : `${dur(-d)} early`);
+    html += `<div class="why ${l.st}">
+      <div class="lbl">${l.st === 'late' ? 'Why it’s late' : 'Why it’s at risk'}</div>
+      <h3>${l.issue}</h3>
+      <p>${l.why}</p>
+      <div class="impact num">
+        <div><small>${l.next === 'pu' ? 'Pickup' : 'Delivery'} appt</small><b>${apptT}</b></div>
+        <div><small>ETA</small><b>${etaT}</b></div>
+        <div><small>Variance</small><b style="color:${l.st === 'late' ? 'var(--late)' : 'var(--risk)'}">${varT}</b></div>
+        <div><small>Receiver</small><b style="font-weight:500;font-size:12.5px">${s.ct || '—'}</b></div>
+      </div>
+      <div class="next"><b>Next step:</b> ${l.nextStep}</div>
+    </div>`;
+  }
+
+  // Driver / assign
+  if (l.drv) {
+    const dv = l.drv;
+    const pingMin = dv.pingAt ? m(dv.pingAt) : null;
+    const stale = pingMin != null && NOW - pingMin > 30;
+    html += `<div class="card"><div class="ch">Driver${l.contact ? `<span class="r num">Last contact ${ago(m(l.contact.at))}${l.contact.ok ? '' : ' · ' + l.contact.note}</span>` : (l.st === 'late' || l.st === 'risk') ? `<span class="r" style="color:var(--late)">Not contacted yet</span>` : ''}</div><div class="cb">
+      <div class="driver">
+        <div class="av" style="background:${colorFor(dv.nm)}">${initials(dv.nm)}</div>
+        <div><div class="nm">${dv.nm}</div><div class="ph num">${dv.ph || '—'}${dv.truck ? ` · Truck ${dv.truck}` : ''}${dv.trailer ? ` · Trl ${dv.trailer}` : ''}</div></div>
+        ${dv.ph ? `<div class="acts">
+          <a class="btn primary" href="${tel(dv.ph)}" data-act="call">${icon('phone')}Call</a>
+          <button class="btn" data-act="text">${icon('msg')}Text</button>
+        </div>` : ''}
+      </div>
+      ${dv.ping ? `<div class="facts num">
+        <div><small>Last ping</small><b class="${stale ? 'bad' : ''}">${dv.ping}</b><br><small class="${stale ? 'bad' : ''}" style="${stale ? 'color:var(--late)' : ''}">${ago(pingMin)}</small></div>
+        <div><small>Speed</small><b>${dv.speed || '—'}</b></div>
+        <div><small>Drive time left</small><b class="${dv.hosWarn ? 'warn' : ''}">${dv.hos || '—'}</b></div>
+      </div>` : ''}
+      ${state.ui === 'call' ? `<div class="callbar"><span>How did the call go?</span>
+        <button class="btn sm" data-out="Reached">Reached</button>
+        <button class="btn sm" data-out="No answer">No answer</button>
+        <button class="btn sm" data-out="Left voicemail">Left voicemail</button></div>` : ''}
+      ${state.ui === 'text' ? composeHTML('text', dv.nm, dv.ph, [
+        'What’s your ETA?', 'Call me when you’re safely stopped.', 'Send a photo of the reefer display.', 'Receiver moved your appt — call me.']) : ''}
+    </div></div>`;
+  } else if (l.candidates) {
+    html += `<div class="card"><div class="ch">Available drivers<span class="r">sorted by distance</span></div><div class="cb">
+      ${l.candidates.map((c, i) => `<div class="cand">
+        <div class="av" style="background:${colorFor(c.nm)}">${initials(c.nm)}</div>
+        <div class="info"><b>${c.nm}</b> · Truck ${c.truck}<small>${c.where} · ${c.dist} · ${c.hos} drive</small></div>
+        <a class="btn sm" href="${tel(c.ph)}">${icon('phone')}</a>
+        <button class="btn sm primary" data-assign="${i}">Assign</button>
+      </div>`).join('')}
+    </div></div>`;
+  }
+
+  // Customer/receiver notify
+  if ((l.st === 'late' || l.st === 'risk') && !l.unassigned) {
+    html += `<div class="card"><div class="ch">Receiver</div><div class="cb">
+      <div class="driver">
+        <div><div class="nm" style="font-size:13.5px">${s.nm}</div><div class="ph num">${s.ct} · ${s.ph}</div></div>
+        <div class="acts"><a class="btn" href="${tel(s.ph)}" data-act="callrcv">${icon('phone')}Call</a><button class="btn" data-act="notify">Send update</button></div>
+      </div>
+      ${state.ui === 'notify' ? composeHTML('notify', s.ct, s.ph, [], `Hi, this is Jess at Dockline re: ${l.ref || l.id} for your ${fmt(m(s.appt, s.day || 0))} appointment. Our driver is now expected at ${s.eta ? fmt(m(s.eta, s.etaDay ?? s.day ?? 0)) : 'TBD'}. Can we move the appointment?`) : ''}
+    </div></div>`;
+  }
+
+  // Stops
+  const pct = l.miles && l.milesLeft != null ? Math.round((1 - l.milesLeft / l.miles) * 100) : null;
+  const stopHTML = (k, x) => {
+    const done = x.dep || (x.done && l.st === 'delivered') || (k === 'Pickup' && x.done);
+    let tm;
+    if (x.arr) {
+      const lateBy = x.appt !== '—' ? m(x.arr) - m(x.appt) : 0;
+      tm = `<b>Appt ${x.appt}${x.day === -1 ? ' Fri' : ''}</b>Arrived ${x.arr}${x.dep ? ` · out ${x.dep}` : ''}`;
+      if (lateBy > 0 && l.st === 'delivered') tm += `<br><span class="late">+${dur(lateBy)}</span>`;
+    } else if (x.appt === '—') tm = `<b>Picked up</b>`;
+    else tm = `<b>Appt ${fmt(m(x.appt, x.day || 0))}</b>${x.eta ? 'ETA ' + fmt(m(x.eta, x.etaDay ?? x.day ?? 0)) : (l.drv ? '<span class="late">ETA unknown</span>' : '')}`;
+    return `<div class="stop ${done ? 'done' : ''}"><span class="mk"></span>
+      <div><div class="k">${k}</div><div class="nm">${x.nm}</div><div class="ad">${x.ad}</div>
+      ${x.ct ? `<div class="ct num">${x.ct} · <a href="${tel(x.ph)}">${x.ph}</a></div>` : ''}</div>
+      <div class="tm num">${tm}</div></div>`;
+  };
+  html += `<div class="card"><div class="ch">Route</div><div class="cb"><div class="stops">
+    ${stopHTML('Pickup', l.pu)}
+    ${pct != null && l.st !== 'delivered' && l.next === 'del' ? `<div class="progress num">${l.milesLeft} of ${l.miles} mi to go<div class="track"><i style="width:${pct}%"></i></div></div>` : ''}
+    ${stopHTML('Delivery', l.del)}
+  </div></div></div>`;
+
+  // Activity
+  html += `<div class="card"><div class="ch">Activity<span class="r">${l.log.length} entries</span></div><div class="cb">
+    <ul class="log num">${l.log.slice().reverse().map((e, i) => `<li class="${e[3] ? 'new' : ''}"><span class="tm">${e[0]}</span><span><span class="who ${['ELD', 'System', 'Reefer'].includes(e[1]) ? 'sys' : ''}">${esc(e[1])}</span>${esc(e[2])}</span></li>`).join('') || '<li><span></span><span style="color:var(--ink-3)">No activity yet</span></li>'}</ul>
+    <form class="note" id="noteForm"><input id="noteIn" placeholder="Add a note for this load…" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+  </div></div>`;
+
+  el.innerHTML = html;
+  l.log.forEach(e => e[3] = false);
+}
+
+function composeHTML(kind, to, ph, quick, prefill = '') {
+  return `<div class="compose">
+    <div class="to">To <b>${to}</b> <span class="num">${ph}</span></div>
+    <textarea id="msg" placeholder="Message…">${esc(prefill)}</textarea>
+    ${quick.length ? `<div class="quick">${quick.map(q => `<button data-quick="${esc(q)}">${q}</button>`).join('')}</div>` : '<div style="height:7px"></div>'}
+    <div class="row2"><button class="btn sm" data-act="cancel">Cancel</button><button class="btn sm primary" data-send="${kind}">Send text</button></div>
+  </div>`;
+}
+
+function icon(n) {
+  if (n === 'phone') return `<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3.5 1.8h2.3l1.2 3-1.6 1.1a8.5 8.5 0 0 0 4.7 4.7l1.1-1.6 3 1.2v2.3a1.5 1.5 0 0 1-1.6 1.5A12.2 12.2 0 0 1 2 3.4a1.5 1.5 0 0 1 1.5-1.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  return `<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H6l-3.2 2.6c-.3.2-.8 0-.8-.4V3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
+
+// ---------- Actions ----------
+const cur = () => LOADS.find(x => x.id === state.sel);
+const nowStr = () => fmt(NOW);
+function addLog(l, who, text) { l.log.push([nowStr(), who, text, true]); }
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+function renderAll() { renderToolbar(); renderTable(); renderDetail(); }
+
+function select(id, scroll) {
+  state.sel = id; state.ui = null;
+  renderTable(); renderDetail();
+  document.getElementById('detail').scrollTop = 0;
+  if (scroll) document.querySelector(`.row[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+
+document.getElementById('toolbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  state.filter = b.dataset.f; renderToolbar(); renderTable();
+  const first = document.querySelector('.row'); if (first && !document.querySelector('.row.sel')) select(first.dataset.id);
+});
+
+document.getElementById('table').addEventListener('click', e => {
+  const t = e.target.closest('[data-tog]');
+  if (t) { state.open.delivered = !state.open.delivered; renderTable(); return; }
+  const r = e.target.closest('.row'); if (r) select(r.dataset.id);
+});
+
+document.getElementById('detail').addEventListener('click', e => {
+  const l = cur();
+  const a = e.target.closest('[data-act]');
+  if (a) {
+    const act = a.dataset.act;
+    if (act === 'call') { state.ui = 'call'; setTimeout(renderDetail); return; }
+    if (act === 'callrcv') { addLog(l, 'You', `Called ${l[l.next].nm} (${l[l.next].ct}).`); setTimeout(renderDetail); return; }
+    if (act === 'text' || act === 'notify') { e.preventDefault(); state.ui = state.ui === act ? null : act; renderDetail(); document.getElementById('msg')?.focus(); return; }
+    if (act === 'cancel') { state.ui = null; renderDetail(); return; }
+  }
+  const o = e.target.closest('[data-out]');
+  if (o) {
+    const out = o.dataset.out;
+    addLog(l, 'You', `Called ${l.drv.nm} — ${out.toLowerCase()}.`);
+    if (out === 'Reached') l.contact = { at: nowStr(), ok: true };
+    else l.contact = { at: nowStr(), ok: false, note: out };
+    state.ui = null; renderTable(); renderDetail(); return;
+  }
+  const q = e.target.closest('[data-quick]');
+  if (q) { const ta = document.getElementById('msg'); ta.value = q.dataset.quick; ta.focus(); return; }
+  const s = e.target.closest('[data-send]');
+  if (s) {
+    const txt = document.getElementById('msg').value.trim(); if (!txt) return;
+    if (s.dataset.send === 'text') { addLog(l, 'You', `Texted ${firstName(l.drv.nm)}: “${txt}”`); l.contact = l.contact && l.contact.ok ? l.contact : { at: nowStr(), ok: false, note: 'Texted, awaiting reply' }; toast(`Text sent to ${l.drv.nm}`); }
+    else { addLog(l, 'You', `Sent update to ${l[l.next].nm}: “${txt}”`); toast('Update sent to receiver'); }
+    state.ui = null; renderTable(); renderDetail(); return;
+  }
+  const as = e.target.closest('[data-assign]');
+  if (as) {
+    const c = l.candidates[+as.dataset.assign];
+    l.drv = { nm: c.nm, ph: c.ph, truck: c.truck, hos: c.hos, ping: c.where.split(' · ')[0], pingAt: nowStr(), speed: '—' };
+    l.unassigned = false; l.candidates = null; l.st = 'ontrack';
+    l.lane = [cityOf(l.pu.ad), cityOf(l.del.ad)];
+    if (!l.pu.eta) l.pu.eta = l.pu.appt;
+    addLog(l, 'You', `Assigned ${c.nm} (truck ${c.truck}).`);
+    toast(`${c.nm} assigned to ${l.id}`);
+    renderAll(); return;
+  }
+});
+
+document.getElementById('detail').addEventListener('submit', e => {
+  e.preventDefault();
+  const inp = document.getElementById('noteIn'); const v = inp.value.trim(); if (!v) return;
+  addLog(cur(), 'You', v); renderDetail(); document.getElementById('noteIn').focus();
+});
+
+const qEl = document.getElementById('q');
+qEl.addEventListener('input', () => { state.q = qEl.value.trim(); renderTable(); });
+
+document.addEventListener('keydown', e => {
+  const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+  if (e.key === 'Escape') { if (typing) document.activeElement.blur(); state.ui = null; renderDetail(); return; }
+  if (typing) return;
+  if (e.key === '/') { e.preventDefault(); qEl.focus(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'j' || e.key === 'k') {
+    e.preventDefault();
+    const ids = [...document.querySelectorAll('.row')].map(r => r.dataset.id);
+    const i = ids.indexOf(state.sel);
+    const n = (e.key === 'ArrowDown' || e.key === 'j') ? Math.min(ids.length - 1, i + 1) : Math.max(0, i - 1);
+    if (ids[n]) select(ids[n], true);
+  }
+  const l = cur();
+  if ((e.key === 'c' || e.key === 'C') && l?.drv?.ph) { state.ui = 'call'; renderDetail(); }
+  if ((e.key === 't' || e.key === 'T') && l?.drv?.ph) { state.ui = 'text'; renderDetail(); document.getElementById('msg')?.focus(); e.preventDefault(); }
+});
+
+// Clock ticks forward from 10:42 so "ago" values stay honest
+setInterval(() => { NOW += 1; document.getElementById('clock').textContent = fmt(NOW); renderTable(); }, 60000);
+
+renderAll();
+</script>
+</body>
+</html>

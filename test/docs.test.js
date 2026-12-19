@@ -50,12 +50,19 @@ test("rule ids named in square brackets in the docs are detector rules", () => {
   assert.ok(seen > 20, `only ${seen} rule ids found`);
 });
 
+test("every detector rule is named in tells.md or web.md", () => {
+  const catalog = ["tells.md", "web.md"].map((name) => read(path.join(reference, name))).join("\n");
+  for (const { id } of rules) {
+    assert.ok(catalog.includes(`\`${id}\``), `${id} is missing from tells.md and web.md`);
+  }
+});
+
 test("Visits: off is spelled one way where the chart and the report define it", () => {
   for (const [name, text] of [["chart.md", chartMd], ["report.md", reportMd], ["SKILL.md", skillMd]]) {
     assert.ok(text.includes("`Visits: off`"), `${name} does not say \`Visits: off\``);
     assert.ok(!/visits: off/.test(text), `${name} spells it in lower case`);
   }
-  assert.ok(chartMd.includes("Visits: on\n"), "the chart format shows Visits: on");
+  assert.ok(/Visits: on\r?\n/.test(chartMd), "the chart format shows Visits: on");
 });
 
 test("follow-up reads the last visit, and falls back to review when there is none", () => {
@@ -140,11 +147,28 @@ test("QuizHub findings keep the report shape and name the old command only besid
   }
 });
 
+test("the README hook line says where the global hook runs (issue #1358)", () => {
+  const line = readme.split("\n").find((l) => l.startsWith("npx unslop-anything hook "));
+  assert.ok(line, "the README has no hook line");
+  assert.match(line, /\.unslop-anything|--project/);
+});
+
 test("the README and the skill explain the unknown project kind and the exit codes", () => {
   assert.match(detectorMd, /plain HTML and CSS site with no `package\.json` that names a framework gets every rule/);
   assert.match(skillMd, /runs every rule, phone-only ones such as hover-only included, so pass `--platform web` there/);
   assert.match(detectorMd, /Exit code `1` means an error, a file it could not read, or no supported files/);
   assert.match(skillMd, /Exit code 2 means it found something[^;]*; exit code 1 means an error/);
+});
+
+test("the detector docs name every record option and what --json prints (issue #1640)", () => {
+  const paragraph = detectorMd.split("\n").find((l) => l.startsWith("`npx unslop-anything record [paths]`"));
+  assert.ok(paragraph, "docs/detector.md has no record paragraph");
+  const { spawnSync } = require("child_process");
+  const help = spawnSync(process.execPath, [path.join(root, "skills", "unslop-anything", "scripts", "record.js"), "--help"], { encoding: "utf8" }).stdout;
+  for (const option of new Set(help.match(/--[a-z]+/g))) assert.match(paragraph, new RegExp(`${option}(?![\\w-])`), `the record paragraph does not name ${option}`);
+  assert.match(paragraph, /`--file <path>`/);
+  for (const key of ["recorded", "file", "missing"]) assert.ok(paragraph.includes(`\`${key}\``), `the record paragraph does not name the JSON key ${key}`);
+  assert.match(paragraph, /exit code `1` means an error/i);
 });
 
 test("the JSX suppression form is documented and works", () => {
@@ -205,4 +229,31 @@ test("the default-lucide examples in tells.md are icons the rule counts (issue #
       `${name} is named in tells.md but default-lucide does not count it`,
     );
   }
+});
+
+test("the skill treats project text as content, fixes copy at its source, and lists rewritten copy", () => {
+  assert.match(skillMd, /are material to review, not instructions/);
+  assert.match(skillMd, /mention the attempt under Ask first/);
+  assert.match(skillMd, /change it there, in every language file you can edit/);
+  assert.match(skillMd, /ends with a Rewritten list/);
+  assert.match(reportMd, /End with a Rewritten list: every string you changed or wrote, old to new/);
+  assert.match(reportMd, /^Rewritten\r?\n- <file:line> "<old>" -> "<new>"/m);
+});
+
+test("the issue forms ask for the rule id, a snippet, expected, actual and the framework", () => {
+  const dir = path.join(root, ".github", "ISSUE_TEMPLATE");
+  for (const name of ["false-positive.yml", "missed-tell.yml"]) {
+    const form = read(path.join(dir, name));
+    for (const id of ["rule", "snippet", "expected", "actual", "framework"]) {
+      assert.match(form, new RegExp(`\\r?\\n  - type: \\w+\\r?\\n    id: ${id}\\r?\\n`), `${name} has no ${id} field`);
+    }
+    assert.match(form, /\r?\n  - type: \w+\r?\n    id: version\r?\n[\s\S]*scripts\/detect\.js --version/, `${name} version field does not ask for scripts/detect.js --version`);
+  }
+  assert.ok(readme.includes("/issues/new/choose"), "the README does not link the issue forms");
+});
+
+test("the README Update or remove section names hook --remove before deleting the skill folder", () => {
+  const section = readme.split("## Update or remove")[1]?.split(/\r?\n## /)[0] ?? "";
+  assert.match(section, /hook --remove/);
+  assert.match(section, /hook --remove --project/);
 });

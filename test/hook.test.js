@@ -20,8 +20,8 @@ function withDir(fn) {
   }
 }
 
-const runHook = (payload, args = []) =>
-  spawnSync(process.execPath, [hookPath, ...args], { input: typeof payload === "string" ? payload : JSON.stringify(payload), encoding: "utf8" });
+const runHook = (payload, args = [], opts = {}) =>
+  spawnSync(process.execPath, [hookPath, ...args], { input: typeof payload === "string" ? payload : JSON.stringify(payload), encoding: "utf8", ...opts });
 
 const cli = (args, { cwd, home }) =>
   spawnSync(process.execPath, [cliPath, ...args], { cwd, encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } });
@@ -38,6 +38,39 @@ test("the hook reports findings on an edited UI file inside a project that uses 
     assert.strictEqual(context.hookEventName, "PostToolUse");
     assert.match(context.additionalContext, /Error\.html after the edit: 1 finding\./);
     assert.match(context.additionalContext, /line 1, oops-error \(noticeable\)/);
+  });
+});
+
+test("the hook reports each finding once per session and only new ones after later edits", () => {
+  withDir((root) => {
+    fs.mkdirSync(path.join(root, ".unslop-anything"));
+    const file = path.join(root, "Error.html");
+    fs.writeFileSync(file, SLOP);
+    const session = `test-${process.pid}-${Date.now()}`;
+    const edit = () => runHook({ session_id: session, tool_input: { file_path: file } });
+    const context = (out) => JSON.parse(out.stdout).hookSpecificOutput.additionalContext;
+
+    assert.match(context(edit()), /after the edit: 1 finding\.\n- line 1, oops-error/);
+    const again = context(edit());
+    assert.match(again, /1 finding, all reported earlier in this session\.$/);
+    assert.doesNotMatch(again, /line 1/);
+
+    fs.writeFileSync(file, "<h1>Title</h1>\n" + SLOP + "<p>Whoops! Something went wrong</p>\n");
+    const moved = context(edit());
+    assert.match(moved, /2 findings, 1 new\./);
+    assert.match(moved, /- line 3, oops-error/);
+    assert.doesNotMatch(moved, /- line 2/);
+    assert.match(moved, /\(1 reported earlier in this session is left out\.\)/);
+
+    fs.writeFileSync(file, "<p>Saved</p>\n");
+    assert.strictEqual(edit().stdout, "");
+    fs.writeFileSync(file, SLOP);
+    assert.match(context(edit()), /after the edit: 1 finding\.\n- line 1, oops-error/);
+
+    const other = runHook({ session_id: `${session}-other`, tool_input: { file_path: file } });
+    assert.match(context(other), /after the edit: 1 finding\.\n- line 1/);
+    const none = runHook({ tool_input: { file_path: file } });
+    assert.match(context(none), /after the edit: 1 finding\.\n- line 1/);
   });
 });
 
@@ -62,6 +95,87 @@ test("the hook stays quiet outside such a project unless told --always, and on c
       assert.strictEqual(out.status, 0);
       assert.strictEqual(out.stdout, "");
     }
+
+    fs.mkdirSync(path.join(root, "__tests__"));
+    const story = path.join(root, "Card.stories.tsx");
+    const testInDir = path.join(root, "__tests__", "Card.tsx");
+    fs.mkdirSync(path.join(root, "dist"));
+    fs.mkdirSync(path.join(root, "src", "__generated__"), { recursive: true });
+    const skipped = [
+      story,
+      testInDir,
+      path.join(root, "dist", "Card.js"),
+      path.join(root, "src", "__generated__", "Card.tsx"),
+      path.join(root, "src", "Card.min.js"),
+    ];
+    for (const f of skipped) {
+      fs.writeFileSync(f, SLOP);
+    }
+
+    for (const f of skipped) {
+      for (const args of [[], ["--always"]]) {
+        const out = runHook({ tool_input: { file_path: f } }, args, { cwd: root });
+        assert.strictEqual(out.status, 0, `${f} ${args}`);
+        assert.strictEqual(out.stdout, "", `${f} ${args}`);
+      }
+    }
+    fs.mkdirSync(path.join(root, ".unslop-anything"));
+    for (const f of skipped) {
+      for (const args of [[], ["--always"]]) {
+        const out = runHook({ tool_input: { file_path: f } }, args, { cwd: root });
+        assert.strictEqual(out.status, 0, `${f} ${args}`);
+        assert.strictEqual(out.stdout, "", `${f} ${args}`);
+      }
+    }
+    const card = path.join(root, "src", "Card.tsx");
+    fs.writeFileSync(card, SLOP);
+    for (const args of [[], ["--always"]]) {
+      const out = runHook({ tool_input: { file_path: card } }, args, { cwd: root });
+      assert.match(JSON.parse(out.stdout).hookSpecificOutput.additionalContext, /Card\.tsx after the edit: 1 finding\./, `${args}`);
+    }
+  });
+});
+
+test("the hook says the config is broken instead of going quiet, and other failures stay quiet (issue #1357)", () => {
+  withDir((root) => {
+    fs.mkdirSync(path.join(root, ".unslop-anything"));
+    const config = path.join(root, ".unslop-anything", "config.json");
+    const file = path.join(root, "Error.html");
+    fs.writeFileSync(file, SLOP);
+    const context = () => {
+      const out = runHook({ tool_input: { file_path: file } });
+      assert.strictEqual(out.status, 0);
+      assert.notStrictEqual(out.stdout, "", "the hook printed nothing");
+      const output = JSON.parse(out.stdout).hookSpecificOutput;
+      assert.strictEqual(output.hookEventName, "PostToolUse");
+      return output.additionalContext;
+    };
+    const broken = (json, expected) => {
+      fs.writeFileSync(config, json);
+      const text = context();
+      assert.doesNotMatch(text, /\n/, "one line");
+      assert.match(text, expected);
+    };
+
+    const parse = /^unslop-anything could not check Error\.html: Could not parse config .+config\.json: .+[^.]\. Fix the file to turn the check back on\.$/;
+    broken('{ "ignoreRules": ["status-dot"], }\n', parse);
+    // The parse error quotes the file, line breaks included.
+    broken('{\n  "ignoreRules": [\n    "status-dot",\n  ]\n}\n', parse);
+    broken('{ "ignoreRules": ["no-such-rule"] }\n', /^unslop-anything could not check Error\.html: Config .+config\.json: Unknown rule: no-such-rule\. See --list-rules\. Fix the file to turn the check back on\.$/);
+
+    fs.writeFileSync(config, JSON.stringify({ ignoreRules: [" ".repeat(200000) + "x"] }));
+    const hostile = runHook({ tool_input: { file_path: file } }, [], { timeout: 4000 });
+    assert.ifError(hostile.error);
+    assert.match(JSON.parse(hostile.stdout).hookSpecificOutput.additionalContext, /^unslop-anything could not check Error\.html: Config .+config\.json: Unknown rule: x\. See --list-rules\. Fix the file to turn the check back on\.$/);
+
+    for (const payload of ["not json", { tool_input: { file_path: path.join(root, "gone.html") } }]) {
+      const out = runHook(payload);
+      assert.strictEqual(out.status, 0);
+      assert.strictEqual(out.stdout, "");
+    }
+
+    fs.writeFileSync(config, '{ "ignoreRules": ["status-dot"] }\n');
+    assert.match(context(), /^unslop-anything checked Error\.html after the edit: 1 finding\./);
   });
 });
 
@@ -70,20 +184,30 @@ test("hook adds one entry to the global settings, keeps other hooks, and --remov
     assert.strictEqual(cli(["--agent", "claude"], { cwd: home, home }).status, 0);
     const settingsPath = path.join(home, ".claude", "settings.json");
     const other = { matcher: "Bash", hooks: [{ type: "command", command: "echo hi" }] };
-    fs.writeFileSync(settingsPath, JSON.stringify({ model: "x", hooks: { PostToolUse: [other] } }));
+    const command = `node "${path.join(home, ".claude", "skills", "unslop-anything", "scripts", "hook.js")}"`;
+    const shared = { matcher: "Write|Edit|MultiEdit", hooks: [{ type: "command", command: "echo format" }] };
+    const before = { model: "x", hooks: { PostToolUse: [other, shared] } };
+    const installed = { ...before, hooks: { PostToolUse: [other, { ...shared, hooks: [{ type: "command", command }, ...shared.hooks] }] } };
+    const seed = () => fs.writeFileSync(settingsPath, JSON.stringify(installed));
 
+    seed();
+    assert.strictEqual(cli(["hook", "--remove"], { cwd: home, home }).status, 0);
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(settingsPath, "utf8")), before);
+
+    seed();
     const added = cli(["hook"], { cwd: home, home });
     assert.strictEqual(added.status, 0, added.stderr);
     assert.strictEqual(cli(["hook"], { cwd: home, home }).status, 0);
     const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
     assert.strictEqual(settings.model, "x");
-    assert.strictEqual(settings.hooks.PostToolUse.length, 2);
-    const ours = settings.hooks.PostToolUse[1];
+    assert.deepStrictEqual(settings.hooks.PostToolUse.slice(0, 2), [other, shared]);
+    assert.strictEqual(settings.hooks.PostToolUse.length, 3);
+    const ours = settings.hooks.PostToolUse[2];
     assert.strictEqual(ours.matcher, "Write|Edit|MultiEdit");
-    assert.strictEqual(ours.hooks[0].command, `node "${path.join(home, ".claude", "skills", "unslop-anything", "scripts", "hook.js")}"`);
+    assert.deepStrictEqual(ours.hooks.map((h) => h.command), [command]);
 
     assert.strictEqual(cli(["hook", "--remove"], { cwd: home, home }).status, 0);
-    assert.deepStrictEqual(JSON.parse(fs.readFileSync(settingsPath, "utf8")), { model: "x", hooks: { PostToolUse: [other] } });
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(settingsPath, "utf8")), before);
     assert.match(cli(["hook", "--remove"], { cwd: home, home }).stdout, /No unslop-anything hook/);
   });
 });
@@ -119,6 +243,36 @@ test("hook refuses without the installed skill, with unreadable settings, and wi
     assert.strictEqual(broken.status, 1);
     assert.strictEqual(fs.readFileSync(settingsPath, "utf8"), "{ not json");
 
+    const wrongShapes = [
+      ['{ "hooks": [] }', /hooks in .*settings\.json is not an object, so the file was left alone\.\n$/],
+      ['{ "hooks": null }', /hooks in .*settings\.json is not an object/],
+      ['{ "hooks": { "PostToolUse": { "matcher": "Write" } } }', /hooks\.PostToolUse in .*settings\.json is not a list, so the file was left alone\.\n$/],
+      ['{ "hooks": { "PostToolUse": null } }', /hooks\.PostToolUse in .*settings\.json is not a list/],
+    ];
+    for (const [text, message] of wrongShapes) {
+      fs.writeFileSync(settingsPath, text);
+      const wrong = cli(["hook"], { cwd: home, home });
+      assert.strictEqual(wrong.status, 1);
+      assert.match(wrong.stderr, message);
+      assert.strictEqual(fs.readFileSync(settingsPath, "utf8"), text);
+    }
+
     assert.strictEqual(cli(["hook", "--global"], { cwd: home, home }).status, 1);
+
+    const noHome = cli(["hook"], { cwd: home, home: "" });
+    assert.strictEqual(noHome.status, 1);
+    assert.match(noHome.stderr, /Could not find your home folder/);
+  });
+});
+
+test("the hook strips a leading UTF-8 BOM from stdin JSON", () => {
+  withDir((root) => {
+    fs.mkdirSync(path.join(root, ".unslop-anything"));
+    const file = path.join(root, "Error.html");
+    fs.writeFileSync(file, SLOP);
+    const out = runHook(`\uFEFF${JSON.stringify({ tool_name: "Edit", tool_input: { file_path: file } })}`);
+    assert.strictEqual(out.status, 0);
+    const context = JSON.parse(out.stdout).hookSpecificOutput;
+    assert.match(context.additionalContext, /Error\.html after the edit: 1 finding\./);
   });
 });

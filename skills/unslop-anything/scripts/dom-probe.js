@@ -7,28 +7,50 @@
 (function (g) {
   var CONTROLS = "button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=switch],[tabindex]:not([tabindex='-1'])";
   var SEMANTIC = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY|LABEL|OPTION)$/;
-  var VOCAB = /\bQ-\d+\b|\bTBD\b|\bTODO\b|lorem ipsum|\bassumption\b|mock-?up\)/i;
+  var VOCAB = /\bQ-\d+\b|\bTBD\b|\bTODO\b|lorem ipsum|\bassumption\b|\bmock-?up\b/i;
 
   function probe(options) {
     var o = options || {};
     var doc = g.document;
     var root = (o.root && doc.querySelector(o.root)) || doc.querySelector("dialog[open]") || doc.body;
     var min = o.minTarget || 24;
-    var words = (o.vocab || []).map(function (w) { return String(w).toLowerCase(); });
+    var words = (o.vocab || []).map(function (w) { return String(w).trim().toLowerCase(); }).filter(Boolean);
     var cs = function (e) { return g.getComputedStyle(e); };
     var box = function (e) { return e.getBoundingClientRect(); };
     var vis = function (e) { var r = box(e), s = cs(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
     var all = function (sel) { return [].slice.call(root.querySelectorAll(sel)).filter(vis); };
     var label = function (e) { return e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/)[0] : ""); };
+    var hiddenIn = function (n, stop) {
+      for (var cur = n; cur && cur !== stop; cur = cur.parentElement) {
+        var st = cs(cur);
+        if (cur.getAttribute("aria-hidden") === "true" || cur.getAttribute("hidden") !== null || st.display === "none" || st.visibility === "hidden") return true;
+      }
+      return false;
+    };
     var name = function (e) {
-      var l = e.getAttribute("aria-labelledby"), t = l && doc.getElementById(l.split(" ")[0]);
-      return (e.getAttribute("aria-label") || (t && t.textContent) || e.textContent || e.value || e.getAttribute("title") || (e.labels && e.labels[0] && e.labels[0].textContent) || "").trim();
+      var ids = (e.getAttribute("aria-labelledby") || "").match(/\S+/g) || [];
+      var referencedName = ids.map(function (id) {
+        var target = doc.getElementById(id);
+        return target ? (target.textContent || "").trim() : "";
+      }).filter(Boolean).join(" ");
+      var tag = e.tagName, type = (e.getAttribute("type") || "").toLowerCase();
+      // an input's typed value or a select's option text is not its name; only button-like inputs use value, image inputs use alt
+      var own = tag === "SELECT" || tag === "TEXTAREA" ? "" : tag === "INPUT" ? (/^(button|submit|reset)$/.test(type) ? e.value : type === "image" ? e.getAttribute("alt") : "") : e.textContent;
+      var named = (e.getAttribute("aria-label") || referencedName || own || e.getAttribute("title") || (e.labels && e.labels[0] && e.labels[0].textContent) || "").trim();
+      if (named || !e.querySelectorAll) return named;
+      return [].slice.call(e.querySelectorAll("img[alt]")).map(function (i) {
+        return hiddenIn(i, e) ? "" : (i.getAttribute("alt") || "").trim();
+      }).filter(Boolean).join(" ");
     };
 
     var controls = all(CONTROLS);
     var R = { viewport: [g.innerWidth, g.innerHeight], controls: controls.length };
     R.noName = controls.filter(function (e) { return !name(e); }).map(function (e) { return e.outerHTML.slice(0, 100); });
-    R.small = controls.filter(function (e) { var r = box(e); return r.width < min || r.height < min; })
+    var inText = function (e) {
+      var p = e.parentElement;
+      return e.tagName === "A" && !!p && [].some.call(p.childNodes || [], function (c) { return c.nodeType === 3 && c.nodeValue.trim() !== ""; });
+    };
+    R.small = controls.filter(function (e) { var r = box(e); return (r.width < min || r.height < min) && !inText(e); })
       .map(function (e) { var r = box(e); return name(e).slice(0, 24) + " " + Math.round(r.width) + "x" + Math.round(r.height); });
     R.positiveTabindex = all("[tabindex]").filter(function (e) { return parseInt(e.getAttribute("tabindex"), 10) > 0; }).length;
     R.imgNoAlt = all("img").filter(function (e) { return e.getAttribute("alt") === null; }).length;
@@ -71,6 +93,34 @@
       if (m) { a = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat); return [a[0], a[1], a[2], a.length > 3 ? a[3] : 1]; }
       m = s.match(/color\(srgb ([^)]+)\)/);
       if (m) { a = m[1].split(/[ /]+/).filter(Boolean).map(parseFloat); return [a[0] * 255, a[1] * 255, a[2] * 255, a.length > 3 ? a[3] : 1]; }
+      m = s.match(/oklch\(([^)]+)\)/i);
+      if (m) {
+        var tok = m[1].trim().split(/[ /]+/).filter(Boolean);
+        if (tok.length < 3) return null;
+        var num = function (v, pct) { return /^none$/i.test(v) ? 0 : (v.slice(-1) === "%" ? parseFloat(v) * pct / 100 : parseFloat(v)); };
+        var ang = function (v) {
+          if (/^none$/i.test(v)) return 0;
+          var n = parseFloat(v);
+          if (/grad$/i.test(v)) return n * Math.PI / 200;
+          if (/rad$/i.test(v)) return n;
+          if (/turn$/i.test(v)) return n * 2 * Math.PI;
+          return n * Math.PI / 180;
+        };
+        var L = num(tok[0], 1), C = num(tok[1], 0.4), H = ang(tok[2]), al = tok.length > 3 ? num(tok[3], 1) : 1;
+        if (isNaN(L) || isNaN(C) || isNaN(H) || isNaN(al)) return null;
+        var ca = C * Math.cos(H), cb = C * Math.sin(H);
+        var l_ = L + 0.3963377774 * ca + 0.2158037573 * cb;
+        var m_ = L - 0.1055613458 * ca - 0.0638541728 * cb;
+        var s_ = L - 0.0894841775 * ca - 1.2914855480 * cb;
+        var l = l_ * l_ * l_, mm = m_ * m_ * m_, ss = s_ * s_ * s_;
+        var enc = function (v) { v = Math.min(1, Math.max(0, v)); return (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255; };
+        return [
+          enc(4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * ss),
+          enc(-1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * ss),
+          enc(-0.0041960863 * l - 0.7034186147 * mm + 1.7076147010 * ss),
+          Math.min(1, Math.max(0, al))
+        ];
+      }
       return null;
     };
     var over = function (f, b) { var a = f[3]; return [f[0] * a + b[0] * (1 - a), f[1] * a + b[1] * (1 - a), f[2] * a + b[2] * (1 - a), 1]; };

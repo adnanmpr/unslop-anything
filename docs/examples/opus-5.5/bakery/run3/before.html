@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine Loaves Bakery</title>
+<style>
+  :root {
+    --bg: #f6f0e6;
+    --paper: #fffaf2;
+    --ink: #2b211a;
+    --ink-2: #5e4f43;
+    --ink-3: #8a7a6c;
+    --line: #e4d8c6;
+    --crust: #b4532a;
+    --crust-dark: #93411f;
+    --crust-tint: #f6e2d4;
+    --green: #3f6b3a;
+    --green-tint: #e3ecd9;
+    --amber: #9a6512;
+    --amber-tint: #f5e6c8;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 40px; }
+
+  /* Header */
+  header { border-bottom: 1px solid var(--line); background: var(--paper); }
+  header .wrap { display: flex; align-items: center; height: 68px; gap: 40px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo svg { width: 30px; height: 30px; color: var(--crust); }
+  .logo span { font: 600 22px/1 var(--serif); letter-spacing: .01em; }
+  nav { display: flex; gap: 28px; font-size: 14px; }
+  nav a { text-decoration: none; color: var(--ink-2); }
+  nav a:hover { color: var(--ink); }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14px; color: var(--ink-2); }
+  .open-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--green-tint); color: var(--green); font-weight: 600; font-size: 13px; }
+  .open-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+  /* Intro */
+  .intro { display: flex; align-items: flex-end; justify-content: space-between; padding: 30px 0 22px; }
+  .intro h1 { font: 500 40px/1.1 var(--serif); margin: 0 0 6px; letter-spacing: -.01em; }
+  .intro p { margin: 0; color: var(--ink-2); font-size: 16px; }
+  .intro .notice { display: flex; gap: 12px; align-items: center; background: var(--crust-tint); color: var(--crust-dark); padding: 10px 16px; border-radius: 10px; font-size: 14px; }
+  .intro .notice strong { font-weight: 650; }
+
+  /* Main grid */
+  main .wrap { display: grid; grid-template-columns: 1fr 420px; gap: 32px; align-items: start; padding-bottom: 48px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 24px 14px; border-bottom: 1px solid var(--line); }
+  .card-head h2 { font: 600 20px/1.2 var(--serif); margin: 0; }
+  .card-head .meta { font-size: 13px; color: var(--ink-3); }
+
+  /* Bake list */
+  .bakes { list-style: none; margin: 0; padding: 4px 0; }
+  .bake { display: grid; grid-template-columns: 82px 1fr 70px 128px; align-items: center; gap: 16px; padding: 11px 24px; border-bottom: 1px solid #efe6d8; }
+  .bake:last-child { border-bottom: 0; }
+  .bake time { font: 600 15px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+  .bake.past time { color: var(--ink-3); }
+  .bake .name { font-weight: 600; }
+  .bake .desc { display: block; font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .bake .price { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .status { justify-self: end; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .s-avail { background: var(--green-tint); color: var(--green); }
+  .s-few { background: var(--amber-tint); color: var(--amber); }
+  .s-out { background: #ece6dd; color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .s-soon { background: transparent; color: var(--crust); border: 1px solid #e8c3ad; }
+  .now-line { display: flex; align-items: center; gap: 10px; padding: 2px 24px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--crust); }
+  .now-line::after { content: ""; flex: 1; height: 1px; background: var(--crust); opacity: .5; }
+
+  /* Right column */
+  .side { display: grid; gap: 20px; }
+  .reserve { padding: 22px 24px 24px; }
+  .reserve h2 { font: 600 22px/1.2 var(--serif); margin: 0 0 4px; }
+  .reserve .sub { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+  .stock { margin-bottom: 16px; }
+  .stock-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+  .stock-row strong { color: var(--ink); }
+  .bar { height: 6px; border-radius: 3px; background: #ece3d5; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--crust); border-radius: 3px; }
+  form { display: grid; gap: 12px; }
+  label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 5px; }
+  .loaf-opts { display: grid; gap: 6px; }
+  .loaf-opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; font-size: 14px; background: #fff; }
+  .loaf-opt input { accent-color: var(--crust); margin: 0; }
+  .loaf-opt .p { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .loaf-opt:has(input:checked) { border-color: var(--crust); background: #fff7f1; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input[type=text], input[type=tel], select {
+    width: 100%; height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; font: 14px var(--sans); color: var(--ink);
+  }
+  input:focus, select:focus { outline: 2px solid var(--crust); outline-offset: -1px; border-color: transparent; }
+  .qty { display: flex; border: 1px solid var(--line); border-radius: 8px; background: #fff; height: 38px; }
+  .qty button { width: 38px; border: 0; background: none; font-size: 18px; color: var(--ink-2); cursor: pointer; }
+  .qty button:disabled { color: #cfc4b5; cursor: default; }
+  .qty output { flex: 1; display: grid; place-items: center; font-weight: 600; }
+  .submit { margin-top: 4px; height: 46px; border: 0; border-radius: 10px; background: var(--crust); color: #fff; font: 600 15px var(--sans); cursor: pointer; }
+  .submit:hover { background: var(--crust-dark); }
+  .fine { font-size: 12px; color: var(--ink-3); margin: 2px 0 0; text-align: center; }
+  .err { color: #a3261b; font-size: 12.5px; margin: 0; min-height: 0; }
+  .confirm { display: none; text-align: center; padding: 8px 0 4px; }
+  .confirm .code { display: inline-block; font: 600 26px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; padding: 12px 18px; border: 1px dashed var(--crust); border-radius: 10px; color: var(--crust-dark); margin: 10px 0; }
+  .confirm p { margin: 4px 0; color: var(--ink-2); font-size: 14px; }
+  .linkbtn { background: none; border: 0; color: var(--crust); font: 600 13px var(--sans); cursor: pointer; text-decoration: underline; margin-top: 8px; }
+
+  .hours { padding: 18px 24px 20px; }
+  .hours h2 { font: 600 18px/1.2 var(--serif); margin: 0 0 10px; }
+  .hours table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .hours td { padding: 5px 0; }
+  .hours td:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .hours tr.today td { font-weight: 700; color: var(--ink); }
+  .hours tr.today td:first-child::after { content: "Today"; margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--crust); text-transform: uppercase; letter-spacing: .06em; }
+  .hours tr.closed td:last-child { color: var(--ink-3); }
+  .addr { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); display: flex; justify-content: space-between; }
+
+  footer { border-top: 1px solid var(--line); padding: 22px 0 30px; font-size: 13px; color: var(--ink-3); }
+  footer .wrap { display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="Nine Loaves home">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M5 20c0-7 5-12 11-12s11 5 11 12v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/>
+        <path d="M11 13l2 4M16 11v5M21 13l-2 4" stroke-linecap="round"/>
+      </svg>
+      <span>Nine Loaves</span>
+    </a>
+    <nav>
+      <a href="#today">Today’s bake</a>
+      <a href="#reserve">Reserve a loaf</a>
+      <a href="#hours">Hours</a>
+      <a href="#">Wholesale</a>
+      <a href="#">About</a>
+    </nav>
+    <div class="header-right">
+      <span>14 Mercer Street</span>
+      <span class="open-pill"><i></i>Open now · until 4 pm</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="intro" style="grid-column: 1 / -1;">
+      <div>
+        <h1>Out of the oven today</h1>
+        <p>Saturday, 12 December · Everything is baked here, in small batches, through the day.</p>
+      </div>
+      <div class="notice">
+        <span>Today’s country sourdough sold out at 10:05.</span>
+        <a href="#reserve"><strong>Reserve one for next Saturday →</strong></a>
+      </div>
+    </section>
+
+    <section class="card" id="today" aria-labelledby="today-h">
+      <div class="card-head">
+        <h2 id="today-h">Today’s bake schedule</h2>
+        <span class="meta">Counter updated 11:20 am</span>
+      </div>
+      <ul class="bakes">
+        <li class="bake past"><time>6:30 am</time><span class="name">Country sourdough<span class="desc">48-hour ferment, stone-milled wheat</span></span><span class="price">$11</span><span class="status s-out">Sold out</span></li>
+        <li class="bake past"><time>7:00 am</time><span class="name">Butter croissants<span class="desc">Also pain au chocolat, $5.50</span></span><span class="price">$4.75</span><span class="status s-few">6 left</span></li>
+        <li class="bake past"><time>7:30 am</time><span class="name">Morning buns<span class="desc">Orange zest, cinnamon sugar</span></span><span class="price">$5</span><span class="status s-out">Sold out</span></li>
+        <li class="bake past"><time>8:00 am</time><span class="name">Seeded rye<span class="desc">Sunflower, flax, caraway</span></span><span class="price">$12</span><span class="status s-few">4 left</span></li>
+        <li class="bake past"><time>9:30 am</time><span class="name">Rosemary focaccia<span class="desc">By the slab or by the square ($4)</span></span><span class="price">$14</span><span class="status s-avail">Available</span></li>
+        <li class="bake past"><time>11:00 am</time><span class="name">Baguettes<span class="desc">Second batch of the day</span></span><span class="price">$4.50</span><span class="status s-avail">Available</span></li>
+        <li class="now-line" aria-hidden="true">Now · 11:20</li>
+        <li class="bake"><time>12:30 pm</time><span class="name">Olive &amp; thyme fougasse<span class="desc">Castelvetrano olives</span></span><span class="price">$9</span><span class="status s-soon">In 70 min</span></li>
+        <li class="bake"><time>2:00 pm</time><span class="name">Cardamom knots<span class="desc">Swedish-style, pearl sugar</span></span><span class="price">$5</span><span class="status s-soon">Coming 2 pm</span></li>
+        <li class="bake"><time>3:00 pm</time><span class="name">Baguettes<span class="desc">Last bake, for dinner tables</span></span><span class="price">$4.50</span><span class="status s-soon">Coming 3 pm</span></li>
+      </ul>
+    </section>
+
+    <aside class="side">
+      <section class="card reserve" id="reserve" aria-labelledby="res-h">
+        <div id="res-form-wrap">
+          <h2 id="res-h">Reserve Saturday sourdough</h2>
+          <p class="sub">For pickup Saturday, 19 December. Pay at the counter — no card needed.</p>
+          <div class="stock">
+            <div class="stock-row"><span>Reservable loaves</span><span><strong id="left">23</strong> of 60 left</span></div>
+            <div class="bar"><span id="bar" style="width:38%"></span></div>
+          </div>
+          <form id="res-form" novalidate>
+            <div>
+              <label>Loaf</label>
+              <div class="loaf-opts">
+                <label class="loaf-opt" style="margin:0;font-weight:500;color:var(--ink)"><input type="radio" name="loaf" value="Country sourdough" checked> Country sourdough <span class="p">$11</span></label>
+                <label class="loaf-opt" style="margin:0;font-weight:500;color:var(--ink)"><input type="radio" name="loaf" value="Seeded sourdough"> Seeded sourdough <span class="p">$12</span></label>
+                <label class="loaf-opt" style="margin:0;font-weight:500;color:var(--ink)"><input type="radio" name="loaf" value="Walnut &amp; raisin"> Walnut &amp; raisin <span class="p">$13</span></label>
+              </div>
+            </div>
+            <div class="row2">
+              <div>
+                <label>How many</label>
+                <div class="qty">
+                  <button type="button" id="minus" aria-label="Fewer" disabled>−</button>
+                  <output id="qty">1</output>
+                  <button type="button" id="plus" aria-label="More">+</button>
+                </div>
+              </div>
+              <div>
+                <label for="pickup">Pickup time</label>
+                <select id="pickup">
+                  <option>7 – 9 am</option>
+                  <option selected>9 – 11 am</option>
+                  <option>11 am – 1 pm</option>
+                  <option>1 – 4 pm</option>
+                </select>
+              </div>
+            </div>
+            <div class="row2">
+              <div><label for="name">Name</label><input type="text" id="name" autocomplete="name" placeholder="Maya Chen"></div>
+              <div><label for="phone">Phone</label><input type="tel" id="phone" autocomplete="tel" placeholder="(212) 555-0148"></div>
+            </div>
+            <p class="err" id="err" role="alert"></p>
+            <button class="submit" type="submit" id="submit">Reserve 1 loaf · $11</button>
+            <p class="fine">Limit 2 per person. Held until 30 min after your window.</p>
+          </form>
+        </div>
+        <div class="confirm" id="confirm" aria-live="polite">
+          <h2 style="font:600 22px/1.2 var(--serif);margin:0">You’re on the list</h2>
+          <div class="code" id="code">NL-4821</div>
+          <p id="conf-text"></p>
+          <p>We’ll text a reminder Friday evening.</p>
+          <button class="linkbtn" id="again" type="button">Make another reservation</button>
+        </div>
+      </section>
+
+      <section class="card hours" id="hours" aria-labelledby="hours-h">
+        <h2 id="hours-h">Opening hours</h2>
+        <table>
+          <tr class="closed"><td>Monday</td><td>Closed</td></tr>
+          <tr><td>Tuesday – Friday</td><td>7:00 am – 6:00 pm</td></tr>
+          <tr class="today"><td>Saturday</td><td>7:00 am – 4:00 pm</td></tr>
+          <tr><td>Sunday</td><td>8:00 am – 2:00 pm</td></tr>
+        </table>
+        <div class="addr"><span>14 Mercer Street</span><a href="tel:+12125550192">(212) 555-0192</a></div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Nine Loaves · 14 Mercer Street · hello@nineloaves.example</span>
+    <span>Closing Dec 24 at 2 pm and all day Dec 25–26.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const prices = { "Country sourdough": 11, "Seeded sourdough": 12, "Walnut & raisin": 13 };
+  let qty = 1, left = 23;
+  const $ = id => document.getElementById(id);
+  const form = $("res-form");
+
+  const loaf = () => form.querySelector('input[name=loaf]:checked').value;
+  function update() {
+    $("qty").textContent = qty;
+    $("minus").disabled = qty <= 1;
+    $("plus").disabled = qty >= Math.min(2, left);
+    const n = qty === 1 ? "1 loaf" : qty + " loaves";
+    $("submit").textContent = `Reserve ${n} · $${prices[loaf()] * qty}`;
+  }
+  $("minus").onclick = () => { qty--; update(); };
+  $("plus").onclick = () => { qty++; update(); };
+  form.addEventListener("change", update);
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const name = $("name").value.trim();
+    const phone = $("phone").value.replace(/\D/g, "");
+    if (!name) { $("err").textContent = "Add a name for the pickup shelf."; $("name").focus(); return; }
+    if (phone.length < 10) { $("err").textContent = "Add a phone number so we can text a reminder."; $("phone").focus(); return; }
+    $("err").textContent = "";
+    left -= qty;
+    $("left").textContent = left;
+    $("bar").style.width = (left / 60 * 100) + "%";
+    $("code").textContent = "NL-" + (1000 + Math.floor(Math.random() * 9000));
+    const n = qty === 1 ? "1" : qty;
+    $("conf-text").textContent = `${n} × ${loaf()} for ${name.split(" ")[0]}, Saturday 19 Dec, ${$("pickup").value}.`;
+    $("res-form-wrap").style.display = "none";
+    $("confirm").style.display = "block";
+  });
+
+  $("again").onclick = () => {
+    form.reset(); qty = 1; update();
+    $("confirm").style.display = "none";
+    $("res-form-wrap").style.display = "block";
+  };
+  update();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>Zones</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f9fc;
+    --surface: #ffffff;
+    --surface-2: #eef2f8;
+    --on: #191c20;
+    --muted: #5b6472;
+    --line: #e1e6ee;
+    --outline: #74777f;
+    --primary: #1f5fbf;
+    --on-primary: #ffffff;
+    --primary-soft: #dbe6fa;
+    --on-primary-soft: #0d3a7a;
+    --ok: #1a7f4b;
+    --ok-soft: #dcf2e5;
+    --warn: #8a5a00;
+    --warn-soft: #fdf0d2;
+    --warn-line: #f0c766;
+    --on-warn-soft: #5c4200;
+    --warn-inset: rgba(255,255,255,.7);
+    --danger: #b3261e;
+    --on-danger: #ffffff;
+    --plan-bg: #eef2f8;  --plan-fg: #374151;
+    --pro-bg: #e3ecfd;   --pro-fg: #1b4f9c;
+    --biz-bg: #ece4fb;   --biz-fg: #5b2fa6;
+    --ent-bg: #1f2937;   --ent-fg: #ffffff;
+    --proxy: #c2560c;
+    --handle: #c4cad4;
+    --snack-bg: #2e3136; --snack-fg: #f1f3f6; --snack-act: #a9c7ff;
+    --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15);
+    --scrim: rgba(15, 20, 30, .42);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111418;
+      --surface: #1b1f24;
+      --surface-2: #262b32;
+      --on: #e2e6ec;
+      --muted: #a3acb9;
+      --line: #2f353d;
+      --outline: #8c95a3;
+      --primary: #a9c7ff;
+      --on-primary: #0a2f66;
+      --primary-soft: #1e3a66;
+      --on-primary-soft: #d6e3ff;
+      --ok: #6fd49b;
+      --ok-soft: #173a26;
+      --warn: #f3c056;
+      --warn-soft: #2e2510;
+      --warn-line: #6b5115;
+      --on-warn-soft: #f0dcae;
+      --warn-inset: rgba(255,255,255,.07);
+      --danger: #ffb4ab;
+      --on-danger: #690005;
+      --plan-bg: #262b32;  --plan-fg: #c4cbd6;
+      --pro-bg: #1e3a66;   --pro-fg: #cfe0ff;
+      --biz-bg: #3a2a5c;   --biz-fg: #e2d4ff;
+      --ent-bg: #e2e6ec;   --ent-fg: #1b1f24;
+      --proxy: #ff9a52;
+      --handle: #4a515b;
+      --snack-bg: #e2e6ec; --snack-fg: #2e3136; --snack-act: #1f5fbf;
+      --shadow: 0 1px 3px rgba(0,0,0,.5), 0 4px 8px 3px rgba(0,0,0,.3);
+      --scrim: rgba(0, 0, 0, .6);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 412px; height: 915px; margin: 0 auto; overflow: hidden; position: relative;
+    background: var(--bg); color: var(--on);
+    font: 14px/1.4 Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* pressed state layer and 48dp touch area for controls drawn smaller */
+  .btn, .chip, .ns button { position: relative; }
+  .btn::before, .chip::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+  .chip::before { top: -8px; bottom: -8px; }
+  :is(.btn, .chip, .fab, .ns button)::after, nav .ind::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; }
+  :is(.btn, .chip, .fab, .ns button):active::after, nav button:active .ind::after { opacity: .12; }
+
+  /* status bar */
+  .status { height: 28px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; }
+  .status .icons { display: flex; gap: 6px; }
+  .status svg { width: 15px; height: 15px; }
+
+  /* app bar */
+  .appbar { padding: 6px 8px 4px 16px; display: flex; align-items: center; gap: 8px; }
+  .appbar h1 { font-size: 22px; font-weight: 500; margin: 0; flex: 1; }
+  .acct { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .acct small { color: var(--muted); font-size: 12px; }
+  .icon-btn { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+  .icon-btn:active { background: var(--surface-2); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: #3b6fd1; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+
+  .search { margin: 6px 16px 10px; height: 48px; border-radius: 24px; background: var(--surface-2); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--muted); }
+  .search:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+  /* the pill above draws the focus ring for the input */
+  .search input { border: 0; background: transparent; outline: none; font: inherit; font-size: 15px; color: var(--on); flex: 1; min-width: 0; } /* unslop-anything-ignore focus-removed */
+
+  .chips { display: flex; gap: 8px; padding: 0 16px 10px; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .chip[aria-pressed="true"] { background: var(--primary-soft); border-color: transparent; color: var(--on-primary-soft); }
+  .chip .n { font-variant-numeric: tabular-nums; }
+
+  main { flex: 1; overflow-y: auto; padding: 0 12px 96px; }
+  main::-webkit-scrollbar { display: none; }
+
+  /* pending callout */
+  .pending { background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: 16px; padding: 14px; margin: 2px 4px 12px; }
+  .pending .top { display: flex; align-items: center; gap: 10px; }
+  .pending .top svg { color: var(--warn); }
+  .pending .dn { font-weight: 600; font-size: 15px; flex: 1; }
+  .pending p { margin: 8px 0 8px; color: var(--on-warn-soft); font-size: 13px; }
+  .ns { background: var(--warn-inset); border-radius: 10px; padding: 0 0 0 12px; font-family: "Roboto Mono", ui-monospace, Menlo, monospace; font-size: 13px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .ns button { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--warn); }
+  .ns svg { width: 18px; height: 18px; }
+  .pending .actions { display: flex; gap: 8px; margin-top: 10px; }
+
+  .section { font-size: 13px; font-weight: 500; color: var(--muted); padding: 6px 8px 6px; display: flex; justify-content: space-between; }
+
+  /* zone list */
+  .list { background: var(--surface); border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
+  .zone { display: flex; align-items: center; gap: 12px; padding: 12px 6px 12px 14px; border-top: 1px solid var(--line); min-height: 72px; }
+  .zone:first-child { border-top: 0; }
+  .fav { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 600; font-size: 15px; color: #fff; flex: none; }
+  .zinfo { flex: 1; min-width: 0; }
+  .zname { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zmeta { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .plan { font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 1px 7px; border-radius: 6px; background: var(--plan-bg); color: var(--plan-fg); }
+  .plan.Pro { background: var(--pro-bg); color: var(--pro-fg); }
+  .plan.Business { background: var(--biz-bg); color: var(--biz-fg); }
+  .plan.Enterprise { background: var(--ent-bg); color: var(--ent-fg); }
+  .st { display: inline-flex; align-items: center; gap: 4px; }
+  /* status, not decoration: always paired with the word "Active" */
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); } /* unslop-anything-ignore status-dot */
+  .st.pend .dot { background: #d99a00; }
+  .zact { display: flex; }
+
+  .btn { height: 40px; padding: 0 16px; border-radius: 20px; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.filled { background: var(--primary); color: var(--on-primary); }
+  .btn.tonal { background: var(--warn-inset); color: var(--warn); }
+  .btn.text { color: var(--primary); padding: 0 12px; }
+  .btn.danger { background: var(--danger); color: var(--on-danger); }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  /* FAB */
+  .fab { position: absolute; right: 16px; bottom: 96px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--primary); color: var(--on-primary); display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 15px; box-shadow: var(--shadow); z-index: 5; }
+
+  /* bottom nav */
+  nav { height: 80px; background: var(--surface-2); display: flex; justify-content: space-around; align-items: center; padding-bottom: 6px; flex: none; z-index: 4; }
+  nav button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--muted); width: 80px; }
+  nav .ind { width: 64px; height: 32px; border-radius: 16px; display: grid; place-items: center; position: relative; }
+  nav .on { color: var(--on); }
+  nav .on .ind { background: var(--primary-soft); color: var(--on-primary-soft); }
+
+  /* overlays: hidden ones leave the accessibility tree and tab order once they slide out */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 20; display: none; }
+  .scrim.show { display: block; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 10px 0 20px; z-index: 21; transform: translateY(105%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; max-height: 86%; display: flex; flex-direction: column; }
+  .sheet.show { transform: none; visibility: visible; transition: transform .22s ease; }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--handle); margin: 4px auto 14px; }
+  .sheet h2 { font-size: 20px; font-weight: 500; margin: 0 24px 4px; }
+  .sheet .sub { color: var(--muted); margin: 0 24px 14px; font-size: 13px; }
+  .opt { display: flex; gap: 16px; padding: 14px 24px; align-items: flex-start; text-align: left; width: 100%; }
+  .opt:active { background: var(--surface-2); }
+  .opt svg { color: var(--muted); margin-top: 1px; }
+  .opt b { font-weight: 500; font-size: 15px; display: block; }
+  .opt span { color: var(--muted); font-size: 13px; }
+  .field { margin: 4px 24px 0; }
+  .field label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .field:focus-within label { color: var(--primary); }
+  .field input, .field textarea { width: 100%; border: 1px solid var(--outline); border-radius: 8px; padding: 12px; font: inherit; font-size: 15px; color: var(--on); background: var(--surface); resize: none; }
+  .field input:focus, .field textarea:focus { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); outline: none; } /* unslop-anything-ignore focus-removed */
+  .field .help { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .field .err { color: var(--danger); }
+  .field:has(.err) input { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+  .field:has(.err) label { color: var(--danger); }
+  .sheet .row { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 20px 0; }
+
+  .dialog { position: absolute; left: 28px; right: 28px; top: 50%; transform: translateY(-50%); background: var(--surface); border-radius: 28px; padding: 24px; z-index: 22; display: none; }
+  .dialog.show { display: block; }
+  .dialog h3 { margin: 0 0 12px; font-size: 22px; font-weight: 400; }
+  .dialog p { margin: 0; color: var(--muted); }
+  .dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
+  /* DNS screen */
+  .screen { position: absolute; inset: 0; background: var(--bg); z-index: 15; transform: translateX(100%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; display: flex; flex-direction: column; }
+  .screen.show { transform: none; visibility: visible; transition: transform .22s ease; }
+  .rec { display: grid; grid-template-columns: 64px 1fr auto; gap: 4px 10px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: center; }
+  .rec:first-child { border-top: 0; }
+  .type { font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 600; background: var(--surface-2); border-radius: 6px; text-align: center; padding: 3px 0; }
+  .rname { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rval { grid-column: 2 / 3; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proxy { grid-row: 1 / 3; grid-column: 3; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; color: var(--proxy); }
+  .proxy.off { color: var(--muted); }
+  .proxy svg { width: 18px; height: 18px; }
+
+  .snack { position: absolute; left: 12px; right: 12px; bottom: 92px; background: var(--snack-bg); color: var(--snack-fg); border-radius: 6px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 30; opacity: 0; transform: translateY(12px); transition: opacity .18s, transform .18s; pointer-events: none; }
+  .snack.show { opacity: 1; transform: none; pointer-events: auto; }
+  .snack button { color: var(--snack-act); font-weight: 500; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet, .sheet.show, .screen, .screen.show, .snack { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2Z"/></symbol>
+  <symbol id="i-dns" viewBox="0 0 24 24"><path d="M20 13H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1ZM7 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM20 3H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1ZM7 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></symbol>
+  <symbol id="i-purge" viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></symbol>
+  <symbol id="i-sweep" viewBox="0 0 24 24"><path d="M15 16h4v2h-4v-2Zm0-8h7v2h-7V8Zm0 4h6v2h-6v-2ZM3 18a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8H3v10ZM14 5h-3l-1-1H6L5 5H2v2h12V5Z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21Zm12-3h-2v-2h2v2Zm0-4h-2v-4h2v4Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2Z"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8ZM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96ZM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26Zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16Zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8ZM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96ZM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4Zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56ZM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4h-3.38Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5V9.2ZM10.6 5h2.8v14h-2.8V5Zm5.6 8H19v6h-2.8v-6Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4Z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.48.48 0 0 0 13.93 2h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.73 8.47a.48.48 0 0 0 .12.61l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.01-1.58ZM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2Z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.99 5.99 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96Z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm2 16H8v-2h8v2Zm0-4H8v-2h8v2Zm-3-5V3.5L18.5 9H13Z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9Zm8 8 3 3 3-3a4.24 4.24 0 0 0-6 0Zm-4-4 2 2a7.07 7.07 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13Z"/></symbol>
+  <symbol id="i-batt" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4Z"/></symbol>
+</svg>
+
+<div class="status">
+  <span>9:41</span>
+  <span class="icons"><svg><use href="#i-wifi"/></svg><svg><use href="#i-batt"/></svg></span>
+</div>
+
+<header class="appbar">
+  <div class="acct">
+    <h1>Zones</h1>
+    <small>Northwind Labs · 17 sites</small>
+  </div>
+  <button class="icon-btn" aria-label="Notifications"><svg><use href="#i-bell"/></svg></button>
+  <button class="icon-btn" aria-label="Account"><span class="avatar">NL</span></button>
+</header>
+
+<label class="search">
+  <svg><use href="#i-search"/></svg>
+  <input id="q" type="search" placeholder="Search domains" autocomplete="off">
+</label>
+
+<div class="chips" role="group" aria-label="Filter">
+  <button class="chip" data-f="all" aria-pressed="true">All <span class="n" id="n-all"></span></button>
+  <button class="chip" data-f="active" aria-pressed="false">Active <span class="n" id="n-active"></span></button>
+  <button class="chip" data-f="pending" aria-pressed="false">Pending <span class="n" id="n-pending"></span></button>
+</div>
+
+<main id="main"></main>
+
+<button class="fab" id="addBtn"><svg><use href="#i-add"/></svg>Add site</button>
+
+<nav>
+  <button class="on" aria-current="page"><span class="ind"><svg><use href="#i-web"/></svg></span>Zones</button>
+  <button><span class="ind"><svg><use href="#i-chart"/></svg></span>Analytics</button>
+  <button><span class="ind"><svg><use href="#i-shield"/></svg></span>Security</button>
+  <button><span class="ind"><svg><use href="#i-gear"/></svg></span>Account</button>
+</nav>
+
+<!-- DNS records screen -->
+<section class="screen" id="dns">
+  <div class="status"><span>9:41</span><span class="icons"><svg><use href="#i-wifi"/></svg><svg><use href="#i-batt"/></svg></span></div>
+  <header class="appbar" style="padding-left:4px">
+    <button class="icon-btn" id="dnsBack" aria-label="Back" style="color:var(--on)"><svg><use href="#i-back"/></svg></button>
+    <div class="acct"><h1 style="font-size:20px">DNS records</h1><small id="dnsZone"></small></div>
+    <button class="icon-btn" aria-label="Add record"><svg><use href="#i-add"/></svg></button>
+  </header>
+  <main style="padding-top:8px">
+    <div class="section"><span id="dnsCount"></span><span>Proxy</span></div>
+    <div class="list" id="dnsList"></div>
+  </main>
+</section>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Purge sheet -->
+<div class="sheet" id="purgeSheet" role="dialog" aria-modal="true" aria-labelledby="purgeTitle">
+  <div class="handle"></div>
+  <h2 id="purgeTitle" tabindex="-1">Purge cache</h2>
+  <p class="sub" id="purgeZone"></p>
+  <button class="opt" id="purgeAll"><svg><use href="#i-sweep"/></svg><div><b>Purge everything</b><span>Removes all cached files. Origin load will spike while the cache refills.</span></div></button>
+  <button class="opt" id="purgeUrls"><svg><use href="#i-file"/></svg><div><b>Custom purge</b><span>Purge specific URLs only.</span></div></button>
+  <div id="urlBox" hidden>
+    <div class="field">
+      <label for="urls">URLs (one per line)</label>
+      <textarea id="urls" rows="3"></textarea>
+      <div class="help">Up to 30 URLs per request.</div>
+    </div>
+    <div class="row"><button class="btn text" data-close>Cancel</button><button class="btn filled" id="purgeUrlsGo">Purge URLs</button></div>
+  </div>
+</div>
+
+<!-- Confirm purge everything -->
+<div class="dialog" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cBody">
+  <h3 id="cTitle" tabindex="-1">Purge everything?</h3>
+  <p id="cBody"></p>
+  <div class="row"><button class="btn text" data-close>Cancel</button><button class="btn danger" id="confirmGo">Purge</button></div>
+</div>
+
+<!-- Add site sheet -->
+<div class="sheet" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <div class="handle"></div>
+  <h2 id="addTitle" tabindex="-1">Add a site</h2>
+  <p class="sub">We'll scan its existing DNS records, then give you two nameservers to set at your registrar.</p>
+  <div class="field">
+    <label for="newDomain">Domain</label>
+    <input id="newDomain" placeholder="example.com" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="go" aria-describedby="addHelp">
+    <div class="help" id="addHelp" aria-live="polite">Enter the root domain, not a subdomain.</div>
+  </div>
+  <div class="row"><button class="btn text" data-close>Cancel</button><button class="btn filled" id="addGo">Continue</button></div>
+</div>
+
+<div class="snack" id="snack" role="status" aria-live="polite"><span id="snackMsg"></span><button id="snackAct" hidden></button></div>
+
+<script>
+const zones = [
+  { d: "northwindlabs.com",       plan: "Business",   st: "active",  req: "4.2M" },
+  { d: "api.northwindlabs.io",    plan: "Enterprise", st: "active",  req: "18.9M" },
+  { d: "northwind.dev",           plan: "Pro",        st: "active",  req: "612K" },
+  { d: "fieldnotes-journal.com",  plan: "Free",       st: "pending", req: "—", ns: ["kiera.ns.edgecloud.net", "otto.ns.edgecloud.net"], added: "Dec 10" },
+  { d: "harborlightcoffee.com",   plan: "Pro",        st: "active",  req: "88K" },
+  { d: "tidewaterrentals.co",     plan: "Free",       st: "active",  req: "21K" },
+  { d: "copperkettle.shop",       plan: "Business",   st: "active",  req: "1.3M" },
+  { d: "mapleandbirch.studio",    plan: "Free",       st: "active",  req: "9.4K" },
+  { d: "quietpines.org",          plan: "Free",       st: "active",  req: "3.1K" },
+  { d: "lumen-analytics.app",     plan: "Pro",        st: "active",  req: "742K" },
+  { d: "status.northwindlabs.com",plan: "Pro",        st: "active",  req: "56K" },
+  { d: "redfernbikes.com",        plan: "Pro",        st: "active",  req: "204K" },
+  { d: "oakline-dental.com",      plan: "Free",       st: "active",  req: "12K" },
+  { d: "brightwater.events",      plan: "Free",       st: "active",  req: "33K" },
+  { d: "parcelpilot.io",          plan: "Business",   st: "active",  req: "2.7M" },
+  { d: "sundial-kids.club",       plan: "Free",       st: "active",  req: "1.8K" },
+  { d: "veldt-cdn.net",           plan: "Enterprise", st: "active",  req: "41.6M" },
+];
+const colors = ["#3b6fd1","#0f8a6a","#b4532a","#7b4bc4","#c23b6b","#2b7a9b","#8a6d12","#4a5568"];
+const hue = s => colors[[...s].reduce((a,c)=>a+c.charCodeAt(0),0) % colors.length];
+
+let filter = "all", query = "", current = null;
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function render() {
+  $("n-all").textContent = zones.length;
+  $("n-active").textContent = zones.filter(z => z.st === "active").length;
+  $("n-pending").textContent = zones.filter(z => z.st === "pending").length;
+  document.querySelector(".acct small").textContent = `Northwind Labs · ${zones.length} sites`;
+
+  const match = z => z.d.includes(query) && (filter === "all" || z.st === filter);
+  const pend = zones.filter(z => z.st === "pending" && match(z));
+  const act = zones.filter(z => z.st === "active" && match(z));
+  let h = "";
+
+  for (const z of pend) {
+    const i = zones.indexOf(z);
+    h += `<div class="pending">
+      <div class="top"><svg><use href="#i-warn"/></svg><span class="dn">${esc(z.d)}</span><span class="plan ${z.plan}">${z.plan}</span></div>
+      <p>Pending nameserver update. Replace the current nameservers at your registrar with:</p>
+      ${z.ns.map(n => `<div class="ns"><span>${n}</span><button aria-label="Copy ${n}" data-copy="${n}"><svg><use href="#i-copy"/></svg></button></div>`).join("")}
+      <div class="actions">
+        <button class="btn tonal" data-check="${i}"><svg><use href="#i-purge"/></svg>Re-check now</button>
+        <button class="btn tonal" data-dns="${i}"><svg><use href="#i-dns"/></svg>DNS records</button>
+      </div>
+    </div>`;
+  }
+
+  if (act.length) {
+    h += `<div class="section"><span>Active · ${act.length}</span><span>Requests 24h</span></div><div class="list">`;
+    for (const z of act) {
+      const i = zones.indexOf(z);
+      h += `<div class="zone">
+        <div class="fav" style="background:${hue(z.d)}">${z.d[0].toUpperCase()}</div>
+        <div class="zinfo">
+          <div class="zname">${esc(z.d)}</div>
+          <div class="zmeta"><span class="plan ${z.plan}">${z.plan}</span><span class="st"><span class="dot"></span>Active</span><span>· ${z.req}</span></div>
+        </div>
+        <div class="zact">
+          <button class="icon-btn" aria-label="DNS records for ${z.d}" data-dns="${i}"><svg><use href="#i-dns"/></svg></button>
+          <button class="icon-btn" aria-label="Purge cache for ${z.d}" data-purge="${i}"><svg><use href="#i-sweep"/></svg></button>
+        </div>
+      </div>`;
+    }
+    h += `</div>`;
+  }
+  if (!pend.length && !act.length) h = `<div class="empty">${query ? `No zones match “${esc(query)}”` : `No ${filter === "all" ? "" : filter + " "}zones`}</div>`;
+  $("main").innerHTML = h;
+}
+
+/* overlays */
+// Only the top layer is reachable by touch exploration and keyboard; the rest is inert.
+const layers = () => [...document.body.children].filter(n => !["SCRIPT","svg"].includes(n.tagName) && !["snack","scrim"].includes(n.id));
+function trap(top) { layers().forEach(n => n.inert = top ? n !== top : false); }
+let returnTo = null;
+function open(el) {
+  if (!$("scrim").classList.contains("show")) returnTo = document.activeElement;
+  $("scrim").classList.add("show"); el.classList.add("show");
+  trap(el); el.querySelector("[tabindex='-1']")?.focus();
+}
+function closeAll() {
+  ["purgeSheet","addSheet","confirm"].forEach(id => $(id).classList.remove("show"));
+  $("scrim").classList.remove("show");
+  $("urlBox").hidden = true;
+  trap($("dns").classList.contains("show") ? $("dns") : null);
+  if (returnTo?.isConnected) returnTo.focus();
+  returnTo = null;
+}
+$("scrim").onclick = closeAll;
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeAll);
+
+let snackT;
+function snack(msg, act, fn) {
+  $("snackMsg").textContent = msg;
+  const b = $("snackAct");
+  b.hidden = !act; b.textContent = act || ""; b.onclick = () => { $("snack").classList.remove("show"); fn && fn(); };
+  $("snack").classList.add("show");
+  clearTimeout(snackT); snackT = setTimeout(() => $("snack").classList.remove("show"), 3500);
+}
+
+/* list actions */
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.purge) { current = zones[b.dataset.purge]; $("purgeZone").textContent = current.d; open($("purgeSheet")); }
+  if (b.dataset.dns) showDns(zones[b.dataset.dns]);
+  if (b.dataset.copy) { navigator.clipboard?.writeText(b.dataset.copy).catch(()=>{}); snack("Nameserver copied"); }
+  if (b.dataset.check) snack("Nameservers not updated yet. Changes can take up to 24 hours.");
+});
+
+$("purgeAll").onclick = () => {
+  $("purgeSheet").classList.remove("show");
+  $("cBody").textContent = `All cached content for ${current.d} will be removed from every data center.`;
+  open($("confirm"));
+};
+$("confirmGo").onclick = () => { closeAll(); snack(`Cache purged for ${current.d}`); };
+$("purgeUrls").onclick = () => {
+  $("urlBox").hidden = false;
+  $("urls").value = `https://${current.d}/`;
+  $("urls").focus();
+};
+$("purgeUrlsGo").onclick = () => {
+  const n = $("urls").value.split("\n").filter(s => s.trim()).length;
+  closeAll(); snack(`Purged ${n} URL${n === 1 ? "" : "s"} on ${current.d}`);
+};
+
+/* filters & search */
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  filter = c.dataset.f;
+  document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === c));
+  render();
+});
+$("q").oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
+
+/* add site */
+$("addBtn").onclick = () => {
+  $("newDomain").value = ""; $("addHelp").textContent = "Enter the root domain, not a subdomain."; $("addHelp").classList.remove("err");
+  open($("addSheet")); setTimeout(() => $("newDomain").focus(), 200);
+};
+$("newDomain").onkeydown = e => { if (e.key === "Enter") $("addGo").click(); };
+$("addGo").onclick = () => {
+  const d = $("newDomain").value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const help = $("addHelp");
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) { help.textContent = "Enter a valid domain, like example.com"; help.classList.add("err"); return; }
+  if (zones.some(z => z.d === d)) { help.textContent = `${d} is already on your account`; help.classList.add("err"); return; }
+  zones.unshift({ d, plan: "Free", st: "pending", req: "—", ns: ["kiera.ns.edgecloud.net", "otto.ns.edgecloud.net"] });
+  closeAll(); render(); $("main").scrollTop = 0;
+  snack(`${d} added. Update its nameservers to activate.`);
+};
+
+/* DNS screen */
+function records(z) {
+  const root = z.d, seed = [...root].reduce((a,c)=>a+c.charCodeAt(0),0);
+  const ip = n => `${104 + (seed % 3)}.${(seed * 7 + n) % 255}.${(seed * 3 + n * 11) % 255}.${(seed + n * 29) % 254 + 1}`;
+  return [
+    ["A", root, ip(1), true],
+    ["A", "www", ip(2), true],
+    ["CNAME", "app", `${root.split(".")[0]}.vercel-dns.net`, true],
+    ["CNAME", "cdn", `assets.${root}`, true],
+    ["AAAA", root, `2606:4700:${(seed % 9000 + 1000).toString(16)}::6812:${(seed % 4096).toString(16)}`, true],
+    ["MX", root, "10 aspmx.l.google.com", false],
+    ["MX", root, "20 alt1.aspmx.l.google.com", false],
+    ["TXT", root, `"v=spf1 include:_spf.google.com ~all"`, false],
+    ["TXT", "_dmarc", `"v=DMARC1; p=quarantine; rua=mailto:dmarc@${root}"`, false],
+    ["CAA", root, `0 issue "letsencrypt.org"`, false],
+  ];
+}
+function showDns(z) {
+  const r = records(z);
+  $("dnsZone").textContent = z.d;
+  $("dnsCount").textContent = `${r.length} records`;
+  $("dnsList").innerHTML = r.map(([t, n, v, p]) => `<div class="rec">
+    <span class="type">${t}</span><span class="rname">${esc(n)}</span>
+    <span class="proxy ${p ? "" : "off"}"><svg><use href="#i-cloud"/></svg>${p ? "Proxied" : "DNS only"}</span>
+    <span></span><span class="rval">${esc(v)}</span></div>`).join("");
+  dnsReturn = document.activeElement;
+  $("dns").classList.add("show");
+  trap($("dns")); $("dnsBack").focus();
+}
+let dnsReturn = null;
+$("dnsBack").onclick = () => {
+  $("dns").classList.remove("show"); trap(null);
+  if (dnsReturn?.isConnected) dnsReturn.focus();
+};
+
+/* system Back: close the top layer first (Escape stands in for it in this mock-up) */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("scrim").classList.contains("show")) closeAll();
+  else if ($("dns").classList.contains("show")) $("dnsBack").click();
+});
+
+render();
+</script>
+</body>
+</html>

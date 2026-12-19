@@ -63,7 +63,7 @@ test("native files do not inherit a website's platform (issue #1039)", () => {
   }, (root) => {
     const result = scan([root]);
     assert.strictEqual(result.filesScanned, 7);
-    assert.deepStrictEqual(result.findings.map((f) => `${path.relative(root, path.resolve(f.file))}:${f.rule}`).sort(), [
+    assert.deepStrictEqual(result.findings.map((f) => `${path.relative(root, path.resolve(f.file)).replace(/\\/g, "/")}:${f.rule}`).sort(), [
       "android/app/AndroidManifest.xml:keyboard-cover",
       "android/app/HomeScreen.kt:drawer-nav",
       "flutter_app/lib/home.dart:drawer-nav",

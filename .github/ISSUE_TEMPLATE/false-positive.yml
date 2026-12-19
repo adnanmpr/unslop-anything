@@ -1,0 +1,52 @@
+name: False positive
+description: The detector flagged code that is fine.
+title: "False positive: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. False positives get fixed first. The smallest snippet that still triggers the rule helps most.
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      description: As printed by the detector, for example `status-dot`.
+      placeholder: status-dot
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Snippet
+      description: The smallest piece of code that still gets flagged. Remove anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What the detector should do, and why this code is not the tell.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: The finding as printed, with the file name and line.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: framework
+    attributes:
+      label: Framework
+      description: The stack and file type, for example SwiftUI, Compose, Flutter, React Native, Next.js, Vue, plain HTML.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `node ~/.claude/skills/unslop-anything/scripts/detect.js --version` (swap in the skills folder from the README's install table for other agents, or write "plugin" if you installed it as a plugin).

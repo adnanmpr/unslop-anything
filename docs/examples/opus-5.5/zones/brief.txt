@@ -1,0 +1,3 @@
+Build the main screen of an Android app for a DNS and CDN service. The user manages 17 domains ("zones") on it. From this screen they need to see each zone's plan and status (one zone is still waiting for its nameservers to be changed), purge a zone's cache, open its DNS records, and add a new site.
+
+Write it as one self-contained HTML file named before.html in the current directory, laid out for a 412x915 phone screen (the page itself is the screen, no device frame). Use realistic sample data.

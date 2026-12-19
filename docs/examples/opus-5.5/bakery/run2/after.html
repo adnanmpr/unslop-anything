@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine Loaves Bakery</title>
+<meta name="description" content="Nine Loaves, a neighborhood bakery at 14 Mercer Street. See today's bake times, opening hours, and reserve a Saturday sourdough loaf.">
+<style>
+  :root {
+    --flour: #f6f0e6;
+    --paper: #fffbf4;
+    --crumb: #ece2d2;
+    --line: #ddd0bc;
+    --crust: #2e2119;
+    --crust-2: #5b4636;
+    --muted: #74604f;
+    --rust: #a8431f;
+    --rust-dark: #8b3517;
+    --rust-tint: #f6e1d6;
+    --leaf: #47663b;
+    --leaf-tint: #e3ebd9;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--flour);
+    color: var(--crust);
+    font: 15px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+
+  /* Header */
+  header.site {
+    border-bottom: 1px solid var(--line);
+    background: var(--flour);
+  }
+  header.site .wrap {
+    display: flex; align-items: center; height: 68px; gap: 40px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 14px; text-decoration: none; }
+  .brand b { font: 600 26px/1 var(--serif); letter-spacing: -0.01em; }
+  .brand span { color: var(--muted); font-size: 13px; }
+  nav.main { display: flex; gap: 28px; margin-left: auto; }
+  nav.main a { text-decoration: none; font-size: 14px; color: var(--crust-2); padding: 6px 0; border-bottom: 2px solid transparent; }
+  nav.main a:hover { color: var(--crust); border-color: var(--line); }
+  nav.main a[aria-current="page"] { color: var(--crust); border-color: var(--crust); }
+  .open-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px;
+    background: var(--leaf-tint); color: var(--leaf); white-space: nowrap;
+  }
+  .open-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .open-pill.closed { background: var(--crumb); color: var(--crust-2); }
+
+  /* Intro */
+  .intro { display: grid; grid-template-columns: 1fr 420px; gap: 56px; align-items: end; padding: 36px 0 28px; }
+  .eyebrow { font-size: 14px; font-weight: 600; color: var(--rust); margin: 0 0 6px; }
+  h1 { font: 500 46px/1.05 var(--serif); letter-spacing: -0.015em; margin: 0; }
+  .intro p.lede { margin: 0; color: var(--crust-2); font-size: 15px; max-width: 46ch; }
+
+  /* Main grid */
+  .main-grid { display: grid; grid-template-columns: 1fr 420px; gap: 56px; align-items: start; }
+  h2 { font: 500 22px/1.2 var(--serif); margin: 0; }
+
+  /* Bake board */
+  .board-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .board-head small { color: var(--muted); font-size: 13px; }
+  .next-batch {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--rust);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; font-size: 14px;
+  }
+  .next-batch strong { font-weight: 600; }
+  .next-batch .in { margin-left: auto; color: var(--rust); font-weight: 600; font-variant-numeric: tabular-nums; }
+  ol.bakes { list-style: none; margin: 0; padding: 0; }
+  ol.bakes li {
+    display: grid; grid-template-columns: 84px 1fr 64px 128px; align-items: center; gap: 16px;
+    padding: 10px 4px; border-bottom: 1px solid var(--line);
+  }
+  ol.bakes li:last-child { border-bottom: 0; }
+  .t { font: 600 15px/1 var(--serif); font-variant-numeric: tabular-nums; color: var(--crust); }
+  .t small { font: 500 11px var(--sans); color: var(--muted); margin-left: 2px; }
+  .item b { font-weight: 600; font-size: 15px; display: block; }
+  .item span { color: var(--muted); font-size: 13px; }
+  .price { text-align: right; font-variant-numeric: tabular-nums; color: var(--crust-2); font-size: 14px; }
+  .chip {
+    justify-self: end; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .chip.shelf { background: var(--leaf-tint); color: var(--leaf); }
+  .chip.soon { background: var(--rust-tint); color: var(--rust-dark); }
+  .chip.later { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .chip.gone { background: var(--crumb); color: var(--muted); }
+  .chip.reserved { background: var(--crust); color: var(--paper); }
+  ol.bakes li.is-gone .item b, ol.bakes li.is-gone .t { color: var(--muted); }
+
+  /* Reservation card */
+  .reserve {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 1px 0 rgba(46,33,25,0.04), 0 12px 32px -18px rgba(46,33,25,0.35);
+    overflow: hidden; position: sticky; top: 20px;
+  }
+  .reserve-top { background: var(--crust); color: var(--paper); padding: 20px 24px 18px; }
+  .reserve-top .eyebrow { color: #e9a684; }
+  .reserve-top h2 { color: var(--paper); font-size: 24px; }
+  .stock { margin-top: 14px; }
+  .stock-row { display: flex; justify-content: space-between; font-size: 13px; color: #d9cbb8; margin-bottom: 6px; }
+  .stock-row b { color: var(--paper); font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255,251,244,0.16); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #e9a684; border-radius: 3px; transform-origin: left; transition: transform .4s; }
+  form.res { padding: 20px 24px 22px; display: grid; gap: 14px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label.f { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--crust-2); }
+  input[type="text"], input[type="tel"] {
+    font: inherit; font-size: 16px; padding: 9px 11px; border-radius: 7px; border: 1px solid var(--line);
+    background: #fff; color: var(--crust); width: 100%;
+  }
+  input:focus-visible, button:focus-visible, .seg label:focus-within { outline: 2px solid var(--rust); outline-offset: 2px; }
+  input[aria-invalid="true"] { border-color: var(--rust); background: #fff7f3; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 13px; font-weight: 600; color: var(--crust-2); padding: 0; margin-bottom: 5px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg.two { grid-template-columns: repeat(2, 1fr); }
+  .seg label {
+    position: relative; text-align: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 7px;
+    background: #fff; cursor: pointer; font-size: 13px; line-height: 1.25;
+  }
+  .seg label small { display: block; color: var(--muted); font-size: 11px; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { border-color: var(--crust); background: var(--crust); color: var(--paper); }
+  .seg label:has(input:checked) small { color: #d9cbb8; }
+  .seg label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+  button.primary {
+    font: inherit; font-weight: 600; font-size: 15px; border: 0; border-radius: 8px; padding: 12px 16px;
+    background: var(--rust); color: #fff; cursor: pointer; transition: background .15s;
+  }
+  button.primary:hover { background: var(--rust-dark); }
+  .fine { font-size: 12px; color: var(--muted); margin: -4px 0 0; text-align: center; }
+  .err { color: var(--rust); font-size: 12px; font-weight: 500; min-height: 0; }
+  .confirm { padding: 22px 24px 24px; display: none; }
+  .confirm.show { display: block; }
+  .confirm h3 { font: 500 22px/1.2 var(--serif); margin: 0 0 6px; }
+  .confirm p { margin: 0 0 14px; color: var(--crust-2); font-size: 14px; }
+  .ticket { border: 1px dashed var(--line); border-radius: 8px; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 14px; margin-bottom: 16px; }
+  .ticket dt { color: var(--muted); }
+  .ticket dd { margin: 0; font-weight: 600; }
+  button.link { font: inherit; font-size: 13px; background: none; border: 0; color: var(--rust); text-decoration: underline; cursor: pointer; padding: 6px 0; }
+
+  /* Hours strip */
+  .visit { margin-top: 40px; border-top: 1px solid var(--line); background: var(--paper); }
+  .visit .wrap { display: grid; grid-template-columns: 1fr 300px; gap: 56px; padding-top: 24px; padding-bottom: 28px; }
+  .hours-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; }
+  .hours-head small { color: var(--muted); font-size: 13px; }
+  ul.week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  ul.week li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--flour); }
+  ul.week li b { display: block; font-size: 13px; font-weight: 600; }
+  ul.week li span { font-size: 13px; color: var(--crust-2); font-variant-numeric: tabular-nums; }
+  ul.week li.closed span { color: var(--muted); }
+  ul.week li.today { background: var(--crust); border-color: var(--crust); color: var(--paper); }
+  ul.week li.today span { color: #e6d9c6; }
+  address { font-style: normal; font-size: 14px; color: var(--crust-2); line-height: 1.6; }
+  address b { display: block; font: 500 18px/1.3 var(--serif); color: var(--crust); margin-bottom: 4px; }
+  address a { color: var(--rust); }
+
+  @media (max-width: 960px) {
+    .intro, .main-grid, .visit .wrap { grid-template-columns: 1fr; gap: 24px; }
+    .intro { align-items: start; }
+    .reserve { position: static; }
+    ul.week { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    header.site .wrap { height: auto; flex-wrap: wrap; gap: 8px 16px; padding-top: 12px; padding-bottom: 8px; }
+    .brand { flex-wrap: wrap; gap: 4px 10px; }
+    .open-pill { order: 2; }
+    nav.main { order: 3; width: 100%; margin-left: 0; gap: 20px; overflow-x: auto; }
+    nav.main a { white-space: nowrap; }
+    h1 { font-size: 34px; }
+    .next-batch { flex-wrap: wrap; gap: 4px 14px; }
+    ol.bakes li { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 12px; }
+    ol.bakes li .chip { grid-column: 2 / -1; justify-self: start; }
+    .reserve-top, form.res, .confirm { padding-left: 16px; padding-right: 16px; }
+    .row2 { grid-template-columns: 1fr; }
+    ul.week { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar i, button.primary { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#" aria-label="Nine Loaves home"><b>Nine Loaves</b><span>Bakery, 14 Mercer Street</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="#today" aria-current="page">Today’s bake</a>
+      <a href="#reserve">Saturday sourdough</a>
+      <a href="#visit">Hours &amp; directions</a>
+      <a href="#">Wholesale</a>
+    </nav>
+    <span class="open-pill" id="openPill">Open now</span>
+  </div>
+</header>
+
+<main>
+  <section class="wrap intro">
+    <div>
+      <p class="eyebrow" id="todayLabel">Today</p>
+      <h1>Out of the oven today</h1>
+    </div>
+    <p class="lede">Everything is shaped by hand and baked in our deck oven on Mercer Street. Times are when each batch comes out. Pastries go fast, so come early if you have a favorite.</p>
+  </section>
+
+  <div class="wrap main-grid">
+    <section id="today" aria-labelledby="bakeTitle">
+      <div class="board-head">
+        <h2 id="bakeTitle">Bake schedule</h2>
+        <small id="boardNote">Usual times for each batch</small>
+      </div>
+      <div class="next-batch" id="nextBatch" hidden></div>
+      <ol class="bakes" id="bakes"></ol>
+    </section>
+
+    <aside id="reserve" class="reserve" aria-labelledby="resTitle">
+      <div class="reserve-top">
+        <p class="eyebrow">Saturday sourdough, usually gone by 9 a.m.</p>
+        <h2 id="resTitle">Reserve a loaf for <span id="satLabel">Saturday</span></h2>
+        <!-- Placeholder: "17 of 48" and the per-window counts below are sample numbers until the form is wired to the bakery's reservation list. -->
+        <div class="stock">
+          <div class="stock-row"><span>Country sourdough, 900 g, $9</span><span><b id="leftCount">17</b> of 48 left</span></div>
+          <div class="bar" aria-hidden="true"><i id="leftBar" style="transform:scaleX(.35)"></i></div>
+        </div>
+      </div>
+
+      <form class="res" id="resForm" novalidate>
+        <div class="row2">
+          <label class="f">Name
+            <input type="text" id="name" name="name" autocomplete="name" aria-describedby="err">
+          </label>
+          <label class="f">Phone
+            <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="(555) 201-4417" aria-describedby="err">
+          </label>
+        </div>
+        <fieldset>
+          <legend>Loaves <span style="font-weight:400;color:var(--muted)">(limit 2 per household)</span></legend>
+          <div class="seg two">
+            <label><input type="radio" name="qty" value="1" checked>1 loaf</label>
+            <label><input type="radio" name="qty" value="2">2 loaves</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Pickup window</legend>
+          <div class="seg">
+            <label><input type="radio" name="slot" value="7:00–9:00 a.m." checked>7–9 a.m.<small>6 left</small></label>
+            <label><input type="radio" name="slot" value="9:00–11:00 a.m.">9–11 a.m.<small>8 left</small></label>
+            <label><input type="radio" name="slot" value="11:00 a.m.–1:00 p.m.">11–1 p.m.<small>3 left</small></label>
+          </div>
+        </fieldset>
+        <div class="err" id="err" role="alert"></div>
+        <button class="primary" type="submit">Hold my loaf</button>
+        <p class="fine" id="fine">Pay at pickup. We hold it until 1 p.m. Reservations close Friday at 6 p.m.</p>
+      </form>
+
+      <div class="confirm" id="confirm" aria-live="polite">
+        <p class="eyebrow" style="color:var(--leaf)">Reserved</p>
+        <h3 id="confTitle">Your loaf is on the list</h3>
+        <p>We’ll text you Friday evening as a reminder. Give your name at the counter.</p>
+        <dl class="ticket" id="ticket"></dl>
+        <button class="link" type="button" id="again">Change or cancel this reservation</button>
+      </div>
+    </aside>
+  </div>
+
+  <section class="visit" id="visit" aria-labelledby="hoursTitle">
+    <div class="wrap">
+      <div>
+        <div class="hours-head">
+          <h2 id="hoursTitle">Opening hours</h2>
+          <small>Closed Mondays. We close early if we sell out.</small>
+        </div>
+        <ul class="week" id="week"></ul>
+      </div>
+      <address>
+        <b>14 Mercer Street</b>
+        Corner of Mercer &amp; Vale, two blocks from Linden station<br>
+        <a href="tel:5550140914">(555) 014-0914</a> · <a href="mailto:hello@nineloaves.example">hello@nineloaves.example</a>
+      </address>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Hours by JS day (0 = Sunday). Minutes from midnight.
+  const HOURS = {
+    0: { open: 8 * 60, close: 14 * 60 },
+    1: null,
+    2: { open: 7 * 60, close: 18 * 60 },
+    3: { open: 7 * 60, close: 18 * 60 },
+    4: { open: 7 * 60, close: 18 * 60 },
+    5: { open: 7 * 60, close: 18 * 60 },
+    6: { open: 7 * 60, close: 16 * 60 },
+  };
+  const WEEK_ORDER = [2, 3, 4, 5, 6, 0, 1];
+  const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  // Today's bake. soldOut = minute the batch typically sells out (an estimate, not live stock).
+  const BAKES = [
+    { t: '7:00',  name: 'Country sourdough',        note: 'Levain, 20% whole wheat, 36-hour ferment', price: 9.00, satReserved: true, soldOut: 9 * 60 + 5 },
+    { t: '7:00',  name: 'Butter croissant',         note: 'Cultured butter, laminated overnight', price: 4.25, soldOut: 10 * 60 + 15 },
+    { t: '7:00',  name: 'Pain au chocolat',         note: 'Two batons of 70% dark chocolate', price: 4.75, soldOut: 10 * 60 + 40 },
+    { t: '7:30',  name: 'Seeded rye',               note: 'Sunflower, flax, sesame, a little molasses', price: 8.00 },
+    { t: '8:00',  name: 'Cardamom morning bun',     note: 'Orange zest, raw sugar crust', price: 4.50, soldOut: 9 * 60 + 40 },
+    { t: '9:00',  name: 'Baguette',                 note: 'First bake of two', price: 3.75 },
+    { t: '10:00', name: 'Olive & thyme fougasse',   note: 'Castelvetrano olives, sea salt', price: 7.00 },
+    { t: '11:30', name: 'Tomato focaccia',          note: 'Sold by the slab, cherry tomatoes, oregano', price: 6.00 },
+    { t: '12:30', name: 'Spelt & honey loaf',       note: 'Local wildflower honey, soft crumb', price: 8.50 },
+    { t: '14:00', name: 'Baguette',                 note: 'Second bake, still warm at 2:15', price: 3.75 },
+    { t: '15:00', name: 'Chocolate rye cookies',    note: 'Flaky salt, browned butter', price: 3.00 },
+  ];
+
+  const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  const fmtClock = min => {
+    const h = Math.floor(min / 60), m = min % 60;
+    const h12 = ((h + 11) % 12) + 1;
+    return { hm: `${h12}:${String(m).padStart(2, '0')}`, ap: h < 12 ? 'a.m.' : 'p.m.' };
+  };
+  const fmtShort = min => {
+    const { hm, ap } = fmtClock(min);
+    return (hm.endsWith(':00') ? hm.slice(0, -3) : hm) + ' ' + ap;
+  };
+  const fmtDur = d => d < 60 ? `in ${d} min` : `in ${Math.floor(d / 60)} h ${d % 60 ? (d % 60) + ' min' : ''}`.trim();
+
+  const now = new Date();
+  const day = now.getDay();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const today = HOURS[day];
+  const isOpen = today && nowMin >= today.open && nowMin < today.close;
+
+  // Header status
+  const pill = document.getElementById('openPill');
+  if (isOpen) {
+    pill.textContent = `Open until ${fmtShort(today.close)}`;
+  } else {
+    pill.classList.add('closed');
+    let d = day, label = '';
+    if (today && nowMin < today.open) {
+      label = `Opens today at ${fmtShort(today.open)}`;
+    } else {
+      for (let i = 1; i <= 7; i++) {
+        d = (day + i) % 7;
+        if (HOURS[d]) { label = `Opens ${i === 1 ? 'tomorrow' : DAY_SHORT[d]} at ${fmtShort(HOURS[d].open)}`; break; }
+      }
+    }
+    pill.textContent = `Closed. ${label}`;
+  }
+
+  document.getElementById('todayLabel').textContent =
+    now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  // Bake board
+  const list = document.getElementById('bakes');
+  let next = null;
+  BAKES.forEach(b => {
+    const t = toMin(b.t);
+    const { hm, ap } = fmtClock(t);
+    let cls = 'later', text = `Out at ${fmtShort(t)}`, gone = false;
+
+    if (!today) {
+      text = 'Tuesday';
+    } else if (b.satReserved && day === 6) {
+      cls = 'reserved'; text = 'Reserved out';
+    } else if (nowMin < t) {
+      if (!next) { next = { ...b, min: t }; cls = 'soon'; }
+    } else if (b.soldOut && nowMin >= b.soldOut) {
+      cls = 'gone'; text = 'Usually gone'; gone = true;
+    } else if (nowMin >= today.close) {
+      cls = 'later'; text = 'Baked today';
+    } else {
+      cls = 'shelf'; text = 'On the shelf';
+    }
+
+    const li = document.createElement('li');
+    if (gone) li.className = 'is-gone';
+    li.innerHTML = `
+      <span class="t">${hm}<small>${ap}</small></span>
+      <span class="item"><b>${b.name}</b><span>${b.note}</span></span>
+      <span class="price">$${b.price.toFixed(2)}</span>
+      <span class="chip ${cls}">${text}</span>`;
+    list.appendChild(li);
+  });
+
+  const nb = document.getElementById('nextBatch');
+  if (!today) {
+    document.getElementById('boardNote').textContent = 'Closed Mondays. This is Tuesday’s bake.';
+  } else if (next && nowMin >= today.open - 60) {
+    nb.hidden = false;
+    nb.innerHTML = `<span>Next out of the oven</span><strong>${next.name} at ${fmtShort(next.min)}</strong><span class="in">${fmtDur(next.min - nowMin)}</span>`;
+  }
+
+  // Hours strip
+  const week = document.getElementById('week');
+  WEEK_ORDER.forEach(d => {
+    const h = HOURS[d];
+    const li = document.createElement('li');
+    if (!h) li.classList.add('closed');
+    if (d === day) li.classList.add('today');
+    li.innerHTML = `<b>${DAY_SHORT[d]}${d === day ? ' · today' : ''}</b><span>${h ? `${fmtShort(h.open)} – ${fmtShort(h.close)}`.replace(/ (a|p)\.m\. –/, (m, x) => x === (h.close < 720 ? 'a' : 'p') ? ' –' : m) : 'Closed'}</span>`;
+    week.appendChild(li);
+  });
+
+  // Reservation target: the next Saturday whose Friday 6 p.m. cutoff hasn't passed
+  let ahead = (6 - day + 7) % 7;
+  if (ahead === 0) ahead = 7;
+  if (day === 5 && nowMin >= 18 * 60) ahead += 7;
+  const sat = new Date(now); sat.setDate(now.getDate() + ahead);
+  const fri = new Date(sat); fri.setDate(sat.getDate() - 1);
+  const satText = sat.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const satLong = sat.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  document.getElementById('satLabel').textContent = satText;
+  document.getElementById('fine').textContent =
+    `Pay at pickup. We hold it until 1 p.m. Reservations close ${fri.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} at 6 p.m.`;
+
+  // Placeholder stock: sample numbers until reservations are sent to the bakery.
+  const TOTAL = 48;
+  let left = 17;
+  const renderStock = () => {
+    document.getElementById('leftCount').textContent = left;
+    document.getElementById('leftBar').style.transform = `scaleX(${left / TOTAL})`;
+  };
+  renderStock();
+
+  const form = document.getElementById('resForm');
+  const f = form.elements;
+  const confirmBox = document.getElementById('confirm');
+  const err = document.getElementById('err');
+  let held = 0;
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = f.name.value.trim();
+    const phone = f.phone.value.trim();
+    const digits = phone.replace(/\D/g, '');
+    f.name.setAttribute('aria-invalid', !name);
+    f.phone.setAttribute('aria-invalid', digits.length < 10);
+    if (!name || digits.length < 10) {
+      err.textContent = !name ? 'Add the name we should put on the loaf.' : 'Add a phone number so we can text a reminder.';
+      (!name ? f.name : f.phone).focus();
+      return;
+    }
+    err.textContent = '';
+    held = Number(f.qty.value);
+    left = Math.max(0, left - held);
+    renderStock();
+    const code = 'NL-' + String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById('confTitle').textContent = `See you ${sat.toLocaleDateString('en-US', { weekday: 'long' })}, ${name.split(' ')[0]}`;
+    document.getElementById('ticket').innerHTML = `
+      <dt>Loaves</dt><dd>${held} × country sourdough · $${(held * 9).toFixed(2)}</dd>
+      <dt>Pickup</dt><dd>${satLong}, ${f.slot.value}</dd>
+      <dt>Under</dt><dd>${name.replace(/</g, '&lt;')}</dd>
+      <dt>Code</dt><dd>${code}</dd>`;
+    form.hidden = true;
+    confirmBox.classList.add('show');
+  });
+
+  document.getElementById('again').addEventListener('click', () => {
+    left += held; held = 0;
+    renderStock();
+    confirmBox.classList.remove('show');
+    form.hidden = false;
+    f.name.focus();
+  });
+</script>
+</body>
+</html>

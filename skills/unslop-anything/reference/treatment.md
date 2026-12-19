@@ -38,7 +38,7 @@ For visual work on a screen, go in passes and finish each one across the whole s
 1. Spacing: one small scale, related things closer than unrelated ones, rows of one kind the same height
 2. Color: semantic roles, one accent, color only where it means something
 3. Icons: one set, one size, one stroke, the text color; emoji and decorative icons go
-4. Copy: the product's nouns and verbs, errors with a cause and a next step, no hype, no invented claims
+4. Copy: the product's nouns and verbs, errors with a cause and a next step, no hype, no invented claims. Change a string in the file it comes from (a translation file, a CMS entry, a prop default), not in the rendered component, and say only what the code shows the product does
 5. Type: platform styles or one scale, two weights, sentence case, tabular figures for numbers
 6. Layout: content first, native structure, one primary action
 7. Details: states, radius that nests, focus, pressed, empty, error, offline

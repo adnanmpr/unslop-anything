@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>Zones</title>
+<style>
+  :root {
+    --bg: #f7f8fb;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --surface-3: #e3e8f0;
+    --text: #161b24;
+    --text-2: #4d5666;
+    --text-3: #7a8494;
+    --line: #e1e5ec;
+    --primary: #2457d6;
+    --primary-ink: #ffffff;
+    --primary-soft: #e2eaff;
+    --primary-soft-ink: #163c9e;
+    --ok: #1d8a4e;
+    --ok-soft: #dcf3e5;
+    --warn: #a35c00;
+    --warn-soft: #fff0d6;
+    --warn-line: #f3d39a;
+    --danger: #c4312b;
+    --scrim: rgba(12, 16, 24, .42);
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+    --shadow-lg: 0 8px 24px rgba(16, 24, 40, .18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1218;
+      --surface: #171b23;
+      --surface-2: #1f2430;
+      --surface-3: #2a3140;
+      --text: #e9edf4;
+      --text-2: #b0b8c6;
+      --text-3: #848d9c;
+      --line: #2a303c;
+      --primary: #8aa8ff;
+      --primary-ink: #0b1a44;
+      --primary-soft: #1f2b4d;
+      --primary-soft-ink: #c3d2ff;
+      --ok: #5fcf8f;
+      --ok-soft: #173325;
+      --warn: #f2b65a;
+      --warn-soft: #33260f;
+      --warn-line: #5a431b;
+      --danger: #ff8a80;
+      --scrim: rgba(0, 0, 0, .6);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+      --shadow-lg: 0 8px 24px rgba(0, 0, 0, .5);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    width: 412px; height: 915px; margin: 0 auto;
+    background: var(--bg); color: var(--text);
+    font: 14px/1.4 Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden; position: relative;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, textarea { font: inherit; color: inherit; }
+  svg { display: block; flex: none; }
+  .ic { width: 24px; height: 24px; fill: currentColor; }
+  .ic-sm { width: 18px; height: 18px; fill: currentColor; }
+
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+
+  /* Status bar */
+  .statusbar {
+    height: 32px; padding: 0 20px 0 24px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 500; color: var(--text); flex: none;
+  }
+  .statusbar .sys { display: flex; gap: 6px; align-items: center; }
+
+  /* App bar */
+  .appbar { padding: 4px 8px 0 16px; display: flex; align-items: center; gap: 4px; flex: none; }
+  .appbar h1 { font-size: 22px; font-weight: 500; letter-spacing: -.01em; flex: 1; }
+  .icon-btn {
+    width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2);
+  }
+  .icon-btn:active { background: var(--surface-3); }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%; background: #6b4fd8; color: #fff;
+    display: grid; place-items: center; font-size: 13px; font-weight: 600;
+  }
+  .account { padding: 0 16px 8px; font-size: 13px; color: var(--text-3); flex: none; }
+  .account b { color: var(--text-2); font-weight: 500; }
+
+  /* Search */
+  .search {
+    margin: 4px 16px 0; height: 48px; border-radius: 24px; background: var(--surface-2);
+    display: flex; align-items: center; gap: 12px; padding: 0 16px; color: var(--text-3); flex: none;
+  }
+  .search input { flex: 1; border: 0; background: none; outline: none; font-size: 16px; color: var(--text); }
+  .search input::placeholder { color: var(--text-3); }
+
+  /* Chips */
+  .chips { display: flex; gap: 8px; padding: 12px 16px 8px; flex: none; }
+  .chip {
+    height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--text-2);
+    background: var(--surface);
+  }
+  .chip .n { color: var(--text-3); font-weight: 400; }
+  .chip[aria-pressed="true"] { background: var(--primary-soft); border-color: transparent; color: var(--primary-soft-ink); }
+  .chip[aria-pressed="true"] .n { color: inherit; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+
+  /* List */
+  .scroll { flex: 1; overflow-y: auto; padding: 4px 0 168px; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .section-label {
+    padding: 12px 16px 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3);
+  }
+
+  .pending-card {
+    margin: 4px 12px 8px; border-radius: 16px; background: var(--warn-soft); border: 1px solid var(--warn-line);
+    padding: 14px 14px 12px;
+  }
+  .pending-card .top { display: flex; align-items: center; gap: 12px; }
+  .pending-card .domain { font-size: 16px; font-weight: 500; }
+  .pending-card .sub { font-size: 13px; color: var(--warn); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .pending-card p { font-size: 13px; color: var(--text-2); margin: 10px 0 8px; }
+  .ns {
+    display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 10px;
+    padding: 0 4px 0 12px; height: 40px; margin-top: 6px; font: 13px/1 ui-monospace, "Roboto Mono", Menlo, monospace;
+  }
+  .ns span { flex: 1; }
+  .ns .icon-btn { width: 36px; height: 36px; }
+  .pending-card .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+
+  .zone-list { margin: 0 12px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .zone {
+    display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 14px; min-height: 68px;
+    border-top: 1px solid var(--line);
+  }
+  .zone:first-child { border-top: 0; }
+  .fav {
+    width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+    font-weight: 600; font-size: 15px; color: #fff; flex: none;
+  }
+  .zone .info { flex: 1; min-width: 0; }
+  .zone .domain { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zone .meta { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .status-ok { color: var(--ok); font-weight: 500; }
+  .plan {
+    font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 2px 6px; border-radius: 4px;
+    background: var(--surface-2); color: var(--text-2);
+  }
+  .plan.pro { background: #e6f0ff; color: #1b4fbf; }
+  .plan.business { background: #efe7ff; color: #5b34b8; }
+  .plan.enterprise { background: #1d2433; color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    .plan.pro { background: #1c2c4f; color: #a9c4ff; }
+    .plan.business { background: #2c2347; color: #cdb8ff; }
+    .plan.enterprise { background: #e9edf4; color: #10141c; }
+  }
+  .zone .acts { display: flex; gap: 2px; }
+  .tbtn {
+    height: 36px; padding: 0 10px; border-radius: 18px; display: inline-flex; align-items: center; gap: 4px;
+    font-size: 13px; font-weight: 500; color: var(--primary);
+  }
+  .tbtn:active { background: var(--primary-soft); }
+  .tbtn[disabled] { color: var(--text-3); opacity: .55; cursor: default; }
+
+  .btn {
+    height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn.filled { background: var(--primary); color: var(--primary-ink); }
+  .btn.tonal { background: var(--surface); color: var(--text); border: 1px solid var(--warn-line); }
+  .btn.text { color: var(--primary); }
+  .btn.danger { background: var(--danger); color: #fff; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+
+  .empty { padding: 48px 32px; text-align: center; color: var(--text-3); }
+
+  /* FAB */
+  .fab {
+    position: absolute; right: 16px; bottom: 96px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px;
+    background: var(--primary); color: var(--primary-ink); display: flex; align-items: center; gap: 10px;
+    font-size: 15px; font-weight: 500; box-shadow: var(--shadow-lg); z-index: 5;
+  }
+
+  /* Bottom nav */
+  .navbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: var(--surface);
+    border-top: 1px solid var(--line); display: flex; padding-top: 10px; z-index: 4;
+  }
+  .navbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .navbar .pill { width: 64px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
+  .navbar [aria-current="page"] { color: var(--text); }
+  .navbar [aria-current="page"] .pill { background: var(--primary-soft); color: var(--primary-soft-ink); }
+
+  /* Sheet + scrim */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0;
+    padding: 8px 20px 24px; transform: translateY(100%); transition: transform .25s cubic-bezier(.2,.8,.2,1); z-index: 21;
+  }
+  .sheet.open { transform: none; }
+  .grabber { width: 32px; height: 4px; border-radius: 2px; background: var(--surface-3); margin: 6px auto 16px; }
+  .sheet h2 { font-size: 20px; font-weight: 500; }
+  .sheet .sub { color: var(--text-3); font-size: 13px; margin-top: 2px; }
+  .opt {
+    display: flex; gap: 14px; align-items: flex-start; padding: 14px; border-radius: 14px; border: 1px solid var(--line);
+    margin-top: 12px; cursor: pointer;
+  }
+  .opt input { margin-top: 3px; accent-color: var(--primary); width: 18px; height: 18px; }
+  .opt b { font-weight: 500; display: block; font-size: 15px; }
+  .opt small { color: var(--text-3); font-size: 13px; }
+  .opt:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+  .sheet textarea {
+    width: 100%; margin-top: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2);
+    padding: 10px 12px; min-height: 76px; resize: none; font: 13px/1.5 ui-monospace, "Roboto Mono", Menlo, monospace; outline: none;
+  }
+  .sheet textarea:focus { border-color: var(--primary); }
+  .sheet .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+  /* Full-screen pages */
+  .page { transform: translateX(100%); transition: transform .25s cubic-bezier(.2,.8,.2,1); z-index: 30; }
+  .page.open { transform: none; }
+  .page .appbar { padding: 4px 8px; }
+  .page .appbar h1 { font-size: 20px; }
+  .page .appbar .t { flex: 1; min-width: 0; }
+  .page .appbar .t h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page .appbar .t div { font-size: 12.5px; color: var(--text-3); }
+
+  .rec { display: grid; grid-template-columns: 60px 1fr auto; gap: 4px 12px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: center; }
+  .rec:first-child { border-top: 0; }
+  .rtype { font: 600 11.5px/1 ui-monospace, "Roboto Mono", Menlo, monospace; padding: 5px 0; text-align: center; border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
+  .rname { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rcontent { grid-column: 2; font: 12.5px/1.3 ui-monospace, "Roboto Mono", Menlo, monospace; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proxy { grid-row: 1 / span 2; grid-column: 3; display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-3); }
+  .proxy.on { color: #e3701b; }
+
+  .field { margin: 8px 16px 0; }
+  .field label { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
+  .field input {
+    width: 100%; height: 56px; border-radius: 12px; border: 1px solid var(--text-3); background: var(--surface);
+    padding: 0 16px; font-size: 16px; outline: none;
+  }
+  .field input:focus { border-color: var(--primary); border-width: 2px; padding: 0 15px; }
+  .field .hint { font-size: 12.5px; color: var(--text-3); margin-top: 6px; }
+  .field .hint.err { color: var(--danger); }
+  .plans { display: grid; gap: 8px; margin: 0 16px; }
+  .plans .opt { margin-top: 0; }
+  .plans .price { margin-left: auto; font-weight: 500; font-size: 14px; white-space: nowrap; }
+  .page-footer { padding: 12px 16px 24px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; background: var(--surface); }
+
+  /* Snackbar */
+  .snackbar {
+    position: absolute; left: 16px; right: 16px; bottom: 168px; min-height: 48px; border-radius: 8px;
+    background: #2a2f3a; color: #eef1f6; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px;
+    font-size: 14px; box-shadow: var(--shadow-lg); z-index: 50; opacity: 0; transform: translateY(12px);
+    transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  .snackbar.show { opacity: 1; transform: none; pointer-events: auto; }
+  .snackbar span { flex: 1; }
+  .snackbar button { color: #a9c1ff; font-weight: 500; height: 36px; padding: 0 10px; border-radius: 4px; }
+  .snackbar.raised { bottom: 24px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-dns" viewBox="0 0 24 24"><path d="M4 5h16v4H4V5zm0 5h16v4H4v-4zm0 5h16v4H4v-4zm2-8.5V8h2V6.5H6zm0 5V13h2v-1.5H6zm0 5V18h2v-1.5H6z"/></symbol>
+  <symbol id="i-purge" viewBox="0 0 24 24"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.5 5.5 0 0 1 17.5 11.5v.5H19a3 3 0 0 1 3 3c0 1.13-.64 2.11-1.56 2.62l1.45 1.45A4.98 4.98 0 0 0 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74A5.99 5.99 0 0 0 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z"/></symbol>
+  <symbol id="i-zones" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4h-3.38z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 21 0 6.6C3.3 4 7.5 2.5 12 2.5S20.7 4 24 6.6L12 21z"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M2 22h20V2L2 22z"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></symbol>
+</svg>
+
+<!-- Main screen -->
+<main class="screen" id="main">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="sys">
+      <svg class="ic-sm" style="width:15px;height:15px"><use href="#i-wifi"/></svg>
+      <svg class="ic-sm" style="width:14px;height:14px"><use href="#i-signal"/></svg>
+      <svg class="ic-sm" style="width:16px;height:16px"><use href="#i-battery"/></svg>
+    </span>
+  </div>
+
+  <header class="appbar">
+    <h1>Zones</h1>
+    <button class="icon-btn" aria-label="Notifications"><svg class="ic"><use href="#i-bell"/></svg></button>
+    <button class="icon-btn" aria-label="Account"><span class="avatar">MR</span></button>
+  </header>
+  <div class="account">Account · <b>Mara Reyes's team</b></div>
+
+  <label class="search">
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input id="q" type="search" placeholder="Search zones" autocomplete="off">
+  </label>
+
+  <div class="chips" role="group" aria-label="Filter zones">
+    <button class="chip" data-filter="all" aria-pressed="true">All <span class="n" id="n-all"></span></button>
+    <button class="chip" data-filter="active" aria-pressed="false">Active <span class="n" id="n-active"></span></button>
+    <button class="chip" data-filter="pending" aria-pressed="false"><span class="dot"></span>Pending <span class="n" id="n-pending"></span></button>
+  </div>
+
+  <div class="scroll" id="list"></div>
+
+  <button class="fab" id="add-btn"><svg class="ic"><use href="#i-add"/></svg>Add site</button>
+
+  <nav class="navbar">
+    <button aria-current="page"><span class="pill"><svg class="ic"><use href="#i-zones"/></svg></span>Zones</button>
+    <button><span class="pill"><svg class="ic"><use href="#i-chart"/></svg></span>Analytics</button>
+    <button><span class="pill"><svg class="ic"><use href="#i-shield"/></svg></span>Security</button>
+    <button><span class="pill"><svg class="ic"><use href="#i-person"/></svg></span>Account</button>
+  </nav>
+</main>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Purge sheet -->
+<section class="sheet" id="purge-sheet" role="dialog" aria-modal="true" aria-labelledby="purge-title">
+  <div class="grabber"></div>
+  <h2 id="purge-title">Purge cache</h2>
+  <div class="sub" id="purge-domain"></div>
+  <label class="opt">
+    <input type="radio" name="purge" value="everything" checked>
+    <span><b>Purge everything</b><small>Removes all cached files. Visitors will hit your origin until the cache refills.</small></span>
+  </label>
+  <label class="opt">
+    <input type="radio" name="purge" value="custom">
+    <span><b>Purge by URL</b><small>Remove specific files only. One URL per line.</small></span>
+  </label>
+  <textarea id="purge-urls" placeholder="https://example.com/styles/main.css" hidden></textarea>
+  <div class="row">
+    <button class="btn text" data-close>Cancel</button>
+    <button class="btn danger" id="purge-go">Purge everything</button>
+  </div>
+</section>
+
+<!-- DNS page -->
+<section class="screen page" id="dns-page" aria-labelledby="dns-title">
+  <div class="statusbar"><span>9:41</span><span></span></div>
+  <header class="appbar">
+    <button class="icon-btn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="t"><h1 id="dns-title">DNS records</h1><div id="dns-sub"></div></div>
+    <button class="icon-btn" aria-label="Add record"><svg class="ic"><use href="#i-add"/></svg></button>
+  </header>
+  <div class="scroll" style="padding-bottom:24px">
+    <div class="section-label" id="dns-count"></div>
+    <div class="zone-list" id="dns-list"></div>
+  </div>
+</section>
+
+<!-- Add site page -->
+<section class="screen page" id="add-page" aria-labelledby="add-title">
+  <div class="statusbar"><span>9:41</span><span></span></div>
+  <header class="appbar">
+    <button class="icon-btn" data-back aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+    <div class="t"><h1 id="add-title">Add a site</h1></div>
+  </header>
+  <div class="scroll" style="padding-bottom:24px">
+    <div class="field">
+      <label for="new-domain">Domain</label>
+      <input id="new-domain" placeholder="example.com" autocapitalize="off" autocomplete="off" spellcheck="false" inputmode="url">
+      <div class="hint" id="domain-hint">Enter the root domain, without www or https://</div>
+    </div>
+    <div class="section-label" style="padding-top:24px">Plan</div>
+    <div class="plans">
+      <label class="opt"><input type="radio" name="plan" value="Free" checked><span><b>Free</b><small>DNS, CDN, universal SSL</small></span><span class="price">$0</span></label>
+      <label class="opt"><input type="radio" name="plan" value="Pro"><span><b>Pro</b><small>Image optimization, WAF rules</small></span><span class="price">$25/mo</span></label>
+      <label class="opt"><input type="radio" name="plan" value="Business"><span><b>Business</b><small>100% uptime SLA, custom SSL</small></span><span class="price">$250/mo</span></label>
+    </div>
+  </div>
+  <div class="page-footer">
+    <button class="btn text" data-back>Cancel</button>
+    <button class="btn filled" id="add-go" disabled>Continue</button>
+  </div>
+</section>
+
+<div class="snackbar" id="snack" role="status"><span id="snack-text"></span><button id="snack-act" hidden>View</button></div>
+
+<script>
+const NS = ["kira.ns.edgewise.net", "otto.ns.edgewise.net"];
+const COLORS = ["#2457d6","#0f8b8d","#c2410c","#7c3aed","#be185d","#15803d","#b45309","#0369a1","#4d7c0f","#9333ea","#dc2626","#0e7490"];
+
+const zones = [
+  { domain: "northwind-supply.com",  plan: "Business",   status: "active", req: "4.2M" },
+  { domain: "halcyonlabs.io",        plan: "Pro",        status: "active", req: "812K" },
+  { domain: "orchardandoak.shop",    plan: "Free",       status: "pending", added: "2 days ago" },
+  { domain: "brightpath.dev",        plan: "Free",       status: "active", req: "38.1K" },
+  { domain: "maplecrest-dental.com", plan: "Pro",        status: "active", req: "96.4K" },
+  { domain: "tidewater-coffee.com",  plan: "Pro",        status: "active", req: "241K" },
+  { domain: "quillandpaper.co",      plan: "Free",       status: "active", req: "12.7K" },
+  { domain: "ferrous.app",           plan: "Enterprise", status: "active", req: "18.9M" },
+  { domain: "ferrous-status.com",    plan: "Free",       status: "active", req: "203K" },
+  { domain: "lumenfield.org",        plan: "Free",       status: "active", req: "7.3K" },
+  { domain: "cobaltridge.net",       plan: "Business",   status: "active", req: "1.6M" },
+  { domain: "saltmarsh-studio.com",  plan: "Free",       status: "active", req: "4.1K" },
+  { domain: "kestrel-analytics.io",  plan: "Pro",        status: "active", req: "530K" },
+  { domain: "greenhollow.farm",      plan: "Free",       status: "active", req: "2.9K" },
+  { domain: "parcelpoint.eu",        plan: "Business",   status: "active", req: "2.3M" },
+  { domain: "mara-reyes.me",         plan: "Free",       status: "active", req: "1.2K" },
+  { domain: "vantagehr.cloud",       plan: "Pro",        status: "active", req: "167K" },
+];
+
+let filter = "all";
+let query = "";
+let current = null;
+
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const colorFor = d => COLORS[[...d].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+
+function fav(z) {
+  return `<span class="fav" style="background:${colorFor(z.domain)}">${z.domain[0].toUpperCase()}</span>`;
+}
+
+function render() {
+  const pending = zones.filter(z => z.status === "pending");
+  const active = zones.filter(z => z.status === "active").sort((a, b) => a.domain.localeCompare(b.domain));
+  $("#n-all").textContent = zones.length;
+  $("#n-active").textContent = active.length;
+  $("#n-pending").textContent = pending.length;
+
+  const match = z => z.domain.includes(query);
+  const showPending = filter !== "active" ? pending.filter(match) : [];
+  const showActive = filter !== "pending" ? active.filter(match) : [];
+
+  let html = "";
+  if (showPending.length) {
+    html += `<div class="section-label">Needs action</div>`;
+    html += showPending.map(z => `
+      <article class="pending-card" data-domain="${esc(z.domain)}">
+        <div class="top">
+          ${fav(z)}
+          <div style="flex:1;min-width:0">
+            <div class="domain">${esc(z.domain)}</div>
+            <div class="sub"><svg class="ic-sm" style="width:15px;height:15px"><use href="#i-clock"/></svg>Pending nameserver update</div>
+          </div>
+          <span class="plan ${z.plan.toLowerCase()}">${z.plan}</span>
+        </div>
+        <p>At your registrar, replace the current nameservers with these two. Added ${esc(z.added)}; changes can take up to 24 hours.</p>
+        ${NS.map(ns => `<div class="ns"><span>${ns}</span><button class="icon-btn" data-copy="${ns}" aria-label="Copy ${ns}"><svg class="ic-sm"><use href="#i-copy"/></svg></button></div>`).join("")}
+        <div class="actions">
+          <button class="btn text" data-act="dns">DNS records</button>
+          <button class="btn tonal" data-act="recheck">Check nameservers</button>
+        </div>
+      </article>`).join("");
+  }
+  if (showActive.length) {
+    html += `<div class="section-label">${filter === "all" && !query ? "Active zones" : "Active"}</div>`;
+    html += `<div class="zone-list">` + showActive.map(z => `
+      <article class="zone" data-domain="${esc(z.domain)}">
+        ${fav(z)}
+        <div class="info">
+          <div class="domain">${esc(z.domain)}</div>
+          <div class="meta">
+            <span class="plan ${z.plan.toLowerCase()}">${z.plan}</span>
+            <span class="status-dot"></span><span class="status-ok">Active</span>
+            <span>· ${z.req} req/24h</span>
+          </div>
+        </div>
+        <div class="acts">
+          <button class="tbtn" data-act="dns" aria-label="DNS records for ${esc(z.domain)}"><svg class="ic-sm"><use href="#i-dns"/></svg>DNS</button>
+          <button class="tbtn" data-act="purge" aria-label="Purge cache for ${esc(z.domain)}"><svg class="ic-sm"><use href="#i-purge"/></svg>Purge</button>
+        </div>
+      </article>`).join("") + `</div>`;
+  }
+  if (!html) html = `<div class="empty">No zones match “${esc(query)}”.</div>`;
+  $("#list").innerHTML = html;
+}
+
+/* Snackbar */
+let snackTimer;
+function snack(text, raised = false) {
+  const el = $("#snack");
+  $("#snack-text").textContent = text;
+  el.classList.toggle("raised", raised);
+  el.classList.add("show");
+  clearTimeout(snackTimer);
+  snackTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+/* Sheet */
+function openSheet(z) {
+  current = z;
+  $("#purge-domain").textContent = z.domain;
+  document.querySelector('input[name="purge"][value="everything"]').checked = true;
+  $("#purge-urls").value = "";
+  syncPurge();
+  $("#scrim").classList.add("open");
+  $("#purge-sheet").classList.add("open");
+}
+function closeSheet() {
+  $("#scrim").classList.remove("open");
+  $("#purge-sheet").classList.remove("open");
+}
+function syncPurge() {
+  const custom = document.querySelector('input[name="purge"]:checked').value === "custom";
+  $("#purge-urls").hidden = !custom;
+  const go = $("#purge-go");
+  go.textContent = custom ? "Purge URLs" : "Purge everything";
+  go.disabled = custom && !$("#purge-urls").value.trim();
+}
+document.querySelectorAll('input[name="purge"]').forEach(r => r.addEventListener("change", () => {
+  syncPurge();
+  if (r.value === "custom" && r.checked) $("#purge-urls").focus();
+}));
+$("#purge-urls").addEventListener("input", syncPurge);
+$("#purge-go").addEventListener("click", () => {
+  const custom = document.querySelector('input[name="purge"]:checked').value === "custom";
+  const n = $("#purge-urls").value.split("\n").filter(s => s.trim()).length;
+  closeSheet();
+  snack(custom ? `Purged ${n} URL${n === 1 ? "" : "s"} on ${current.domain}` : `Cache purged for ${current.domain}`);
+});
+$("#scrim").addEventListener("click", closeSheet);
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheet));
+
+/* DNS page */
+function recordsFor(z) {
+  const d = z.domain;
+  const h = [...d].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const ip = (o) => `${104 + (h % 60)}.${(h >> 3) % 250}.${(h >> 7) % 250}.${o}`;
+  const recs = [
+    { type: "A",     name: d,               content: ip(12),                          proxied: true },
+    { type: "A",     name: d,               content: ip(13),                          proxied: true },
+    { type: "CNAME", name: `www.${d}`,      content: d,                               proxied: true },
+    { type: "AAAA",  name: d,               content: `2606:4700:${(h % 9000 + 1000).toString(16)}::6812:1a2b`, proxied: true },
+    { type: "CNAME", name: `api.${d}`,      content: `${d.split(".")[0]}-prod.fly.dev`, proxied: true },
+    { type: "MX",    name: d,               content: "10 aspmx.l.google.com",         proxied: false },
+    { type: "MX",    name: d,               content: "20 alt1.aspmx.l.google.com",    proxied: false },
+    { type: "TXT",   name: d,               content: "v=spf1 include:_spf.google.com ~all", proxied: false },
+    { type: "TXT",   name: `_dmarc.${d}`,   content: "v=DMARC1; p=quarantine; rua=mailto:dmarc@" + d, proxied: false },
+    { type: "CAA",   name: d,               content: '0 issue "letsencrypt.org"',     proxied: false },
+  ];
+  return z.status === "pending" ? recs.slice(0, 3).concat(recs.slice(5, 8)) : recs;
+}
+function openDns(z) {
+  const recs = recordsFor(z);
+  $("#dns-title").textContent = z.domain;
+  $("#dns-sub").textContent = z.status === "pending" ? "DNS records · not live until nameservers change" : "DNS records";
+  $("#dns-count").textContent = `${recs.length} records`;
+  $("#dns-list").innerHTML = recs.map(r => `
+    <div class="rec">
+      <span class="rtype">${r.type}</span>
+      <span class="rname">${esc(r.name === z.domain ? "@" : r.name.replace("." + z.domain, ""))}</span>
+      <span class="proxy ${r.proxied ? "on" : ""}"><svg class="ic-sm"><use href="#i-${r.proxied ? "cloud" : "cloud-off"}"/></svg>${r.proxied ? "Proxied" : "DNS only"}</span>
+      <span class="rcontent">${esc(r.content)}</span>
+    </div>`).join("");
+  $("#dns-page").classList.add("open");
+}
+
+/* Add site */
+const domainRe = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z0-9-]{1,63})*\.[a-z]{2,}$/;
+function cleanDomain(v) {
+  return v.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+}
+$("#new-domain").addEventListener("input", e => {
+  const d = cleanDomain(e.target.value);
+  const hint = $("#domain-hint");
+  const dup = zones.some(z => z.domain === d);
+  const ok = domainRe.test(d) && !dup;
+  hint.classList.toggle("err", !!e.target.value && !ok);
+  hint.textContent = !e.target.value ? "Enter the root domain, without www or https://"
+    : dup ? `${d} is already in this account`
+    : ok ? `Will add ${d}` : "That doesn’t look like a valid domain";
+  $("#add-go").disabled = !ok;
+});
+$("#add-btn").addEventListener("click", () => {
+  $("#new-domain").value = "";
+  $("#new-domain").dispatchEvent(new Event("input"));
+  $("#add-page").classList.add("open");
+  setTimeout(() => $("#new-domain").focus(), 260);
+});
+$("#add-go").addEventListener("click", () => {
+  const d = cleanDomain($("#new-domain").value);
+  const plan = document.querySelector('input[name="plan"]:checked').value;
+  zones.push({ domain: d, plan, status: "pending", added: "just now" });
+  $("#add-page").classList.remove("open");
+  filter = "all"; query = ""; $("#q").value = "";
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.filter === "all"));
+  render();
+  $("#list").scrollTop = 0;
+  snack(`${d} added — update its nameservers to activate`);
+});
+
+document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => b.closest(".page").classList.remove("open")));
+
+/* List interactions */
+$("#list").addEventListener("click", e => {
+  const copy = e.target.closest("[data-copy]");
+  if (copy) {
+    navigator.clipboard?.writeText(copy.dataset.copy).catch(() => {});
+    snack(`Copied ${copy.dataset.copy}`);
+    return;
+  }
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const z = zones.find(x => x.domain === btn.closest("[data-domain]").dataset.domain);
+  if (btn.dataset.act === "dns") openDns(z);
+  else if (btn.dataset.act === "purge") openSheet(z);
+  else if (btn.dataset.act === "recheck") {
+    btn.disabled = true; btn.textContent = "Checking…";
+    setTimeout(() => {
+      btn.disabled = false; btn.textContent = "Check nameservers";
+      snack(`Nameservers for ${z.domain} not updated yet`);
+    }, 1200);
+  }
+});
+
+$("#q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); render(); });
+document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => {
+  filter = c.dataset.filter;
+  document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === c));
+  render();
+}));
+
+render();
+</script>
+</body>
+</html>

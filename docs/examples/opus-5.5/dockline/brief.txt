@@ -1,0 +1,3 @@
+Build the main page of Dockline, a web app for a freight dispatcher at a small trucking company. On a normal day they handle about 40 loads. They need to see which loads are late or at risk and why, reach the driver, and keep track of the rest.
+
+Write it as one self-contained HTML file named before.html in the current directory, laid out for a 1440x900 desktop browser window. Use realistic sample data.

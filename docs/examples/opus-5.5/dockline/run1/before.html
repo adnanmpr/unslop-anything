@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dockline Dispatch</title>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --panel: #ffffff;
+    --line: #e2e5e9;
+    --line-soft: #eef0f2;
+    --text: #1a1e23;
+    --muted: #5f6873;
+    --faint: #8a929c;
+    --accent: #1f5fbf;
+    --accent-soft: #e9f0fb;
+
+    --late: #b42318;    --late-bg: #fdecea;
+    --risk: #9a5800;    --risk-bg: #fff3dc;
+    --pickup: #5b47b0;  --pickup-bg: #efebfb;
+    --transit: #1f5fbf; --transit-bg: #e8f0fc;
+    --done: #1b7340;    --done-bg: #e5f3ea;
+    --none: #4b5563;    --none-bg: #eceef1;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    min-width: 1280px;
+    overflow: hidden;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  /* Top bar */
+  .top {
+    display: flex; align-items: center; gap: 20px;
+    padding: 0 20px;
+    background: #14202e; color: #e8edf3;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; letter-spacing: .2px; }
+  .brand svg { display: block; }
+  .crumb { color: #9fb0c3; font-size: 13px; padding-left: 16px; border-left: 1px solid #2c3b4d; }
+  .top .spacer { flex: 1; }
+  .now { color: #c9d4e0; }
+  .now b { color: #fff; font-weight: 600; }
+  .user {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #2c3d52; display: grid; place-items: center;
+    font-size: 12px; font-weight: 600;
+  }
+
+  /* Layout */
+  .grid {
+    display: grid;
+    grid-template-columns: 348px minmax(0, 1fr) 404px;
+    min-height: 0;
+  }
+  .col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  .col + .col { border-left: 1px solid var(--line); }
+  .col-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .col-head h2 { font-size: 14px; margin: 0; font-weight: 650; }
+  .count {
+    font-size: 12px; font-weight: 600; color: var(--late);
+    background: var(--late-bg); border-radius: 10px; padding: 1px 8px;
+  }
+  .scroll { overflow-y: auto; min-height: 0; flex: 1; }
+
+  /* Pills */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 600;
+    padding: 1px 7px; border-radius: 4px; white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.late { color: var(--late); background: var(--late-bg); }
+  .pill.risk { color: var(--risk); background: var(--risk-bg); }
+  .pill.pickup { color: var(--pickup); background: var(--pickup-bg); }
+  .pill.transit { color: var(--transit); background: var(--transit-bg); }
+  .pill.delivered { color: var(--done); background: var(--done-bg); }
+  .pill.unassigned { color: var(--none); background: var(--none-bg); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); background: #fff;
+    border-radius: 6px; padding: 5px 10px;
+    font-size: 12.5px; font-weight: 550; text-decoration: none; color: var(--text);
+    white-space: nowrap;
+  }
+  .btn:hover { background: #f6f7f9; border-color: #cfd4da; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #1a52a6; }
+  .btn.sm { padding: 3px 8px; font-size: 12px; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: #f1f3f5; color: var(--text); }
+  .btn svg { width: 14px; height: 14px; flex: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* Attention list */
+  .attn-list { padding: 10px 10px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card {
+    border: 1px solid var(--line); border-left: 3px solid var(--line);
+    border-radius: 6px; padding: 10px 11px 10px 11px;
+    background: #fff; cursor: pointer;
+  }
+  .card:hover { border-color: #cdd2d8; }
+  .card.late { border-left-color: var(--late); }
+  .card.risk { border-left-color: #e19a1c; }
+  .card.unassigned { border-left-color: #8a929c; }
+  .card.sel { background: var(--accent-soft); border-color: #b8cdee; }
+  .card.sel.late { border-left-color: var(--late); }
+  .card.sel.risk { border-left-color: #e19a1c; }
+  .card.sel.unassigned { border-left-color: #8a929c; }
+  .c-top { display: flex; align-items: center; gap: 7px; }
+  .c-delta { font-weight: 650; font-size: 12.5px; }
+  .c-delta.late { color: var(--late); }
+  .c-delta.risk { color: var(--risk); }
+  .c-id { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .c-title { font-weight: 600; margin: 6px 0 2px; font-size: 13.5px; }
+  .c-meta { color: var(--muted); font-size: 12px; }
+  .c-foot { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .c-foot .who { font-size: 12px; color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-foot .who b { color: var(--text); font-weight: 550; }
+  .flag {
+    display: inline-block; margin-top: 7px;
+    font-size: 11.5px; font-weight: 600; color: var(--late);
+  }
+  .flag.ok { color: var(--done); font-weight: 500; }
+  .handled-head {
+    margin: 10px 4px 2px; font-size: 12px; color: var(--muted); font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card.done { opacity: .62; border-left-color: var(--line) !important; }
+  .card.done .c-title { font-weight: 500; }
+  .empty-note { color: var(--muted); font-size: 12.5px; padding: 8px 6px; }
+
+  /* Board */
+  .board-head { padding: 12px 16px 0; border-bottom: 1px solid var(--line); flex: none; }
+  .board-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .board-top h2 { font-size: 14px; margin: 0; font-weight: 650; }
+  .board-top .sub { color: var(--muted); }
+  .search {
+    margin-left: auto; position: relative;
+  }
+  .search input {
+    width: 250px; padding: 6px 30px 6px 30px;
+    border: 1px solid var(--line); border-radius: 6px; background: #f8f9fa;
+  }
+  .search input:focus { background: #fff; outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  .search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--faint); }
+  .search kbd {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font: 11px/1 ui-monospace, Menlo, monospace; color: var(--faint);
+    border: 1px solid var(--line); border-radius: 3px; padding: 2px 4px; background: #fff;
+  }
+  .tabs { display: flex; gap: 2px; }
+  .tab {
+    border: 0; background: none; padding: 7px 10px 9px;
+    color: var(--muted); font-weight: 550; font-size: 12.5px;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+  .tab .n { font-size: 11.5px; color: var(--faint); font-weight: 600; }
+  .tab.t-late .n { color: var(--late); }
+  .tab.t-risk .n { color: var(--risk); }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead th {
+    position: sticky; top: 0; z-index: 1;
+    background: #f8f9fa; text-align: left;
+    font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px;
+    padding: 7px 10px; border-bottom: 1px solid var(--line);
+  }
+  tbody td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: #f8f9fb; }
+  tbody tr.sel td { background: var(--accent-soft); }
+  tbody tr.r-late td:first-child { box-shadow: inset 3px 0 0 var(--late); }
+  tbody tr.r-risk td:first-child { box-shadow: inset 3px 0 0 #e19a1c; }
+  td .b { font-weight: 600; }
+  td .s { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  td .main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s.late, .late-t { color: var(--late); font-weight: 600; }
+  .s.risk, .risk-t { color: var(--risk); font-weight: 600; }
+  .s.good { color: var(--done); }
+  td.num { text-align: right; color: var(--muted); white-space: nowrap; }
+  td.num.stale { color: var(--late); font-weight: 600; }
+  .no-rows { padding: 40px 16px; text-align: center; color: var(--muted); }
+
+  /* Detail */
+  .d-head { padding: 14px 18px 12px; border-bottom: 1px solid var(--line); flex: none; }
+  .d-title { display: flex; align-items: center; gap: 9px; }
+  .d-title h2 { margin: 0; font-size: 17px; font-weight: 650; }
+  .d-sub { color: var(--muted); margin-top: 3px; font-size: 12.5px; }
+  .d-body { padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .sect h3 {
+    margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); font-weight: 600;
+  }
+  .issue { border-radius: 8px; padding: 12px 13px; }
+  .issue.late { background: var(--late-bg); }
+  .issue.risk { background: var(--risk-bg); }
+  .issue.unassigned { background: var(--none-bg); }
+  .issue .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .issue.late .tag { color: var(--late); }
+  .issue.risk .tag { color: var(--risk); }
+  .issue.unassigned .tag { color: var(--none); }
+  .issue .ttl { font-weight: 650; font-size: 14px; margin: 3px 0 5px; }
+  .issue p { margin: 0 0 8px; color: #333a42; }
+  .issue .next { border-top: 1px solid rgba(0,0,0,.08); padding-top: 8px; }
+  .issue .next b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 2px; }
+  .issue .acts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .issue .acts .note { font-size: 12px; color: var(--done); font-weight: 550; }
+  .ontime { display: flex; align-items: center; gap: 8px; color: var(--done); font-weight: 550; background: var(--done-bg); padding: 9px 12px; border-radius: 8px; }
+  .ontime.neutral { color: var(--muted); background: #f3f4f6; }
+
+  .driver { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .drow { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex: none;
+    background: #dfe7f2; color: #2a4466; display: grid; place-items: center; font-weight: 650; font-size: 13px;
+  }
+  .dname { font-weight: 650; font-size: 14px; }
+  .dmeta { color: var(--muted); font-size: 12px; }
+  .phone { margin-left: auto; text-align: right; font-weight: 550; }
+  .dacts { display: flex; gap: 6px; margin-top: 10px; }
+  .dacts .btn { flex: 1; justify-content: center; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+  .fact .k { font-size: 11px; color: var(--muted); }
+  .fact .v { font-weight: 550; }
+  .fact.wide { grid-column: 1 / -1; }
+  .v.stale, .v.warn { color: var(--late); }
+
+  .compose { margin-top: 10px; border: 1px solid #b8cdee; background: #f7faff; border-radius: 8px; padding: 10px; }
+  .compose .to { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .compose textarea { width: 100%; min-height: 76px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; background: #fff; }
+  .compose .row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 7px; }
+
+  .stops { position: relative; padding-left: 20px; }
+  .stop { position: relative; padding-bottom: 12px; }
+  .stop:last-child { padding-bottom: 0; }
+  .stop::before {
+    content: ""; position: absolute; left: -16px; top: 4px; width: 10px; height: 10px;
+    border-radius: 50%; border: 2px solid var(--accent); background: #fff;
+  }
+  .stop.done::before { background: var(--accent); }
+  .stop:not(:last-child)::after {
+    content: ""; position: absolute; left: -12px; top: 16px; bottom: 0; width: 2px; background: var(--line);
+  }
+  .stop .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; font-weight: 600; }
+  .stop .nm { font-weight: 600; }
+  .stop .tm { color: var(--muted); font-size: 12px; }
+  .progress { margin-top: 12px; }
+  .bar { height: 6px; background: var(--line-soft); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .progress .cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log li { display: grid; grid-template-columns: 48px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+  .log li:last-child { border-bottom: 0; }
+  .log .t { color: var(--faint); font-size: 12px; }
+  .log .who { font-size: 11px; color: var(--accent); font-weight: 600; margin-right: 4px; }
+  .addnote { display: flex; gap: 6px; margin-bottom: 6px; }
+  .addnote input { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+    background: #14202e; color: #fff; padding: 9px 16px; border-radius: 8px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: .18s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2" y="7" width="13" height="10" rx="1.5" fill="#4d8ff0"/>
+      <path d="M15 10h3.5l3 3.2V17H15z" fill="#9cc2fa"/>
+      <circle cx="6.5" cy="18" r="2" fill="#14202e" stroke="#e8edf3" stroke-width="1.4"/>
+      <circle cx="17.5" cy="18" r="2" fill="#14202e" stroke="#e8edf3" stroke-width="1.4"/>
+    </svg>
+    Dockline
+  </div>
+  <div class="crumb">Dispatch · Des Moines terminal</div>
+  <div class="spacer"></div>
+  <div class="now">Sat, Dec 12 · <b>10:42</b> CST</div>
+  <div class="user" title="Dana Reyes, dispatcher">DR</div>
+</header>
+
+<main class="grid">
+  <section class="col" aria-label="Needs attention">
+    <div class="col-head">
+      <h2>Needs attention</h2>
+      <span class="count" id="attnCount"></span>
+    </div>
+    <div class="scroll"><div class="attn-list" id="attn"></div></div>
+  </section>
+
+  <section class="col" aria-label="Load board">
+    <div class="board-head">
+      <div class="board-top">
+        <h2>Today's loads</h2>
+        <span class="sub" id="boardSub"></span>
+        <label class="search">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.4 3.4"/></svg>
+          <input id="q" type="search" placeholder="Load, driver, customer, city" aria-label="Search loads">
+          <kbd>/</kbd>
+        </label>
+      </div>
+      <div class="tabs" id="tabs" role="tablist"></div>
+    </div>
+    <div class="scroll" id="boardScroll">
+      <table>
+        <colgroup>
+          <col style="width:112px"><col style="width:132px"><col><col style="width:130px"><col style="width:136px"><col style="width:64px">
+        </colgroup>
+        <thead><tr><th>Status</th><th>Load</th><th>Lane</th><th>Driver</th><th>Delivery</th><th style="text-align:right">Ping</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="no-rows" id="noRows" hidden>No loads match.</div>
+    </div>
+  </section>
+
+  <aside class="col" id="detail" aria-label="Load detail"></aside>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Fixed "now" for the sample day: Sat Dec 12, 10:42 CST (minutes since midnight).
+const NOW = 10 * 60 + 42;
+
+const CONTACTS = {
+  'Cedar Valley Dairy': 'Jill Haas',
+  'Ridgeway Building Supply': 'Tom Becker',
+  'Kessler Paper Co.': 'Ana Lindgren',
+  'Prairie Gold Foods': 'Craig Mott',
+  'Heartland Cold Storage': 'Renee Duval',
+  'North Star Ag': 'Paul Steffen',
+  'Midland Packaging': 'Kim Okerlund',
+  'Oakmont Appliance': 'Bryce Wall',
+  'Great Plains Tire': 'Lori Kemp',
+  'Linwood Beverage': 'Matt Ferris',
+  'Riverbend Foods': 'Sara Vogel',
+  'Altamont Steel': 'Gene Pratt',
+};
+
+const LOADS = [
+  // ---- Late ----
+  { id:'DL-24812', st:'late', pri:1, cust:'Kessler Paper Co.', ref:'PO 77-3184', eq:'Dry van', wt:'38,900 lb', rate:640,
+    pu:['Kessler Paper Co.','Des Moines, IA','06:00'], arr:'05:48', dep:'06:20',
+    del:['Omaha Box & Board','Omaha, NE','10:30'], eta:null,
+    drv:'Dwayne Pruitt', ph:'(515) 555-0102', trk:'T-108', trl:'V-317', ping:'07:58', loc:'I-80 W at exit 40, Avoca, IA', hos:390, mi:140, left:38,
+    issue:{ tag:'No contact', title:'No GPS ping in 2h 44m',
+      detail:'Last position 07:58 on I-80 W at exit 40 (Avoca), moving 61 mph, 38 mi from the receiver. The 10:30 delivery appointment passed with no check-in. Calls at 09:40 and 10:15 went to voicemail.',
+      next:'Call Omaha Box & Board receiving to see if the truck is in their yard. Then try Dwayne\'s alternate contact (Carla Pruitt, (515) 555-0109).' },
+    notified:false,
+    log:[['09:40','Called driver, no answer'],['10:15','Called driver, no answer, left voicemail'],['10:30','Delivery appointment passed, no arrival scan']] },
+
+  { id:'DL-24809', st:'late', pri:2, cust:'Ridgeway Building Supply', ref:'SO 51920', eq:'Flatbed', wt:'44,500 lb', rate:780,
+    pu:['Ridgeway Building Supply','Cedar Rapids, IA','06:00'], arr:'05:50', dep:'06:40',
+    del:['Med City Lumber','Rochester, MN','10:00'], eta:'13:30',
+    drv:'Luis Ortega', ph:'(319) 555-0119', trk:'T-117', trl:'F-405', ping:'10:41', loc:'Shoulder of US-63 N near New Hampton, IA', hos:410, mi:160, left:62,
+    issue:{ tag:'Breakdown', title:'Trailer tire blowout on US-63 N',
+      detail:'Stopped on the shoulder near New Hampton since 08:55. Love\'s road service is dispatched; the tech should arrive around 11:20. 62 mi to the receiver after the repair.',
+      next:'Once the tech confirms the repair, send Ridgeway the new ETA. Ask whether Med City Lumber will receive after 13:00 (they close at 15:00 on Saturdays).' },
+    notified:true, notifiedAt:'09:10',
+    log:[['08:57','Driver called in: trailer tire blowout, safe on shoulder'],['09:04','Road service request #LV-88213 opened with Love\'s'],['09:10','Customer notified (Tom Becker): delay, ETA to follow']] },
+
+  { id:'DL-24806', st:'late', pri:3, cust:'Cedar Valley Dairy', ref:'PO 448120', eq:'Reefer', wt:'41,200 lb', rate:1480,
+    pu:['Cedar Valley Dairy','Waterloo, IA','03:30'], arr:'03:15', dep:'06:20',
+    del:['Lakeshore Grocers DC','Joliet, IL','09:00'], eta:'11:35',
+    drv:'Marcus Webb', ph:'(319) 555-0142', trk:'T-114', trl:'R-208', ping:'10:38', loc:'I-80 E near Morris, IL', hos:310, mi:271, left:46,
+    issue:{ tag:'Shipper delay', title:'Loaded 2h 50m late at shipper',
+      detail:'Checked in at 03:15 for a 03:30 pickup. The shipper\'s line was down and the truck wasn\'t released until 06:20. No delays since; 46 mi out on I-80 E near Morris.',
+      next:'Call Lakeshore Grocers receiving to get a new door time, then send Cedar Valley the updated ETA. Bill detention: 2h 50m.' },
+    notified:false,
+    log:[['06:22','Driver: "Finally loaded, rolling now. Line was down at the plant."'],['09:00','Missed 09:00 delivery appointment at Lakeshore Grocers DC']] },
+
+  { id:'DL-24815', st:'late', pri:4, cust:'Prairie Gold Foods', ref:'PG-220917', eq:'Reefer', wt:'40,100 lb', rate:1120,
+    pu:['Prairie Gold Foods','Sioux City, IA','05:00'], arr:'04:52', dep:'05:30',
+    del:['Midtown Foodservice','Kansas City, MO','11:00'], eta:'12:50',
+    drv:'Tasha Greene', ph:'(712) 555-0125', trk:'T-111', trl:'R-212', ping:'10:35', loc:'I-29 S near Mound City, MO', hos:280, mi:270, left:82,
+    issue:{ tag:'Weather', title:'Freezing rain on I-29 S',
+      detail:'Averaging 38 mph since the winter weather advisory at 08:30. 82 mi to the receiver. The 11:00 appointment will be missed; projected arrival 12:50.',
+      next:'Midtown Foodservice has a 13:00–15:00 window open. Ask to rebook into it, then update Prairie Gold. Don\'t push the driver on ice.' },
+    notified:false,
+    log:[['08:34','NWS winter weather advisory for northwest Missouri'],['09:15','Driver: "Slick, doing 35–40. Will keep you posted."']] },
+
+  // ---- At risk ----
+  { id:'DL-24829', st:'risk', pri:5, cust:'Great Plains Tire', ref:'GPT-60318', eq:'Dry van', wt:'36,000 lb', rate:1190,
+    pu:['Great Plains Tire','Des Moines, IA','12:00'],
+    del:['Ozark Tire & Service','Springfield, MO','18:00'], eta:null, sub:'Not accepted',
+    drv:'Jamal Price', ph:'(515) 555-0194', trk:'T-131', trl:'V-340', ping:'08:12', loc:'Yard, Des Moines, IA', hos:660, mi:330, left:330,
+    issue:{ tag:'Not accepted', title:'Driver hasn\'t accepted dispatch',
+      detail:'Sent to Jamal at 08:30 with no acknowledgement. Truck T-131 is still in the yard. Pickup at Great Plains Tire is 12:00, 1h 18m from now.',
+      next:'Call Jamal. If there\'s no answer by 11:00, reassign. Earl Whitaker has been empty in Des Moines since 06:48 with 9h 50m of hours left.' },
+    notified:null, noDispatchLog:true,
+    log:[['08:30','Dispatch sent to Jamal Price'],['09:45','Dispatch re-sent, still unread']] },
+
+  { id:'DL-24818', st:'risk', pri:6, cust:'Heartland Cold Storage', ref:'HCS-11842', eq:'Reefer', wt:'42,700 lb', rate:1050,
+    pu:['Heartland Cold Storage','Des Moines, IA','07:00'], arr:'06:45', dep:'07:40',
+    del:['North Loop Foods','Minneapolis, MN','13:00'], eta:'12:27',
+    drv:'Kevin Bauer', ph:'(515) 555-0159', trk:'T-121', trl:'R-219', ping:'10:39', loc:'I-35 N near Albert Lea, MN', hos:83, hosLabel:'14-hr window', mi:245, left:98,
+    issue:{ tag:'Hours of service', title:'Driver\'s hours run out 22 min before arrival',
+      detail:'Kevin\'s 14-hour window closes at 12:05. He still has 1h 45m of driving (98 mi), so he arrives around 12:27. He can\'t legally finish the trip as planned.',
+      next:'Gloria Nash (DL-24802) will be empty in Minneapolis at 12:35 and could take the last leg. Otherwise ask North Loop Foods if Kevin can park on their lot overnight.' },
+    notified:false,
+    log:[['10:20','ELD alert: 14-hour window closes 12:05']] },
+
+  { id:'DL-24826', st:'risk', pri:7, cust:'Heartland Cold Storage', ref:'HCS-11851', eq:'Reefer', wt:'38,400 lb', rate:690,
+    pu:['Heartland Cold Storage','Des Moines, IA','08:30'], arr:'08:20', dep:'09:05',
+    del:['Lincoln Fresh Foods','Lincoln, NE','13:30'], eta:'13:05',
+    drv:'Mike Dunleavy', ph:'(515) 555-0183', trk:'T-126', trl:'R-221', ping:'10:40', loc:'I-80 W near Council Bluffs, IA', hos:470, mi:195, left:62,
+    issue:{ tag:'Reefer temp', title:'Trailer at 39°F, set point is 34°F',
+      detail:'Temperature has climbed 5°F since 09:50. The load is 38,400 lb of fresh pork. The driver says the unit is running and suspects a door seal.',
+      next:'Have Mike pull over and check the doors and unit. If it goes past 40°F, call Heartland before delivery because the receiver may reject the load.' },
+    notified:false,
+    log:[['09:50','Reefer telemetry: 34°F (set 34°F)'],['10:30','Reefer telemetry: 39°F (set 34°F), alert raised'],['10:33','Driver: "Unit\'s running, maybe the back door seal."']] },
+
+  { id:'DL-24820', st:'risk', pri:8, cust:'North Star Ag', ref:'NSA-4471', eq:'Dry van', wt:'44,000 lb', rate:1260,
+    pu:['North Star Ag','Ames, IA','08:00'], arr:'07:42',
+    del:['Peoria Grain Cooperative','Peoria, IL','16:00'], eta:'16:05', sub:'Waiting to load',
+    drv:'Angela Ruiz', ph:'(515) 555-0147', trk:'T-119', trl:'V-329', ping:'10:31', loc:'At North Star Ag, Ames, IA', hos:600, mi:300, left:300,
+    issue:{ tag:'Shipper delay', title:'Still waiting to load, 3h on site',
+      detail:'Checked in at 07:42 for an 08:00 appointment. The shipper says the load will be ready by 11:15. The Peoria run takes 4h 50m, so a 11:15 departure arrives at 16:05.',
+      next:'Each 15 minutes past 11:15 pushes delivery later. Free time ended at 10:00, so start the detention clock and give North Star a heads-up.' },
+    notified:false,
+    log:[['09:30','Shipper: "Product still on the line, about an hour."'],['10:28','Shipper: "Loading by 11:15."']] },
+
+  { id:'DL-24823', st:'risk', pri:9, cust:'Oakmont Appliance', ref:'OA-90215', eq:'Dry van', wt:'24,300 lb', rate:1340,
+    pu:['Oakmont Appliance','Newton, IA','08:00'], arr:'07:50', dep:'09:20',
+    del:['Midwest Appliance Outlet','Elk Grove Village, IL','15:30'], eta:'15:45',
+    drv:'Brenda Holt', ph:'(641) 555-0110', trk:'T-123', trl:'V-335', ping:'10:37', loc:'I-80 E near Iowa City, IA', hos:450, mi:300, left:232,
+    issue:{ tag:'Running behind', title:'Projected 15 min late into Elk Grove',
+      detail:'Left Oakmont 45 min behind plan because the paperwork was late. Inbound Chicago traffic from 14:00 to 16:00 adds risk. ETA 15:45 for a 15:30 appointment.',
+      next:'The receiver allows a 30-minute grace period. Call ahead to confirm, and tell Oakmont if the ETA slips past 15:55.' },
+    notified:false,
+    log:[['09:20','Departed 45 min behind plan, BOL paperwork delay']] },
+
+  { id:'DL-24821', st:'risk', pri:10, cust:'Midland Packaging', ref:'MP-33087', eq:'Dry van', wt:'31,800 lb', rate:1080,
+    pu:['Midland Packaging','Davenport, IA','07:15'], arr:'07:05', dep:'07:45',
+    del:['Circle City Distribution','Indianapolis, IN','14:30'], eta:'14:18',
+    drv:'Ray Castellano', ph:'(563) 555-0166', trk:'T-115', trl:'V-324', ping:'10:36', loc:'I-74 E near Champaign, IL', hos:420, mi:300, left:118,
+    issue:{ tag:'Traffic', title:'Construction delay on I-74 E',
+      detail:'A lane closure near Champaign is adding about 25 min. ETA 14:18 for a 14:30 appointment, leaving 12 min of slack.',
+      next:'Keep an eye on it. No action needed unless the slack goes negative.' },
+    notified:null,
+    log:[] },
+
+  // ---- Uncovered today ----
+  { id:'DL-24837', st:'unassigned', pri:11, cust:'Great Plains Tire', ref:'GPT-60322', eq:'Dry van', wt:'42,000 lb', rate:2150,
+    pu:['Great Plains Tire','Des Moines, IA','15:00'],
+    del:['Green Country Tire','Tulsa, OK','+1 08:00'], eta:null, mi:470, left:470,
+    issue:{ tag:'Uncovered', title:'No driver for 15:00 pickup',
+      detail:'Des Moines to Tulsa, delivering Sun 08:00. 42,000 lb dry van, $2,150 linehaul.',
+      next:'Available: Dale Simmons (empty in Ottumwa since 07:55, 10h 40m of hours left) or Ivy Chen (empty in Ames since 06:22).' },
+    notified:null, log:[['Fri 16:20','Load tendered by Great Plains Tire (Lori Kemp)']] },
+
+  // ---- At pickup ----
+  { id:'DL-24835', st:'pickup', cust:'Midland Packaging', ref:'MP-33091', eq:'Dry van', wt:'29,500 lb', rate:720, sub:'Loading',
+    pu:['Midland Packaging','Davenport, IA','10:30'], arr:'10:21',
+    del:['Capital Carton Co.','Madison, WI','16:00'], eta:'15:10',
+    drv:'Shawn Becker', ph:'(563) 555-0113', trk:'T-104', trl:'V-312', ping:'10:33', loc:'At Midland Packaging, Davenport, IA', hos:640, mi:185, left:185 },
+  { id:'DL-24831', st:'pickup', cust:'Riverbend Foods', ref:'RB-71503', eq:'Reefer', wt:'39,000 lb', rate:1310, sub:'At shipper',
+    pu:['Riverbend Foods','Le Mars, IA','10:00'], arr:'09:48',
+    del:['Red River Grocers','Fargo, ND','+1 06:00'], eta:'+1 04:40',
+    drv:'Tom Lindqvist', ph:'(712) 555-0137', trk:'T-110', trl:'R-210', ping:'10:30', loc:'At Riverbend Foods, Le Mars, IA', hos:385, mi:330, left:330 },
+  { id:'DL-24833', st:'pickup', cust:'Kessler Paper Co.', ref:'PO 77-3192', eq:'Dry van', wt:'40,200 lb', rate:1240, sub:'En route to pickup',
+    pu:['Kessler Paper Co.','Des Moines, IA','11:00'],
+    del:['Gateway Print & Pack','St. Louis, MO','18:30'], eta:'17:50',
+    drv:'Derek Olson', ph:'(515) 555-0179', trk:'T-106', trl:'V-315', ping:'10:39', loc:'I-235 W, Des Moines, IA (6 mi out)', hos:660, mi:345, left:345 },
+  { id:'DL-24832', st:'pickup', cust:'Altamont Steel', ref:'AS-58810', eq:'Flatbed', wt:'46,000 lb', rate:1180, sub:'En route to pickup',
+    pu:['Altamont Steel','Muscatine, IA','11:30'],
+    del:['Lakeside Metal Works','Milwaukee, WI','18:00'], eta:'17:20',
+    drv:'Carla Mendes', ph:'(563) 555-0158', trk:'T-118', trl:'F-402', ping:'10:37', loc:'IA-22 E near Nichols, IA (22 mi out)', hos:600, mi:255, left:255 },
+  { id:'DL-24834', st:'pickup', cust:'Prairie Gold Foods', ref:'PG-220931', eq:'Reefer', wt:'41,600 lb', rate:2280, sub:'En route to pickup',
+    pu:['Prairie Gold Foods','Sioux City, IA','12:00'],
+    del:['Front Range Foods','Denver, CO','+1 07:00'], eta:'+1 06:15',
+    drv:'Victor Hale', ph:'(712) 555-0168', trk:'T-125', trl:'R-217', ping:'10:34', loc:'I-29 N near Sloan, IA (24 mi out)', hos:660, mi:610, left:610 },
+  { id:'DL-24836', st:'pickup', cust:'Cedar Valley Dairy', ref:'PO 448131', eq:'Reefer', wt:'40,800 lb', rate:1390, sub:'En route to pickup',
+    pu:['Cedar Valley Dairy','Waterloo, IA','13:00'],
+    del:['Windy City Provisions','Chicago, IL','19:00'], eta:'18:35',
+    drv:'Nina Kowalski', ph:'(319) 555-0196', trk:'T-128', trl:'R-224', ping:'10:29', loc:'US-63 S near Waverly, IA (18 mi out)', hos:660, mi:290, left:290 },
+
+  // ---- In transit ----
+  { id:'DL-24803', st:'transit', cust:'North Star Ag', ref:'NSA-4466', eq:'Dry van', wt:'44,000 lb', rate:690,
+    pu:['North Star Ag','Ames, IA','07:00'], arr:'06:52', dep:'07:35',
+    del:['Bluff City Feed & Seed','Omaha, NE','11:30'], eta:'11:05',
+    drv:'Pete Sorensen', ph:'(515) 555-0128', trk:'T-105', trl:'V-301', ping:'10:40', loc:'I-80 W near Neola, IA', hos:440, mi:160, left:22 },
+  { id:'DL-24813', st:'transit', cust:'Prairie Gold Foods', ref:'PG-220914', eq:'Reefer', wt:'37,900 lb', rate:610,
+    pu:['Prairie Gold Foods','Sioux City, IA','08:15'], arr:'08:05', dep:'08:50',
+    del:['Capitol City Grocers','Lincoln, NE','12:00'], eta:'11:30',
+    drv:'Mia Thornton', ph:'(712) 555-0191', trk:'T-112', trl:'R-211', ping:'10:38', loc:'US-77 S near Wahoo, NE', hos:530, mi:125, left:32 },
+  { id:'DL-24801', st:'transit', cust:'Heartland Cold Storage', ref:'HCS-11839', eq:'Reefer', wt:'39,800 lb', rate:920,
+    pu:['Heartland Cold Storage','Des Moines, IA','07:30'], arr:'07:20', dep:'08:05',
+    del:['Midtown Foodservice','Kansas City, MO','12:00'], eta:'11:40',
+    drv:'Ben Carver', ph:'(515) 555-0117', trk:'T-102', trl:'R-214', ping:'10:36', loc:'I-35 S near Bethany, MO', hos:395, mi:196, left:62 },
+  { id:'DL-24808', st:'transit', cust:'Riverbend Foods', ref:'RB-71498', eq:'Reefer', wt:'35,200 lb', rate:540,
+    pu:['Riverbend Foods','Le Mars, IA','09:30'], arr:'09:20', dep:'10:05',
+    del:['Dakota Fresh Market','Sioux Falls, SD','12:30'], eta:'11:50',
+    drv:'Cody Jensen', ph:'(712) 555-0139', trk:'T-107', trl:'R-209', ping:'10:41', loc:'I-29 N near North Sioux City, SD', hos:600, mi:90, left:60 },
+  { id:'DL-24802', st:'transit', cust:'Oakmont Appliance', ref:'OA-90209', eq:'Dry van', wt:'28,600 lb', rate:1210,
+    pu:['Oakmont Appliance','Newton, IA','07:00'], arr:'06:48', dep:'07:35',
+    del:['Twin Cities Home Supply','Minneapolis, MN','13:00'], eta:'12:35',
+    drv:'Gloria Nash', ph:'(641) 555-0163', trk:'T-109', trl:'V-322', ping:'10:40', loc:'I-35 N near Northwood, IA', hos:420, mi:262, left:118 },
+  { id:'DL-24814', st:'transit', cust:'Cedar Valley Dairy', ref:'PO 448127', eq:'Reefer', wt:'39,400 lb', rate:1020,
+    pu:['Cedar Valley Dairy','Waterloo, IA','08:00'], arr:'07:51', dep:'08:40',
+    del:['Badger State Foods','Madison, WI','13:30'], eta:'12:45',
+    drv:'Grant Iverson', ph:'(319) 555-0108', trk:'T-116', trl:'R-215', ping:'10:35', loc:'US-151 N near Dubuque, IA', hos:480, mi:215, left:105 },
+  { id:'DL-24821b', hidden:true },
+  { id:'DL-24807', st:'transit', cust:'Ridgeway Building Supply', ref:'SO 51934', eq:'Flatbed', wt:'45,100 lb', rate:1160,
+    pu:['Ridgeway Building Supply','Cedar Rapids, IA','08:30'], arr:'08:15', dep:'09:10',
+    del:['Packerland Builders Supply','Green Bay, WI','15:00'], eta:'14:25',
+    drv:'Lisa Fournier', ph:'(319) 555-0186', trk:'T-120', trl:'F-407', ping:'10:39', loc:'US-151 N near Dubuque, IA', hos:510, mi:290, left:215 },
+  { id:'DL-24804', st:'transit', cust:'Linwood Beverage', ref:'LB-40562', eq:'Dry van', wt:'43,800 lb', rate:1270,
+    pu:['Linwood Beverage','Council Bluffs, IA','09:00'], arr:'08:52', dep:'09:40',
+    del:['Sunflower Beverage Dist.','Wichita, KS','16:00'], eta:'15:20',
+    drv:'Andre Mitchell', ph:'(712) 555-0170', trk:'T-113', trl:'V-319', ping:'10:37', loc:'I-29 S near Hamburg, IA', hos:560, mi:302, left:248 },
+  { id:'DL-24817', st:'transit', cust:'Midland Packaging', ref:'MP-33084', eq:'Dry van', wt:'30,600 lb', rate:1290,
+    pu:['Midland Packaging','Davenport, IA','08:30'], arr:'08:22', dep:'09:00',
+    del:['Three Rivers Corrugated','Fort Wayne, IN','16:30'], eta:'15:55',
+    drv:'Rosa Delgado', ph:'(563) 555-0122', trk:'T-122', trl:'V-331', ping:'10:34', loc:'I-80 E near Joliet, IL', hos:500, mi:320, left:190 },
+  { id:'DL-24819', st:'transit', cust:'Heartland Cold Storage', ref:'HCS-11845', eq:'Reefer', wt:'41,000 lb', rate:1380,
+    pu:['Heartland Cold Storage','Des Moines, IA','09:30'], arr:'09:18', dep:'10:10',
+    del:['Windy City Provisions','Chicago, IL','17:00'], eta:'16:20',
+    drv:'Terrence Hill', ph:'(515) 555-0133', trk:'T-127', trl:'R-222', ping:'10:41', loc:'I-80 E near Colfax, IA', hos:620, mi:335, left:308 },
+  { id:'DL-24810', st:'transit', cust:'Altamont Steel', ref:'AS-58802', eq:'Flatbed', wt:'46,000 lb', rate:1650,
+    pu:['Altamont Steel','Muscatine, IA','08:00'], arr:'07:45', dep:'08:30',
+    del:['Wayne County Fabricators','Detroit, MI','+1 08:00'], eta:'+1 07:15',
+    drv:'Frank Doyle', ph:'(563) 555-0144', trk:'T-103', trl:'F-401', ping:'10:35', loc:'I-80 E near Ottawa, IL', hos:480, mi:520, left:390 },
+  { id:'DL-24816', st:'transit', cust:'Kessler Paper Co.', ref:'PO 77-3188', eq:'Dry van', wt:'39,700 lb', rate:1720,
+    pu:['Kessler Paper Co.','Des Moines, IA','09:00'], arr:'08:47', dep:'09:30',
+    del:['Ohio Valley Packaging','Louisville, KY','+1 08:00'], eta:'+1 07:00',
+    drv:'Owen Brady', ph:'(515) 555-0175', trk:'T-124', trl:'V-336', ping:'10:38', loc:'I-80 E near Grinnell, IA', hos:590, mi:615, left:560 },
+  { id:'DL-24805', st:'transit', cust:'Great Plains Tire', ref:'GPT-60311', eq:'Dry van', wt:'37,400 lb', rate:1840,
+    pu:['Great Plains Tire','Des Moines, IA','08:45'], arr:'08:30', dep:'09:15',
+    del:['Delta Tire Wholesale','Memphis, TN','+1 07:00'], eta:'+1 06:10',
+    drv:'Hector Vega', ph:'(515) 555-0151', trk:'T-101', trl:'V-305', ping:'10:39', loc:'US-65 S near Chariton, IA', hos:560, mi:612, left:560 },
+
+  // ---- Delivered ----
+  { id:'DL-24795', st:'delivered', cust:'Kessler Paper Co.', ref:'PO 77-3179', eq:'Dry van', wt:'22,100 lb', rate:310,
+    pu:['Kessler Paper Co.','Des Moines, IA','05:00'], arr:'04:50', dep:'05:25',
+    del:['Story County Printing','Ames, IA','06:30'], done:'06:22',
+    drv:'Ivy Chen', ph:'(515) 555-0172', trk:'T-129', trl:'V-338', ping:'10:12', loc:'Ames, IA (empty)', hos:590, mi:35, left:0 },
+  { id:'DL-24790', st:'delivered', cust:'Linwood Beverage', ref:'LB-40558', eq:'Dry van', wt:'43,500 lb', rate:520,
+    pu:['Linwood Beverage','Council Bluffs, IA','02:30'], arr:'02:20', dep:'03:05',
+    del:['Capital Square Market','Des Moines, IA','07:00'], done:'06:48',
+    drv:'Earl Whitaker', ph:'(515) 555-0105', trk:'T-130', trl:'V-339', ping:'10:25', loc:'Des Moines, IA (empty)', hos:590, mi:135, left:0 },
+  { id:'DL-24793', st:'delivered', cust:'Prairie Gold Foods', ref:'PG-220905', eq:'Reefer', wt:'36,800 lb', rate:380,
+    pu:['Prairie Gold Foods','Storm Lake, IA','05:00'], arr:'04:48', dep:'05:35',
+    del:['Siouxland Cold Storage','Sioux City, IA','07:30'], done:'07:18',
+    drv:'Tom Lindqvist', ph:'(712) 555-0137', trk:'T-110', trl:'R-210', ping:'07:20', loc:'Sioux City, IA', hos:385, mi:75, left:0 },
+  { id:'DL-24792', st:'delivered', cust:'North Star Ag', ref:'NSA-4459', eq:'Dry van', wt:'44,000 lb', rate:420,
+    pu:['North Star Ag','Ames, IA','04:30'], arr:'04:24', dep:'05:20',
+    del:['Mason City Farm Supply','Mason City, IA','07:30'], done:'07:41',
+    drv:'Sam Okafor', ph:'(515) 555-0188', trk:'T-132', trl:'V-342', ping:'10:05', loc:'Mason City, IA (empty)', hos:540, mi:90, left:0 },
+  { id:'DL-24791', st:'delivered', cust:'Oakmont Appliance', ref:'OA-90201', eq:'Dry van', wt:'26,200 lb', rate:450,
+    pu:['Oakmont Appliance','Newton, IA','05:00'], arr:'04:52', dep:'05:40',
+    del:['Eastside Appliance','Cedar Rapids, IA','08:00'], done:'07:52',
+    drv:'Jenna Park', ph:'(641) 555-0131', trk:'T-133', trl:'V-344', ping:'10:18', loc:'Cedar Rapids, IA (empty)', hos:560, mi:100, left:0 },
+  { id:'DL-24794', st:'delivered', cust:'Heartland Cold Storage', ref:'HCS-11833', eq:'Reefer', wt:'33,900 lb', rate:395,
+    pu:['Heartland Cold Storage','Des Moines, IA','05:45'], arr:'05:38', dep:'06:15',
+    del:['Ottumwa Fresh Market','Ottumwa, IA','08:00'], done:'07:55',
+    drv:'Dale Simmons', ph:'(641) 555-0149', trk:'T-134', trl:'R-226', ping:'10:22', loc:'Ottumwa, IA (empty)', hos:640, mi:90, left:0 },
+  { id:'DL-24796', st:'delivered', cust:'Ridgeway Building Supply', ref:'SO 51911', eq:'Flatbed', wt:'41,300 lb', rate:430,
+    pu:['Ridgeway Building Supply','Cedar Rapids, IA','06:30'], arr:'06:20', dep:'07:10',
+    del:['Tri-State Lumber','Dubuque, IA','09:00'], done:'08:47',
+    drv:'Rick Novak', ph:'(319) 555-0153', trk:'T-135', trl:'F-409', ping:'10:15', loc:'Dubuque, IA (empty)', hos:560, mi:75, left:0 },
+  { id:'DL-24797', st:'delivered', cust:'Midland Packaging', ref:'MP-33079', eq:'Dry van', wt:'28,900 lb', rate:560,
+    pu:['Midland Packaging','Davenport, IA','07:00'], arr:'06:51', dep:'07:30',
+    del:['Peoria Box Co.','Peoria, IL','10:00'], done:'09:58',
+    drv:'Paula Benson', ph:'(563) 555-0127', trk:'T-136', trl:'V-346', ping:'10:02', loc:'Peoria, IL (empty)', hos:480, mi:95, left:0 },
+
+  // ---- No driver (tomorrow) ----
+  { id:'DL-24838', st:'unassigned', cust:'Altamont Steel', ref:'AS-58817', eq:'Flatbed', wt:'45,800 lb', rate:1340,
+    pu:['Altamont Steel','Muscatine, IA','+1 07:00'],
+    del:['Calumet Steel Service','Chicago Heights, IL','+1 13:00'], eta:null, mi:200, left:200,
+    log:[['09:12','Load tendered by Altamont Steel (Gene Pratt)']] },
+  { id:'DL-24839', st:'unassigned', cust:'Riverbend Foods', ref:'RB-71511', eq:'Reefer', wt:'34,000 lb', rate:760,
+    pu:['Riverbend Foods','Le Mars, IA','+1 05:00'],
+    del:['Bluff City Grocers','Omaha, NE','+1 09:00'], eta:null, mi:120, left:120,
+    log:[['10:05','Load tendered by Riverbend Foods (Sara Vogel)']] },
+].filter(l => !l.hidden);
+
+// ---------- helpers ----------
+function T(s) {
+  if (s == null) return null;
+  let d = 0;
+  if (s.startsWith('+1 ')) { d = 1440; s = s.slice(3); }
+  if (s.startsWith('Fri ')) { d = -1440; s = s.slice(4); }
+  const [h, m] = s.split(':').map(Number);
+  return d + h * 60 + m;
+}
+function fmt(m) {
+  if (m == null) return '—';
+  const day = Math.floor(m / 1440);
+  const r = ((m % 1440) + 1440) % 1440;
+  const s = String(Math.floor(r / 60)).padStart(2, '0') + ':' + String(r % 60).padStart(2, '0');
+  return day === 1 ? 'Sun ' + s : day === -1 ? 'Fri ' + s : s;
+}
+function dur(m) {
+  m = Math.abs(Math.round(m));
+  const h = Math.floor(m / 60), mm = m % 60;
+  return h ? (mm ? `${h}h ${mm}m` : `${h}h`) : `${mm}m`;
+}
+function ago(m) {
+  const d = NOW - m;
+  return d < 1 ? 'now' : d < 60 ? d + 'm' : dur(d);
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function initials(n) { return n.split(' ').map(w => w[0]).join('').slice(0, 2); }
+function city(c) { return c; }
+function telHref(ph) { return 'tel:+1' + ph.replace(/\D/g, ''); }
+
+// normalize times
+for (const l of LOADS) {
+  l.pu[2] = T(l.pu[2]); l.del[2] = T(l.del[2]);
+  l.eta = T(l.eta); l.arr = T(l.arr); l.dep = T(l.dep); l.done = T(l.done); l.ping = T(l.ping);
+  l.log = (l.log || []).map(([t, text]) => ({ t: T(t), text, who: null }));
+  l.log.push(...baseLog(l));
+}
+function baseLog(l) {
+  const out = [];
+  if (l.drv && !l.noDispatchLog) out.push({ t: l.pu[2] - 240, text: `Dispatched to ${l.drv} (${l.trk})` });
+  if (l.arr != null) out.push({ t: l.arr, text: `Arrived at ${l.pu[0]}, ${l.pu[1]}` });
+  if (l.dep != null) out.push({ t: l.dep, text: `Loaded and departed ${l.pu[1]}` });
+  if (l.done != null) out.push({ t: l.done, text: `Delivered to ${l.del[0]}, POD signed` });
+  else if (l.ping != null && l.ping > (l.dep ?? l.arr ?? -9999) && l.st !== 'unassigned')
+    out.push({ t: l.ping, text: `Location update: ${l.loc}` });
+  return out;
+}
+
+const STATUS = {
+  late:       { label: 'Late',       rank: 0 },
+  risk:       { label: 'At risk',    rank: 1 },
+  pickup:     { label: 'Pickup',     rank: 2 },
+  transit:    { label: 'In transit', rank: 3 },
+  unassigned: { label: 'No driver',  rank: 4 },
+  delivered:  { label: 'Delivered',  rank: 5 },
+};
+const TABS = [
+  ['all', 'All'], ['attn', 'Needs attention'], ['pickup', 'Pickup'], ['transit', 'In transit'],
+  ['delivered', 'Delivered'], ['unassigned', 'No driver'],
+];
+
+const state = { sel: 'DL-24812', tab: 'all', q: '', handled: new Map(), compose: null };
+const byId = id => LOADS.find(l => l.id === id);
+const delta = l => (l.eta != null ? l.eta - l.del[2] : null);
+
+function pill(st) { return `<span class="pill ${st}">${STATUS[st].label}</span>`; }
+
+function deltaText(l) {
+  if (l.st === 'unassigned') return 'PU ' + fmt(l.pu[2]);
+  if (l.eta == null) return NOW > l.del[2] ? `Appt missed ${dur(NOW - l.del[2])} ago` : 'ETA unknown';
+  const d = delta(l);
+  return d > 0 ? '+' + dur(d) : d === 0 ? 'On time' : dur(d) + ' slack';
+}
+
+// ---------- attention column ----------
+function renderAttn() {
+  const items = LOADS.filter(l => l.issue).sort((a, b) => a.pri - b.pri);
+  const open = items.filter(l => !state.handled.has(l.id));
+  const done = items.filter(l => state.handled.has(l.id));
+  document.getElementById('attnCount').textContent = open.length + ' open';
+
+  const card = (l, isDone) => {
+    const cls = l.st;
+    const dt = l.st === 'late' ? deltaText(l) : l.issue.tag;
+    const flag = l.notified === false
+      ? `<div class="flag">Customer not notified</div>`
+      : l.notified === true ? `<div class="flag ok">✓ Customer notified ${fmt(T(l.notifiedAt) ?? l.notifiedAt)}</div>` : '';
+    const who = l.drv
+      ? `<b>${esc(l.drv)}</b> · ping ${ago(l.ping)}${NOW - l.ping > 60 ? '' : ''}`
+      : `<b>Unassigned</b> · PU ${fmt(l.pu[2])}`;
+    return `<div class="card ${cls}${l.id === state.sel ? ' sel' : ''}${isDone ? ' done' : ''}" data-id="${l.id}" tabindex="0">
+      <div class="c-top">${pill(l.st)}<span class="c-delta ${l.st}">${esc(dt)}</span><span class="c-id">${l.id}</span></div>
+      <div class="c-title">${esc(l.issue.title)}</div>
+      <div class="c-meta">${esc(l.cust)} · ${esc(l.pu[1].split(',')[0])} → ${esc(l.del[1])}</div>
+      ${isDone ? `<div class="flag ok">Handled ${fmt(state.handled.get(l.id))}</div>` : flag}
+      <div class="c-foot">
+        <span class="who">${who}</span>
+        ${l.drv && !isDone ? `<a class="btn sm" data-call="${l.id}" href="${telHref(l.ph)}">${ICON.phone}Call</a>` : ''}
+      </div>
+    </div>`;
+  };
+
+  let html = open.map(l => card(l, false)).join('');
+  if (!open.length) html = `<div class="empty-note">Nothing open. Every late, at-risk, and uncovered load has been handled.</div>`;
+  if (done.length) html += `<div class="handled-head">Handled · ${done.length}</div>` + done.map(l => card(l, true)).join('');
+  document.getElementById('attn').innerHTML = html;
+}
+
+// ---------- board ----------
+function matches(l) {
+  const t = state.tab;
+  if (t === 'attn' && !(l.issue && !state.handled.has(l.id))) return false;
+  if (t !== 'all' && t !== 'attn' && l.st !== t) return false;
+  if (state.q) {
+    const hay = [l.id, l.cust, l.ref, l.drv, l.trk, l.pu[0], l.pu[1], l.del[0], l.del[1]].join(' ').toLowerCase();
+    if (!state.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+function visible() {
+  return LOADS.filter(matches).sort((a, b) =>
+    STATUS[a.st].rank - STATUS[b.st].rank ||
+    (a.pri ?? 99) - (b.pri ?? 99) ||
+    (a.st === 'delivered' ? b.done - a.done : a.del[2] - b.del[2]));
+}
+
+function renderTabs() {
+  const counts = { all: LOADS.length, attn: LOADS.filter(l => l.issue && !state.handled.has(l.id)).length };
+  for (const k of Object.keys(STATUS)) counts[k] = LOADS.filter(l => l.st === k).length;
+  document.getElementById('tabs').innerHTML = TABS.map(([k, label]) =>
+    `<button class="tab${state.tab === k ? ' on' : ''}${k === 'attn' ? ' t-late' : ''}" role="tab" aria-selected="${state.tab === k}" data-tab="${k}">${label}<span class="n">${counts[k]}</span></button>`
+  ).join('');
+  const late = LOADS.filter(l => l.st === 'late').length, risk = LOADS.filter(l => l.st === 'risk').length;
+  document.getElementById('boardSub').innerHTML =
+    `<span class="late-t">${late} late</span> · <span class="risk-t">${risk} at risk</span> · ${counts.delivered} of ${LOADS.length} delivered`;
+}
+
+function deliveryCell(l) {
+  if (l.st === 'delivered') {
+    const d = l.done - l.del[2];
+    return `<div class="main">Delivered ${fmt(l.done)}</div><div class="s ${d > 0 ? 'risk' : 'good'}">Appt ${fmt(l.del[2])} · ${d > 0 ? dur(d) + ' late' : 'on time'}</div>`;
+  }
+  if (l.st === 'unassigned') return `<div class="main">Appt ${fmt(l.del[2])}</div><div class="s">PU ${fmt(l.pu[2])} · needs driver</div>`;
+  const d = delta(l);
+  let cls = '', txt;
+  if (l.eta == null) { cls = l.st === 'late' ? 'late' : 'risk'; txt = l.st === 'late' ? 'ETA unknown' : 'PU ' + fmt(l.pu[2]) + ' · not started'; }
+  else {
+    cls = d > 0 ? (l.st === 'late' ? 'late' : 'risk') : d > -15 ? 'risk' : '';
+    txt = `ETA ${fmt(l.eta)} · ${d > 0 ? '+' + dur(d) : d === 0 ? 'on time' : dur(d) + ' early'}`;
+  }
+  return `<div class="main">Appt ${fmt(l.del[2])}</div><div class="s ${cls}">${txt}</div>`;
+}
+
+function renderRows() {
+  const rows = visible();
+  document.getElementById('noRows').hidden = rows.length > 0;
+  document.getElementById('rows').innerHTML = rows.map(l => {
+    const sub = l.issue && !state.handled.has(l.id) ? l.issue.tag : (l.sub || (l.st === 'transit' ? `${l.left} mi to go` : l.st === 'delivered' ? 'POD received' : ''));
+    const subCls = l.issue && !state.handled.has(l.id) ? (l.st === 'late' ? 'late' : l.st === 'risk' ? 'risk' : '') : '';
+    const stale = l.ping != null && l.st !== 'delivered' && NOW - l.ping > 60;
+    return `<tr data-id="${l.id}" class="${l.st === 'late' ? 'r-late' : l.st === 'risk' ? 'r-risk' : ''}${l.id === state.sel ? ' sel' : ''}">
+      <td>${pill(l.st)}<div class="s ${subCls}" style="margin-top:3px">${esc(sub)}</div></td>
+      <td><div class="b">${l.id}</div><div class="s">${esc(l.cust)}</div></td>
+      <td><div class="main">${esc(l.pu[1])}</div><div class="s">→ ${esc(l.del[1])}</div></td>
+      <td>${l.drv ? `<div class="main">${esc(l.drv)}</div><div class="s">${l.trk} · ${l.eq}</div>` : `<div class="main" style="color:var(--muted)">Unassigned</div><div class="s">${l.eq}</div>`}</td>
+      <td>${deliveryCell(l)}</td>
+      <td class="num${stale ? ' stale' : ''}">${l.ping != null ? ago(l.ping) : '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ---------- detail ----------
+const ICON = {
+  phone: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.2 1.8h2.6l1.3 3.3-1.7 1.1a8 8 0 0 0 4.4 4.4l1.1-1.7 3.3 1.3v2.6c0 .7-.6 1.3-1.3 1.3A11.7 11.7 0 0 1 1.9 3.1c0-.7.6-1.3 1.3-1.3Z"/></svg>',
+  msg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 3.5h12v8H6l-3 2.5v-2.5H2z"/></svg>',
+  mail: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.2"/><path d="m2.2 4 5.8 4.6L13.8 4"/></svg>',
+  check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3L13 4.8"/></svg>',
+};
+
+function draftFor(kind, l) {
+  const first = l.drv ? l.drv.split(' ')[0] : '';
+  if (kind === 'driver') {
+    if (l.issue?.tag === 'Reefer temp') return `Hi ${first}, reefer is reading 39°F on our end. Can you pull over when safe and check the doors and unit? Call me after.`;
+    if (l.issue?.tag === 'Not accepted') return `Hi ${first}, you have ${l.id} picking up at ${l.pu[0]} at ${fmt(l.pu[2])}. Please accept or call me ASAP.`;
+    if (l.issue?.tag === 'No contact') return `${first}, call dispatch as soon as you can. We lost your GPS and haven't heard from you since 08:00.`;
+    return `Hi ${first}, what's your current ETA to ${l.del[0]}?`;
+  }
+  const contact = CONTACTS[l.cust] || 'team';
+  const eta = l.eta != null ? `now expected at ${fmt(l.eta)}` : `delayed, and we're confirming an updated ETA`;
+  return `Hi ${contact.split(' ')[0]}, an update on ${l.id} (${l.ref}) to ${l.del[0]}, ${l.del[1]}. Appointment was ${fmt(l.del[2])}; the truck is ${eta}. Cause: ${l.issue ? l.issue.tag.toLowerCase() : 'n/a'}. We'll follow up if anything changes.\n— Dana, Dockline Dispatch`;
+}
+
+function renderDetail() {
+  const l = byId(state.sel);
+  const el = document.getElementById('detail');
+  if (!l) { el.innerHTML = `<div class="empty-note" style="padding:24px">Select a load.</div>`; return; }
+  const isHandled = state.handled.has(l.id);
+  const contact = CONTACTS[l.cust];
+
+  // why / status
+  let why = '';
+  if (l.issue) {
+    const custBtn = l.notified === false
+      ? `<button class="btn sm" data-compose="customer">${ICON.mail}Notify customer</button>`
+      : l.notified === true ? `<span class="note">✓ Customer notified ${typeof l.notifiedAt === 'number' ? fmt(l.notifiedAt) : l.notifiedAt}</span>` : '';
+    why = `<div class="issue ${l.st}">
+      <div class="tag">${esc(l.issue.tag)}${l.st === 'late' || l.st === 'risk' ? ' · ' + esc(deltaText(l)) : ''}</div>
+      <div class="ttl">${esc(l.issue.title)}</div>
+      <p>${esc(l.issue.detail)}</p>
+      <div class="next"><b>Next step</b>${esc(l.issue.next)}</div>
+      <div class="acts">
+        ${custBtn}
+        ${isHandled
+          ? `<button class="btn sm" data-reopen>Reopen</button><span class="note">Handled ${fmt(state.handled.get(l.id))}</span>`
+          : `<button class="btn sm" data-handle>${ICON.check}Mark handled</button>`}
+      </div>
+    </div>`;
+  } else if (l.st === 'delivered') {
+    const d = l.done - l.del[2];
+    why = `<div class="ontime">${ICON.check} Delivered ${fmt(l.done)}, ${d > 0 ? dur(d) + ' after appointment' : dur(d) + ' before appointment'}</div>`;
+  } else if (l.st === 'unassigned') {
+    why = `<div class="ontime neutral">Picks up ${fmt(l.pu[2])}. Needs a driver.</div>`;
+  } else {
+    const d = delta(l);
+    why = `<div class="ontime">${ICON.check} On schedule: ETA ${fmt(l.eta)}, ${dur(d)} ahead of the ${fmt(l.del[2])} appointment</div>`;
+  }
+
+  // driver
+  let driver = '';
+  if (l.drv) {
+    const stale = l.st !== 'delivered' && NOW - l.ping > 60;
+    const hosWarn = l.hos < 120 && l.st !== 'delivered';
+    const comp = state.compose && state.compose.id === l.id ? state.compose : null;
+    driver = `<div class="sect"><h3>Driver</h3><div class="driver">
+      <div class="drow">
+        <div class="avatar">${initials(l.drv)}</div>
+        <div><div class="dname">${esc(l.drv)}</div><div class="dmeta">${l.trk} · trailer ${l.trl} · ${l.eq}</div></div>
+        <div class="phone">${l.ph}</div>
+      </div>
+      <div class="dacts">
+        <a class="btn primary" data-call="${l.id}" href="${telHref(l.ph)}">${ICON.phone}Call ${esc(l.drv.split(' ')[0])}</a>
+        <button class="btn" data-compose="driver">${ICON.msg}Text</button>
+      </div>
+      ${comp ? composeBox(l, comp) : ''}
+      <div class="facts">
+        <div class="fact wide"><div class="k">Last location</div><div class="v${stale ? ' stale' : ''}">${esc(l.loc)} <span style="color:var(--muted);font-weight:400">· ${fmt(l.ping)} (${ago(l.ping)} ago)</span></div></div>
+        <div class="fact"><div class="k">${l.hosLabel ? 'Hours left (' + l.hosLabel + ')' : 'Drive time left'}</div><div class="v${hosWarn ? ' warn' : ''}">${dur(l.hos)}</div></div>
+        <div class="fact"><div class="k">Rate</div><div class="v">$${l.rate.toLocaleString()}</div></div>
+      </div>
+    </div></div>`;
+  } else {
+    const comp = state.compose && state.compose.id === l.id ? state.compose : null;
+    driver = `<div class="sect"><h3>Driver</h3><div class="driver">
+      <div class="dmeta" style="font-size:13px">No driver assigned · ${l.eq} · $${l.rate.toLocaleString()}</div>
+      ${comp ? composeBox(l, comp) : ''}
+    </div></div>`;
+  }
+
+  // route
+  const pct = l.mi ? Math.round((1 - l.left / l.mi) * 100) : 0;
+  const puTimes = l.arr != null
+    ? `Appt ${fmt(l.pu[2])} · in ${fmt(l.arr)}${l.dep != null ? ' · out ' + fmt(l.dep) : ' · still on site (' + dur(NOW - l.arr) + ')'}`
+    : `Appt ${fmt(l.pu[2])}`;
+  const delTimes = l.done != null
+    ? `Appt ${fmt(l.del[2])} · delivered ${fmt(l.done)}`
+    : `Appt ${fmt(l.del[2])}${l.eta != null ? ' · ETA ' + fmt(l.eta) : l.st === 'late' ? ' · ETA unknown' : ''}`;
+  const route = `<div class="sect"><h3>Route · ${l.mi} mi</h3>
+    <div class="stops">
+      <div class="stop${l.dep != null ? ' done' : ''}"><div class="lbl">Pickup</div><div class="nm">${esc(l.pu[0])}</div><div>${esc(l.pu[1])}</div><div class="tm">${puTimes}</div></div>
+      <div class="stop${l.done != null ? ' done' : ''}"><div class="lbl">Delivery</div><div class="nm">${esc(l.del[0])}</div><div>${esc(l.del[1])}</div><div class="tm ${l.st === 'late' ? 'late-t' : ''}">${delTimes}</div></div>
+    </div>
+    ${l.dep != null && l.done == null ? `<div class="progress"><div class="bar"><i style="width:${pct}%"></i></div><div class="cap"><span>${l.mi - l.left} of ${l.mi} mi</span><span>${l.left} mi to go</span></div></div>` : ''}
+  </div>`;
+
+  // log
+  const log = [...l.log].sort((a, b) => b.t - a.t);
+  const activity = `<div class="sect"><h3>Activity &amp; notes</h3>
+    <form class="addnote" data-note><input name="n" placeholder="Add a note (e.g. receiver says door 14 after 13:00)" autocomplete="off"><button class="btn sm" type="submit">Add</button></form>
+    <ul class="log">${log.map(e => `<li><span class="t">${fmt(e.t)}</span><span>${e.who ? `<span class="who">${e.who}</span>` : ''}${esc(e.text)}</span></li>`).join('')}</ul>
+  </div>`;
+
+  el.innerHTML = `<div class="d-head">
+      <div class="d-title"><h2>${l.id}</h2>${pill(l.st)}</div>
+      <div class="d-sub">${esc(l.cust)} · ${esc(l.ref)} · ${l.wt}${contact ? ' · contact ' + esc(contact) : ''}</div>
+    </div>
+    <div class="scroll"><div class="d-body">${why}${driver}${route}${activity}</div></div>`;
+}
+
+function composeBox(l, c) {
+  const to = c.kind === 'driver' ? `Text to ${l.drv} · ${l.ph}` : `Email to ${CONTACTS[l.cust] || 'customer'}, ${l.cust}`;
+  return `<form class="compose" data-send>
+    <div class="to">${esc(to)}</div>
+    <textarea name="m" aria-label="Message">${esc(c.text)}</textarea>
+    <div class="row"><button type="button" class="btn sm ghost" data-cancel>Cancel</button><button class="btn sm primary" type="submit">Send</button></div>
+  </form>`;
+}
+
+// ---------- actions ----------
+function addLog(l, text) { l.log.push({ t: NOW, text, who: 'You' }); }
+let toastT;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function select(id, scroll) {
+  if (state.sel !== id) state.compose = null;
+  state.sel = id;
+  renderAll();
+  if (scroll) {
+    document.querySelector(`#rows tr[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+    document.querySelector(`#attn .card[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+}
+function renderAll() { renderAttn(); renderTabs(); renderRows(); renderDetail(); }
+
+document.addEventListener('click', e => {
+  const call = e.target.closest('[data-call]');
+  if (call) {
+    const l = byId(call.dataset.call);
+    addLog(l, `Called ${l.drv} at ${l.ph}`);
+    toast(`Calling ${l.drv} · ${l.ph}`);
+    state.sel = l.id; renderAll();
+    return; // let tel: link proceed
+  }
+  const card = e.target.closest('.card[data-id]');
+  if (card) return select(card.dataset.id, true);
+  const row = e.target.closest('#rows tr[data-id]');
+  if (row) return select(row.dataset.id, true);
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { state.tab = tab.dataset.tab; renderTabs(); renderRows(); return; }
+
+  const l = byId(state.sel);
+  if (e.target.closest('[data-compose]')) {
+    const kind = e.target.closest('[data-compose]').dataset.compose;
+    state.compose = { id: l.id, kind, text: draftFor(kind, l) };
+    renderDetail();
+    document.querySelector('.compose textarea')?.focus();
+    return;
+  }
+  if (e.target.closest('[data-cancel]')) { state.compose = null; renderDetail(); return; }
+  if (e.target.closest('[data-handle]')) {
+    state.handled.set(l.id, NOW); addLog(l, 'Marked handled');
+    toast(`${l.id} marked handled`); renderAll(); return;
+  }
+  if (e.target.closest('[data-reopen]')) {
+    state.handled.delete(l.id); addLog(l, 'Reopened'); renderAll(); return;
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const l = byId(state.sel);
+  if (e.target.matches('[data-note]')) {
+    const v = e.target.n.value.trim();
+    if (!v) return;
+    addLog(l, v); renderDetail();
+    document.querySelector('[data-note] input')?.focus();
+  } else if (e.target.matches('[data-send]')) {
+    const msg = e.target.m.value.trim();
+    if (!msg) return;
+    if (state.compose.kind === 'driver') {
+      addLog(l, `Texted ${l.drv.split(' ')[0]}: "${msg}"`);
+      toast(`Text sent to ${l.drv}`);
+    } else {
+      l.notified = true; l.notifiedAt = NOW;
+      addLog(l, `Customer notified (${CONTACTS[l.cust] || l.cust}): "${msg.split('\n')[0]}"`);
+      toast(`Update sent to ${CONTACTS[l.cust] || l.cust}`);
+    }
+    state.compose = null; renderAll();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  const q = document.getElementById('q');
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if (e.key === 'Enter' && document.activeElement.classList.contains('card')) return select(document.activeElement.dataset.id, true);
+  if (e.key === '/' && !typing) { e.preventDefault(); q.focus(); q.select(); return; }
+  if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; state.q = ''; renderRows(); q.blur(); return; }
+  if (typing) return;
+  if (e.key === 'j' || e.key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const rows = visible(); if (!rows.length) return;
+    e.preventDefault();
+    const i = rows.findIndex(l => l.id === state.sel);
+    const n = (e.key === 'j' || e.key === 'ArrowDown') ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1);
+    select(rows[i < 0 ? 0 : n].id, true);
+  }
+});
+
+document.getElementById('q').addEventListener('input', e => { state.q = e.target.value.trim(); renderRows(); });
+
+renderAll();
+</script>
+</body>
+</html>

@@ -40,7 +40,8 @@ The app says something that is not so.
 
 - Hamburger menu in place of tabs for the few top destinations [`drawer-nav`]
 - Marketing hero, feature grid, or footer inside the app
-- Breadcrumbs, wide tables, or hover-dependent controls [`hover-only`]
+- Breadcrumb navigation inside the app [`breadcrumbs-in-app`]
+- Wide tables or hover-dependent controls [`hover-only`]
 - Hand-built back buttons or navigation bars that lose native gestures [`back-gesture`]. Judge custom tab bars on hierarchy, labels, and pressed states, not on being custom.
 - Centered modals for tasks that belong in a sheet or a pushed screen
 - Tiny text links as the main way to act
@@ -58,6 +59,7 @@ The app says something that is not so.
 - Every element fading and sliding in on mount [`entrance-everywhere`], or animation that blocks input
 - Motion by habit: transitions on every property [`transition-all`], cards that grow on hover [`hover-scale`], dots and badges that pulse or bounce forever [`decorative-pulse`]
 - Width, height, position, or spacing animated, which lays the page out again on every frame [`animate-layout`]
+- Stats that count up from zero when the page loads [`count-up`]. A number that animates from its old value to a new one while the user watches is fine.
 - Haptics on everything, or none on moments that deserve confirmation
 - Fixed heights or fixed text sizes that clip when the user enlarges text [`fixed-text-size`]
 
@@ -67,11 +69,12 @@ The 2023 look. Easy to spot, and most models have learned to avoid it unless tol
 
 - Purple, indigo, or blue-to-pink gradients on heroes, buttons, or backgrounds [`slop-gradient`]
 - The project template's color left as the theme: Flutter's `Colors.deepPurple` seed, Android Studio's `Purple40` [`template-theme`]
+- Tailwind's indigo or violet (`#4f46e5`, `#7c3aed`, `bg-indigo-600`), or a color a few steps from it, as the accent: the `--primary` token, the buttons, the browser's theme color [`default-accent`]. If it really is the brand, record it under Brand in the chart.
 - Gradient text [`gradient-text`], glow shadows [`glow-shadow`], decorative blobs [`decorative-blob`], glass on everything [`glass-everywhere`]
 - Sparkle icons [`sparkle-icon`], or emoji standing in for icons [`emoji-icon`]
 - Lucide's stock feature icons (`Zap`, `Rocket`, `Shield`, `TrendingUp`) at the default size and stroke, standing in for "a feature" [`default-lucide`]
 - Cards inside cards [`nested-cards`]
-- Pill badges on things that are not statuses
+- Pill badges on things that are not statuses, and "New", "Beta" or "Hot" badges written into the markup with nothing that ever turns them off [`static-badge`]
 - "Unlock your potential" copy (see Copy below)
 
 ## 6. Looks generated: the new default
@@ -81,15 +84,19 @@ The look that replaced the purple one. It reads as tasteful and calm, and it is 
 - Everything on white or off-white, every group in a rounded card with a 1px gray border and a soft shadow, one radius everywhere
 - One blue or black accent, with nothing else in the palette carrying meaning
 - An icon in a tinted rounded square at the start of every row [`icon-tile`]
+- A thick colored stripe down one side of a card or panel, with a hairline or nothing on the other sides [`edge-stripe`]. A quote, a table cell, a focus ring, the current item in a menu, a timeline rail, an alert, a callout, a notice and a toast are not this tell.
+- "01", "02", "03" over feature cards that are not steps [`decorative-numbering`]. Real steps a user follows in order keep their numbers, in an ordered list.
 - A small colored dot beside labels that carries no status the user acts on [`status-dot`]. A dot that marks unread or online, has a text or shape backup, and is consistent across the app is a status, not a tell.
 - Section headers like "Overview", "Quick actions", "Recent activity", in small gray caps or with letter spacing, whether the capitals come from a style or are typed in [`tracked-caps-label`]
 - One word of a heading in the accent color, in italics, or on a highlight [`accent-word`]
-- Meta joined with middle dots ("Design · 5 min · Tuesday"), and an arrow glued to every link and button label ("Learn more →") [`template-punctuation`]
+- Meta joined with middle dots ("Design · 5 min · Tuesday"), and an arrow glued to every link and button label, typed ("Learn more →") or drawn by an icon (`Get started <ArrowRight />`) [`template-punctuation`]
 - Large empty margins presented as calm, so the content a user came for gets less of the screen than the chrome
 - Gray secondary text under every title, repeating it in other words
 - A stat row of three numbers at the top of every main screen
 - One font size and weight doing every job, or a web font replacing good system type for no brand reason, most often Inter loaded as the only font [`default-font`]
-- Identical spacing everywhere, so nothing is grouped
+- Black (900) weight on headings and labels in app screens [`heavy-weight`]
+- Identical spacing everywhere, so nothing is grouped, or spacing picked by eye off any grid (`mt-[13px]`, `gap-[7px]`) [`off-grid-spacing`]
+- Corner radii and font weights picked one rule at a time (9, 10, 11, 12, 14px corners; 550, 650, 750 weights) instead of a few steps from a scale [`token-sprawl`]
 - Centered text where a left-aligned list would read faster
 - Low-contrast gray text on tinted backgrounds
 - Filler captions, annotations, and callouts that add nothing
@@ -105,6 +112,10 @@ The test for this section: cover the logo and the app name. Could this screen be
 - Subtitles that repeat the title
 - Exclamation marks as personality
 - Vague buttons such as "Submit" where a verb would say what happens [`vague-button`]
+- Copy that narrates the interface: "Click the button below to get started", "Use the form above to reach us", "This chart shows..." [`narrated-ui`]
+- Reassurance tucked under every button: "No credit card required", "Cancel anytime", "No spam, ever" [`reassurance-note`]. A real policy belongs where the user decides, with its terms.
+- Slogans made of one-word sentences: "Plan. Track. Ship." [`staccato-slogan`]
+- Em dashes (U+2014) joining phrases in short interface copy, where a period or a comma would do [`em-dash`]. A lone dash standing for an empty value is fine.
 
 ## 8. Performance
 

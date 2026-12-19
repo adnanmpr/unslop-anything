@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1, viewport-fit=cover">
+<title>Fernly</title>
+<style>
+  :root {
+    --bg: #F3F0E8;
+    --card: #FFFFFF;
+    --ink: #1E2A22;
+    --ink-2: #5E6B62;
+    --ink-3: #95A097;
+    --line: #E6E1D5;
+    --green: #2F5D46;
+    --green-soft: #E3ECE5;
+    --water: #2F7FC1;
+    --water-soft: #E2EEF8;
+    --late: #C2502F;
+    --late-soft: #F7E4DC;
+    --today: #B7791F;
+    --today-soft: #F6EBD6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 390px; height: 844px; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .screen { position: relative; width: 390px; height: 844px; overflow: hidden; }
+
+  /* Status bar */
+  .status {
+    position: absolute; top: 0; left: 0; right: 0; height: 54px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 30px 0 34px; font-weight: 600; font-size: 16px;
+    background: linear-gradient(var(--bg) 70%, rgba(243,240,232,0));
+  }
+  .status .icons { display: flex; gap: 6px; align-items: center; }
+
+  /* Scroll area */
+  .scroll {
+    position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
+    padding: 58px 16px 110px; scrollbar-width: none;
+  }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; padding: 6px 4px 16px; }
+  .date { font-size: 13px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin-top: 2px; }
+  .add-btn {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #fff;
+    display: grid; place-items: center; box-shadow: 0 4px 12px rgba(47,93,70,.3);
+    transition: transform .15s;
+  }
+  .add-btn:active { transform: scale(.92); }
+
+  /* Summary */
+  .summary {
+    background: var(--green); color: #fff; border-radius: 22px; padding: 18px 18px 16px;
+    position: relative; overflow: hidden; margin-bottom: 26px;
+  }
+  .summary::after {
+    content: ""; position: absolute; right: -30px; top: -40px; width: 150px; height: 150px;
+    border-radius: 50%; background: rgba(255,255,255,.07);
+  }
+  .summary .big { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; max-width: 260px; }
+  .summary .sub { font-size: 14px; opacity: .78; margin-top: 4px; }
+  .health { display: flex; gap: 3px; margin-top: 16px; }
+  .health span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.9); transition: background .3s; }
+  .health span.thirsty { background: #F0B48A; }
+  .health-legend { display: flex; justify-content: space-between; font-size: 12px; opacity: .8; margin-top: 7px; }
+
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 10px; }
+  .section-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .section-head .count { font-size: 14px; color: var(--ink-3); font-weight: 500; }
+
+  /* Cards needing water */
+  .needs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+  .card {
+    background: var(--card); border-radius: 18px; padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 2px rgba(30,42,34,.05);
+    transition: opacity .35s, transform .35s, max-height .4s .2s, padding .4s .2s, margin .4s .2s;
+    max-height: 120px;
+  }
+  .card.leaving { opacity: 0; transform: translateX(24px); max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: -10px; }
+  .avatar {
+    width: 48px; height: 48px; border-radius: 14px; flex: none;
+    display: grid; place-items: center;
+  }
+  .info { flex: 1; min-width: 0; }
+  .name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { font-size: 13px; color: var(--ink-2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+    font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+  }
+  .pill.late { background: var(--late-soft); color: var(--late); }
+  .pill.today { background: var(--today-soft); color: var(--today); }
+
+  .water-btn {
+    flex: none; height: 40px; padding: 0 14px 0 11px; border-radius: 999px;
+    background: var(--water-soft); color: var(--water); font-weight: 600; font-size: 14px;
+    display: flex; align-items: center; gap: 5px; transition: background .2s, color .2s, transform .15s;
+  }
+  .water-btn:active { transform: scale(.94); }
+  .water-btn.done { background: var(--green); color: #fff; }
+
+  .empty {
+    background: var(--card); border-radius: 18px; padding: 22px 18px; text-align: center; margin-bottom: 28px;
+  }
+  .empty .t { font-weight: 600; font-size: 16px; margin-top: 8px; }
+  .empty .s { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+
+  /* Upcoming list */
+  .list { background: var(--card); border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgba(30,42,34,.05); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 74px; right: 0; height: 1px; background: var(--line); }
+  .row .avatar { width: 40px; height: 40px; border-radius: 12px; }
+  .when { text-align: right; flex: none; }
+  .when .d { font-size: 14px; font-weight: 600; }
+  .when .d.soon { color: var(--water); }
+  .when .w { font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+  .moist { width: 54px; height: 4px; border-radius: 2px; background: var(--line); margin: 5px 0 0 auto; overflow: hidden; }
+  .moist i { display: block; height: 100%; background: var(--water); border-radius: 2px; }
+  .row .mini {
+    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    color: var(--ink-3); flex: none; transition: background .2s, color .2s;
+  }
+  .row .mini:active { background: var(--water-soft); color: var(--water); }
+  .row .mini.done { background: var(--green); color: #fff; }
+  .hint { font-size: 12px; color: var(--ink-3); text-align: center; padding: 14px 20px 0; }
+
+  /* Tab bar */
+  .tabbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 84px; z-index: 15;
+    background: rgba(250,248,243,.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(30,42,34,.08);
+    display: flex; justify-content: space-around; padding-top: 8px;
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 500; color: var(--ink-3); width: 72px; }
+  .tab.on { color: var(--green); }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--ink); z-index: 40; }
+
+  /* Toast */
+  .toast {
+    position: absolute; left: 16px; right: 16px; bottom: 98px; z-index: 25;
+    background: #1E2A22; color: #fff; border-radius: 14px; padding: 12px 14px 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    transform: translateY(20px); opacity: 0; pointer-events: none; transition: all .25s;
+  }
+  .toast.show { transform: none; opacity: 1; pointer-events: auto; }
+  .toast button { color: #9FD3B4; font-weight: 600; padding: 2px 4px; }
+
+  /* Sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(20,28,22,.38); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 35; height: 770px;
+    background: var(--bg); border-radius: 14px 14px 0 0;
+    transform: translateY(100%); transition: transform .38s cubic-bezier(.2,.8,.2,1);
+    display: flex; flex-direction: column;
+  }
+  .sheet.show { transform: none; }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: #CFC9BB; margin: 6px auto 0; }
+  .sheet-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 6px; }
+  .sheet-top .title { font-weight: 600; font-size: 17px; }
+  .sheet-top button { font-size: 17px; color: var(--green); padding: 6px 2px; }
+  .sheet-top .save { font-weight: 600; }
+  .sheet-top .save:disabled { color: var(--ink-3); cursor: default; }
+  .sheet-body { padding: 8px 16px 40px; overflow-y: auto; flex: 1; }
+  .preview { display: flex; flex-direction: column; align-items: center; padding: 6px 0 18px; }
+  .preview .avatar { width: 76px; height: 76px; border-radius: 22px; }
+  .swatches { display: flex; gap: 10px; margin-top: 14px; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 3px solid transparent; outline: 2px solid transparent; transition: outline-color .15s; }
+  .swatch.on { outline-color: var(--ink); border-color: var(--bg); }
+  .group { background: var(--card); border-radius: 14px; margin-bottom: 22px; overflow: hidden; }
+  .field { display: flex; align-items: center; padding: 0 16px; min-height: 48px; position: relative; }
+  .field + .field::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--line); }
+  .field label { width: 92px; font-size: 16px; flex: none; }
+  .field input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; background: transparent; color: var(--ink); min-width: 0; }
+  .field input::placeholder { color: var(--ink-3); }
+  .glabel { font-size: 13px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; padding: 0 16px 7px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .chip {
+    padding: 8px 14px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 500;
+    border: 1px solid var(--line); transition: all .15s;
+  }
+  .chip.on { background: var(--green); color: #fff; border-color: var(--green); }
+  .stepper-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; }
+  .stepper-row .v { font-size: 16px; }
+  .stepper-row .v b { font-weight: 600; }
+  .stepper { display: flex; background: #EEEAE0; border-radius: 9px; overflow: hidden; }
+  .stepper button { width: 46px; height: 32px; font-size: 20px; font-weight: 500; display: grid; place-items: center; }
+  .stepper button + button { border-left: 1px solid #DAD4C6; }
+  .stepper button:disabled { color: var(--ink-3); }
+  .foot { font-size: 13px; color: var(--ink-2); padding: 0 16px; margin-top: -14px; margin-bottom: 22px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <div class="status">
+    <span>9:41</span>
+    <span class="icons">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.6c2.2 0 4.2.9 5.7 2.3l1.1-1.1A9.6 9.6 0 0 0 8 1 9.6 9.6 0 0 0 1.2 3.8l1.1 1.1A8 8 0 0 1 8 2.6Zm0 3.2c1.3 0 2.5.5 3.4 1.4l1.1-1.1A6.4 6.4 0 0 0 8 4.2c-1.8 0-3.4.7-4.5 1.9l1.1 1.1c.9-.9 2.1-1.4 3.4-1.4Zm0 3.2c-.5 0-1 .2-1.3.6L8 11l1.3-1.4A1.8 1.8 0 0 0 8 9Z"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" opacity=".4"/></svg>
+    </span>
+  </div>
+
+  <main class="scroll" id="scroll">
+    <header>
+      <div>
+        <div class="date" id="date"></div>
+        <h1>Fernly</h1>
+      </div>
+      <button class="add-btn" id="openAdd" aria-label="Add a plant">
+        <svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 2v14M2 9h14"/></svg>
+      </button>
+    </header>
+
+    <section class="summary" id="summary"></section>
+
+    <div class="section-head"><h2>Needs water</h2><span class="count" id="needsCount"></span></div>
+    <div class="needs" id="needs"></div>
+
+    <div class="section-head"><h2>Coming up</h2><span class="count" id="upCount"></span></div>
+    <div class="list" id="upcoming"></div>
+    <p class="hint">Watered one early? Tap the drop to log it.</p>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab on">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5s-6.5 7-6.5 11.5a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3.5 12 3.5Z"/></svg>Today
+    </button>
+    <button class="tab">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21V11m0 0c0-4 2.5-6.5 7-7-.3 4.5-2.8 7-7 7Zm0 3c0-3-2-5.2-6-5.6.2 3.6 2.3 5.6 6 5.6Z"/></svg>Plants
+    </button>
+    <button class="tab">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Schedule
+    </button>
+    <button class="tab">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 4-5.5 7.5-5.5s6.6 1.9 7.5 5.5" stroke-linecap="round"/></svg>Profile
+    </button>
+  </nav>
+  <div class="home-ind"></div>
+
+  <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="Add a plant">
+    <div class="grabber"></div>
+    <div class="sheet-top">
+      <button id="cancelAdd">Cancel</button>
+      <span class="title">New Plant</span>
+      <button class="save" id="saveAdd" disabled>Add</button>
+    </div>
+    <div class="sheet-body">
+      <div class="preview">
+        <div class="avatar" id="pvAvatar"></div>
+        <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="group">
+        <div class="field"><label for="fName">Name</label><input id="fName" placeholder="e.g. Sir Leafsalot" autocomplete="off"></div>
+        <div class="field"><label for="fSpecies">Type</label><input id="fSpecies" placeholder="e.g. Philodendron" autocomplete="off"></div>
+      </div>
+
+      <div class="glabel">Room</div>
+      <div class="chips" id="rooms"></div>
+
+      <div class="glabel">Watering</div>
+      <div class="group">
+        <div class="stepper-row">
+          <span class="v">Every <b id="everyVal">7</b> <span id="everyUnit">days</span></span>
+          <span class="stepper"><button id="minus" aria-label="Fewer days">−</button><button id="plus" aria-label="More days">+</button></span>
+        </div>
+      </div>
+
+      <div class="glabel">Last watered</div>
+      <div class="chips" id="lasts"></div>
+      <p class="foot" id="nextNote"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DAY = 86400000;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+
+  const PALETTE = [
+    { bg: '#DDEBDD', fg: '#2F6B45' },
+    { bg: '#E7EED3', fg: '#5B7424' },
+    { bg: '#D7EAE6', fg: '#1F6B62' },
+    { bg: '#F2E3D3', fg: '#9A5A26' },
+    { bg: '#E9DFEE', fg: '#6E4A86' },
+    { bg: '#F3DDDA', fg: '#A04438' },
+  ];
+
+  // lastAgo = days since last watered; every = watering interval in days
+  let plants = [
+    { id: 1,  name: 'Monty',        species: 'Monstera deliciosa',   room: 'Living room', every: 7,  lastAgo: 9,  c: 0 },
+    { id: 2,  name: 'Figgy',        species: 'Fiddle-leaf fig',      room: 'Living room', every: 7,  lastAgo: 7,  c: 1 },
+    { id: 3,  name: 'Orbi',         species: 'Calathea orbifolia',   room: 'Bathroom',    every: 5,  lastAgo: 5,  c: 2 },
+    { id: 4,  name: 'Frond Lloyd',  species: 'Boston fern',          room: 'Bathroom',    every: 3,  lastAgo: 4,  c: 0 },
+    { id: 5,  name: 'Goldie',       species: 'Golden pothos',        room: 'Kitchen',     every: 8,  lastAgo: 7,  c: 1 },
+    { id: 6,  name: 'Lily',         species: 'Peace lily',           room: 'Bedroom',     every: 6,  lastAgo: 4,  c: 4 },
+    { id: 7,  name: 'Pearl',        species: 'String of pearls',     room: 'Office',      every: 14, lastAgo: 11, c: 2 },
+    { id: 8,  name: 'Birdie',       species: 'Bird of paradise',     room: 'Living room', every: 7,  lastAgo: 3,  c: 3 },
+    { id: 9,  name: 'Rubi',         species: 'Rubber plant',         room: 'Bedroom',     every: 10, lastAgo: 5,  c: 5 },
+    { id: 10, name: 'Aloe Blacc',   species: 'Aloe vera',            room: 'Kitchen',     every: 20, lastAgo: 14, c: 1 },
+    { id: 11, name: 'Zed',          species: 'ZZ plant',             room: 'Office',      every: 18, lastAgo: 9,  c: 2 },
+    { id: 12, name: 'Sansa',        species: 'Snake plant',          room: 'Bedroom',     every: 21, lastAgo: 6,  c: 3 },
+  ];
+
+  const leaf = (fg, s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 21.5V12" stroke="${fg}" stroke-width="1.8" stroke-linecap="round"/><path d="M12 13c0-5 3-8.5 8.5-9-.2 5.4-3.3 9-8.5 9Z" fill="${fg}"/><path d="M12 16c0-3.6-2.4-6.3-7-6.6.2 4 2.6 6.6 7 6.6Z" fill="${fg}" opacity=".6"/></svg>`;
+  const drop = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3s-6.2 6.8-6.2 11.3a6.2 6.2 0 0 0 12.4 0C18.2 9.8 12 3 12 3Z"/></svg>`;
+  const dropOutline = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5s-6 6.6-6 10.9a6 6 0 0 0 12 0c0-4.3-6-10.9-6-10.9Z"/></svg>`;
+  const check = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+  const avatar = p => { const c = PALETTE[p.c]; return `<div class="avatar" style="background:${c.bg}">${leaf(c.fg)}</div>`; };
+
+  const dueIn = p => p.every - p.lastAgo;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const weekday = n => new Date(today.getTime() + n * DAY).toLocaleDateString('en-US', { weekday: 'short' });
+  const agoText = n => n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+
+  document.getElementById('date').textContent =
+    today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  function render() {
+    const needs = plants.filter(p => dueIn(p) <= 0).sort((a, b) => dueIn(a) - dueIn(b));
+    const upcoming = plants.filter(p => dueIn(p) > 0).sort((a, b) => dueIn(a) - dueIn(b));
+    const late = needs.filter(p => dueIn(p) < 0).length;
+
+    // Summary
+    const sorted = [...plants].sort((a, b) => dueIn(a) - dueIn(b));
+    let headline, sub;
+    if (needs.length === 0) {
+      headline = 'Everyone’s watered. Nice work.';
+      sub = upcoming.length ? `Next up: ${upcoming[0].name}, ${dueIn(upcoming[0]) === 1 ? 'tomorrow' : weekday(dueIn(upcoming[0]))}` : '';
+    } else {
+      headline = `${plural(needs.length, 'plant')} ${needs.length === 1 ? 'is' : 'are'} thirsty today`;
+      sub = late ? `${late} overdue — start with ${needs[0].name}` : 'All due today, nothing overdue';
+    }
+    document.getElementById('summary').innerHTML = `
+      <div class="big">${headline}</div>
+      <div class="sub">${sub}</div>
+      <div class="health">${sorted.map(p => `<span class="${dueIn(p) <= 0 ? 'thirsty' : ''}"></span>`).join('')}</div>
+      <div class="health-legend"><span>${plants.length - needs.length} of ${plants.length} happy</span><span>${plural(plants.length, 'plant')}</span></div>`;
+
+    // Needs water
+    document.getElementById('needsCount').textContent = needs.length ? needs.length : '';
+    const needsEl = document.getElementById('needs');
+    needsEl.innerHTML = needs.length ? needs.map(p => {
+      const d = dueIn(p);
+      const pill = d < 0
+        ? `<span class="pill late">Overdue by ${plural(-d, 'day')}</span>`
+        : `<span class="pill today">Due today</span>`;
+      return `<div class="card" data-id="${p.id}">
+        ${avatar(p)}
+        <div class="info">
+          <div class="name">${p.name}</div>
+          <div class="meta">${p.species} · ${p.room}</div>
+          ${pill}
+        </div>
+        <button class="water-btn" data-water="${p.id}" aria-label="Mark ${p.name} as watered">${drop(16)}Water</button>
+      </div>`;
+    }).join('') : '';
+    if (!needs.length) needsEl.innerHTML = `<div class="empty">
+      <div style="color:var(--green)">${leaf('#2F5D46', 34)}</div>
+      <div class="t">All caught up</div>
+      <div class="s">No plants need water today.</div></div>`;
+
+    // Upcoming
+    document.getElementById('upCount').textContent = upcoming.length ? `${upcoming.length}` : '';
+    document.getElementById('upcoming').innerHTML = upcoming.map(p => {
+      const d = dueIn(p);
+      const label = d === 1 ? 'Tomorrow' : `In ${d} days`;
+      const pct = Math.round((d / p.every) * 100);
+      return `<div class="row">
+        ${avatar(p)}
+        <div class="info">
+          <div class="name">${p.name}</div>
+          <div class="meta">Every ${plural(p.every, 'day')} · watered ${agoText(p.lastAgo)}</div>
+        </div>
+        <div class="when">
+          <div class="d ${d <= 2 ? 'soon' : ''}">${label}</div>
+          <div class="moist" title="Moisture left"><i style="width:${pct}%"></i></div>
+        </div>
+        <button class="mini" data-water="${p.id}" aria-label="Mark ${p.name} as watered">${dropOutline}</button>
+      </div>`;
+    }).join('');
+  }
+
+  // Watering + undo
+  let undoState = null, toastTimer;
+  function showToast(msg, undo) {
+    undoState = undo;
+    document.getElementById('toastMsg').textContent = msg;
+    document.getElementById('undo').style.display = undo ? '' : 'none';
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-water]');
+    if (!btn || btn.classList.contains('done')) return;
+    const p = plants.find(x => x.id === +btn.dataset.water);
+    const prev = p.lastAgo;
+    btn.classList.add('done');
+    btn.innerHTML = btn.classList.contains('mini') ? check(16) : `${check(16)}Done`;
+    const card = btn.closest('.card');
+    setTimeout(() => card && card.classList.add('leaving'), 350);
+    setTimeout(() => {
+      p.lastAgo = 0;
+      render();
+      showToast(`${p.name} watered · next in ${plural(p.every, 'day')}`, () => { p.lastAgo = prev; render(); });
+    }, card ? 800 : 450);
+  });
+
+  document.getElementById('undo').addEventListener('click', () => {
+    if (undoState) undoState();
+    undoState = null;
+    document.getElementById('toast').classList.remove('show');
+  });
+
+  // Add plant sheet
+  const ROOMS = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Office', 'Balcony'];
+  const LASTS = [['Today', 0], ['Yesterday', 1], ['3 days ago', 3], ['A week ago', 7], ['Not sure', null]];
+  let form;
+
+  const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+  const fName = document.getElementById('fName'), fSpecies = document.getElementById('fSpecies');
+
+  function renderForm() {
+    const c = PALETTE[form.c];
+    document.getElementById('pvAvatar').style.background = c.bg;
+    document.getElementById('pvAvatar').innerHTML = leaf(c.fg, 40);
+    document.getElementById('swatches').innerHTML = PALETTE.map((p, i) =>
+      `<button class="swatch ${i === form.c ? 'on' : ''}" style="background:${p.fg}" data-c="${i}" aria-label="Colour ${i + 1}"></button>`).join('');
+    document.getElementById('rooms').innerHTML = ROOMS.map(r =>
+      `<button class="chip ${r === form.room ? 'on' : ''}" data-room="${r}">${r}</button>`).join('');
+    document.getElementById('lasts').innerHTML = LASTS.map(([l, v]) =>
+      `<button class="chip ${v === form.lastAgo ? 'on' : ''}" data-last="${v}">${l}</button>`).join('');
+    document.getElementById('everyVal').textContent = form.every;
+    document.getElementById('everyUnit').textContent = form.every === 1 ? 'day' : 'days';
+    document.getElementById('minus').disabled = form.every <= 1;
+    document.getElementById('plus').disabled = form.every >= 60;
+    const last = form.lastAgo ?? form.every;
+    const next = form.every - last;
+    const nm = fName.value.trim() || 'Your plant';
+    document.getElementById('nextNote').textContent = form.lastAgo === null
+      ? `${nm} will show up as needing water today, so you can start fresh.`
+      : next <= 0 ? `${nm} will need water today.`
+      : `${nm} will need water ${next === 1 ? 'tomorrow' : `in ${next} days (${weekday(next)})`}.`;
+    document.getElementById('saveAdd').disabled = !fName.value.trim();
+  }
+
+  function openSheet() {
+    form = { c: plants.length % PALETTE.length, room: 'Living room', every: 7, lastAgo: 0 };
+    fName.value = ''; fSpecies.value = '';
+    renderForm();
+    sheet.classList.add('show'); scrim.classList.add('show');
+    setTimeout(() => fName.focus(), 380);
+  }
+  function closeSheet() { sheet.classList.remove('show'); scrim.classList.remove('show'); fName.blur(); }
+
+  document.getElementById('openAdd').addEventListener('click', openSheet);
+  document.getElementById('cancelAdd').addEventListener('click', closeSheet);
+  scrim.addEventListener('click', closeSheet);
+  fName.addEventListener('input', renderForm);
+  fName.addEventListener('keydown', e => { if (e.key === 'Enter') fSpecies.focus(); });
+  document.getElementById('minus').addEventListener('click', () => { form.every = Math.max(1, form.every - 1); renderForm(); });
+  document.getElementById('plus').addEventListener('click', () => { form.every = Math.min(60, form.every + 1); renderForm(); });
+  sheet.addEventListener('click', e => {
+    const t = e.target.closest('[data-c],[data-room],[data-last]');
+    if (!t) return;
+    if (t.dataset.c) form.c = +t.dataset.c;
+    if (t.dataset.room) form.room = t.dataset.room;
+    if (t.dataset.last !== undefined) form.lastAgo = t.dataset.last === 'null' ? null : +t.dataset.last;
+    renderForm();
+  });
+
+  document.getElementById('saveAdd').addEventListener('click', () => {
+    const name = fName.value.trim();
+    if (!name) return;
+    const p = {
+      id: Date.now(), name, species: fSpecies.value.trim() || 'Houseplant', room: form.room,
+      every: form.every, lastAgo: form.lastAgo ?? form.every, c: form.c,
+    };
+    plants.push(p);
+    closeSheet();
+    render();
+    showToast(`${name} added to your plants`, () => { plants = plants.filter(x => x !== p); render(); });
+  });
+
+  render();
+</script>
+</body>
+</html>

@@ -140,7 +140,7 @@ test("triple-quoted strings are text until their closer", () => {
 });
 
 test("web comments are blanked in one pass and strings keep their content", () => {
-  const stray = "<!-- don`t -->\n// hidden `x`\n<p>a</p>\n// hidden2\n`";
+  const stray = "<!-- don`t -->\n<script>\n// hidden `x`\n</script>\n<p>a</p>\n<script>\n// hidden2\n</script>\n`";
   const once = blankComments(stray, "web");
   assert.ok(!once.includes("hidden"));
   assert.strictEqual(blankComments(once, "web"), once);
@@ -153,6 +153,11 @@ test("web comments are blanked in one pass and strings keep their content", () =
   assert.deepStrictEqual(rulesAt(url, "a.html", "img-no-alt"), [2]);
   const twice = blankComments("a://* c */\nb", "js");
   assert.strictEqual(blankComments(twice, "js"), twice);
+  // Issue #1561: // inside a tag is an unquoted attribute value, not a comment.
+  assert.strictEqual(blankComments("<link href=//cdn.example.com/a.ico><p>b</p>", "web"), "<link href=//cdn.example.com/a.ico><p>b</p>");
+  // Quiet cases: comments in script/style blocks and {...} expressions still blank.
+  assert.ok(!blankComments("<script>// gone\n/* gone */</script><style>/* gone */</style>", "web").includes("gone"));
+  assert.ok(!blankComments("<p>{x // gone\n}</p><div title={x /* gone */}></div>", "web").includes("gone"));
 });
 
 test("a log call that opened on an earlier line still hides its message", () => {
@@ -168,11 +173,22 @@ test("a log call that opened on an earlier line still hides its message", () => 
   assert.deepStrictEqual(rulesAt("console.error(err); return <p>Oops!</p>;\n", "a.tsx", "oops-error"), [1]);
 });
 
+test("blankComments keeps spaced URL arguments but blanks comments after other names (issue #1665)", () => {
+  for (const gap of ["  ", "\t\n", " ".repeat(5000)]) {
+    const css = "a{background:URL(" + gap + "//cdn.example/a.png)}";
+    assert.strictEqual(h.blankComments(css, "css"), css);
+    assert.strictEqual(h.blankComments("<style>" + css + "</style>", "web"), "<style>" + css + "</style>");
+  }
+  assert.strictEqual(h.blankComments("myurl(  // x\n)", "css"), "myurl(      \n)");
+});
+
 test("hostile input stays fast", () => {
   const limit = 4000;
   const cases = {
     "blankComments web unclosed <!--": ['h.blankComments("<!--".repeat(n), "web")', 80000],
     "blankComments xml unclosed <!--": ['h.blankComments("<!--".repeat(n), "xml")', 80000],
+    "blankComments CSS line comments": ['h.blankComments("a // c\\n".repeat(n), "css")', 200000],
+    "blankComments style line comments": ['h.blankComments("<style>" + "a // c\\n".repeat(n) + "</style>", "web")', 200000],
     "containsNestedTag unclosed <a": ['h.containsNestedTag("<a ".repeat(n), 0, "x", ["y"])', 40000],
     "containsNestedTag comparisons": ['h.containsNestedTag("a < b && ".repeat(n), 0, "x", ["y"])', 20000],
     "containsNestedTag nested expressions": ['h.containsNestedTag("{<a b={".repeat(n) + "}>".repeat(n), 0, "x", ["y"], undefined, true)', 20000],
@@ -263,4 +279,16 @@ test("Dart raw strings hide their quotes from the literal and comment scanners",
   assert.deepStrictEqual(contents("var a = r'''a\\'''; var b = 'x';"), ["a\\", "x"]);
   assert.strictEqual(blankComments("var a = r'hello'; // gone\n", "dart"), "var a = r'hello';        \n");
   assert.strictEqual(blankComments("var a = r'a\\'; // gone\n", "dart"), "var a = r'a\\';        \n");
+});
+
+test("Swift, Kotlin and Dart block comments nest, other stacks end at the first */", () => {
+  const nested = (call) => `/* outer /* inner */ ${call} */\n`;
+  assert.deepStrictEqual(rulesAt(nested('Text("Oops!")') + 'Text("Hi")\n', "a.swift", "oops-error"), []);
+  assert.deepStrictEqual(rulesAt(nested('Text(text = "Oops!")') + 'Text(text = "Hi")\n', "a.kt", "oops-error"), []);
+  assert.deepStrictEqual(rulesAt(nested('Text("Oops!")') + 'Text("Hi")\n', "a.dart", "oops-error"), []);
+  // The code after the closing */ is live and still reports.
+  assert.deepStrictEqual(rulesAt(nested('Text("Oops!")') + 'Text("Oops!")\n', "a.swift", "oops-error"), [2]);
+  assert.deepStrictEqual(rulesAt('/* a */ Text("Oops!")\n', "a.swift", "oops-error"), [1]);
+  // JSX does not nest: the first */ closes the comment.
+  assert.deepStrictEqual(rulesAt(nested('<p>Oops!</p>') + 'const a = <p>Oops!</p>;\n', "a.tsx", "oops-error"), [1, 2]);
 });

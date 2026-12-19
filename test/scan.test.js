@@ -6,7 +6,7 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { spawnSync } = require("child_process");
-const { scan, scanSource, main } = require("../skills/unslop-anything/scripts/detect.js");
+const { scan, scanSource, main, TEST_FILE } = require("../skills/unslop-anything/scripts/detect.js");
 
 const cli = path.join(__dirname, "..", "cli", "install.js");
 const DIV = '<div onclick="go()">x</div>';
@@ -130,11 +130,18 @@ test("ignorePaths gives the same result from any directory below the config", ()
   });
 });
 
-test("a target reached through a symlink keeps its own path and ignorePaths (issue #452)", () => {
+test("a target reached through a symlink keeps its own path and ignorePaths (issue #452)", (t) => {
   // Issue #452: paths are also compared resolved, but a symlinked target is
   // still shown and matched by the path it was given.
   withTree({ "proj/.unslop-anything/config.json": JSON.stringify({ ignorePaths: ["linked/legacy"] }), "elsewhere/b.html": DIV + "\n", "elsewhere/legacy/a.html": DIV + "\n" }, (root) => {
-    fs.symlinkSync(path.join(root, "elsewhere"), path.join(root, "proj", "linked"));
+    try {
+      fs.symlinkSync(path.join(root, "elsewhere"), path.join(root, "proj", "linked"));
+    } catch (err) {
+      // Windows without admin rights or Developer Mode cannot create a directory symlink
+      // (issue #1897); skip the case rather than fail the run.
+      if (err && (err.code === "EPERM" || err.code === "EACCES")) return t.skip("symlink not permitted");
+      throw err;
+    }
     assert.deepStrictEqual(filesOf(detect(["linked", "--json"], path.join(root, "proj"))), ["linked/b.html"]);
   });
 });
@@ -182,6 +189,17 @@ test("config shape errors name the config file", () => {
       assert.strictEqual(run.status, 1, config);
       assert.match(run.stderr, /Config .*config\.json: /, config);
       assert.doesNotMatch(run.stderr, /TypeError|is not a function|Cannot read properties/, config);
+    });
+  }
+  // a misspelled key is an error, not a silent no-op (issue #1421)
+  withTree({ ".unslop-anything/config.json": '{"ignoreRule":["clickable-div"]}', "a.html": DIV + "\n" }, (root) => {
+    const run = detect([".", "--json"], root);
+    assert.strictEqual(run.status, 1);
+    assert.match(run.stderr, /Config .*config\.json: unknown key "ignoreRule"\. Use ignoreRules and ignorePaths\./);
+  });
+  for(const config of ["{}", '{"ignoreRules":["clickable-div"],"ignorePaths":[]}', '{"$schema":"x","ignoreRules":["clickable-div"]}']) {
+    withTree({ ".unslop-anything/config.json": config, "a.html": DIV + "\n" }, (root) => {
+      assert.notStrictEqual(detect([".", "--json"], root).status, 1, config);
     });
   }
 });
@@ -253,14 +271,31 @@ test("real test and preview files are still skipped", () => {
 });
 
 test("bare Story, Preview and Mock files are scanned, dotted test files still skipped (issue #453)", () => {
-  const scanned = ["Story.tsx", "Preview.tsx", "Mock.ts", "Spec.tsx", "Privacy.tsx", "Policy.tsx"];
-  const skipped = ["a.stories.tsx", "a.test.tsx", "home_test.dart", "Tests.swift", "a.cy.tsx"];
-  const files = Object.fromEntries([...scanned, ...skipped].map((n) => [n, DIV + "\n"]));
+  const dart = "Widget build(BuildContext c) => Text(\"x\", textScaleFactor: 1.0);";
+  const scanned = [
+    "Story.tsx", "Preview.tsx", "Mock.ts", "Spec.tsx", "Privacy.tsx", "Policy.tsx",
+    "link-preview.tsx", "user-story.tsx", "phone-mock.tsx", "image_preview.dart",
+    "card-fixture.tsx",
+  ];
+  const skipped = [
+    "a.stories.tsx", "a.test.tsx", "home_test.dart", "Tests.swift", "a.cy.tsx",
+    "a.story.tsx", "a.preview.tsx", "a.mock.ts", "a.fixture.tsx",
+    "a.spec.tsx", "a.tests.tsx",
+    "CardPreviews.swift", "CardTest.kt", "CardPreviews.kt",
+    "CardPreviewParameterProvider.kt",
+  ];
+  const content = (n) => (n.endsWith(".dart") ? dart : DIV) + "\n";
+  const files = Object.fromEntries([...scanned, ...skipped].map((n) => [n, content(n)]));
   withTree(files, (root) => {
     const result = scannedNames(root);
     assert.strictEqual(result.count, scanned.length);
     assert.deepStrictEqual(result.files, scanned.slice().sort());
   });
+  const started = Date.now();
+  for (const name of ["a" + ".mock".repeat(200000) + "-x", "a.mock." + "a".repeat(1000000) + "1", "a" + "_preview-mock".repeat(100000) + ".tsx"]) {
+    TEST_FILE.test(name);
+  }
+  assert.ok(Date.now() - started < 1000, "hostile file names should not stall TEST_FILE");
 });
 
 const BIG = DIV + "\n" + "<p>a</p>\n".repeat(120000);
@@ -452,4 +487,46 @@ test("a skipped file is a warning in the SARIF output and does not fail the run"
     assert.strictEqual(invocation.toolExecutionNotifications.length, 1);
     assert.strictEqual(invocation.toolExecutionNotifications[0].level, "warning");
   });
+});
+
+test("reduced-motion stays quiet when a stylesheet has a global reduced-motion reset (issue #1891)", () => {
+  const reset = (block) => `@import "tailwindcss";\n\n@media (prefers-reduced-motion: reduce) {\n${block}\n}\n`;
+  const full = "  *, *::before, *::after {\n    animation-duration: 0.01ms !important;\n    animation-iteration-count: 1 !important;\n    transition-duration: 0.01ms !important;\n  }";
+  const tree = (globals) => ({
+    "package.json": '{"dependencies":{"react":"19.0.0","react-dom":"19.0.0","tailwindcss":"4.0.0"}}',
+    "src/styles/globals.css": globals,
+    "src/components/Toast.tsx": 'export function Toast({ message }: { message: string }) {\n  return (\n    <div role="status" className="animate-in fade-in rounded-md border p-4">\n      {message}\n    </div>\n  );\n}\n',
+    "src/components/Banner.module.css": ".banner {\n  animation: slide-in 300ms ease-out;\n}\n\n@keyframes slide-in {\n  from { transform: translateY(-8px); opacity: 0; }\n  to { transform: none; opacity: 1; }\n}\n",
+  });
+  const flagged = (globals) => withTree(tree(globals), (root) => scan([root]).findings.filter((f) => f.rule === "reduced-motion").map((f) => path.basename(f.file)).sort());
+  const both = ["Banner.module.css", "Toast.tsx"];
+
+  // The reset from the issue, and the same reset written with 0s in a .scss file.
+  assert.deepStrictEqual(flagged(reset(full)), []);
+  assert.deepStrictEqual(withTree({ ...tree(""), "src/styles/globals.css": "", "src/styles/reset.scss": reset("  * { animation-duration: 0s !important; }") }, (root) => scan([root]).findings.filter((f) => f.rule === "reduced-motion")), []);
+  // Partial resets do not cover the project: no universal selector, no !important,
+  // a duration a person can see, only transitions, or the reset commented out.
+  assert.deepStrictEqual(flagged(""), both);
+  assert.deepStrictEqual(flagged(reset("  .banner { animation-duration: 0.01ms !important; }")), both);
+  assert.deepStrictEqual(flagged(reset("  *, *::before, *::after { animation-duration: 0.01ms; }")), both);
+  assert.deepStrictEqual(flagged(reset("  * { animation-duration: 200ms !important; }")), both);
+  assert.deepStrictEqual(flagged(reset("  * { transition-duration: 0.01ms !important; }")), both);
+  assert.deepStrictEqual(flagged(`/*\n${reset(full)}*/\n`), both);
+  // "screen and" still covers everyone who asks for reduced motion.
+  assert.deepStrictEqual(flagged(reset(full).replace("@media (", "@media screen and (")), []);
+  // A query that leaves some of those users out does not cover the project (PR #1892 review):
+  // negated, narrowed by width, or one entry in a list.
+  assert.deepStrictEqual(flagged(reset(full).replace("@media (", "@media not all and (")), both);
+  assert.deepStrictEqual(flagged(reset(full).replace("@media (", "@media (min-width: 40em) and (")), both);
+  assert.deepStrictEqual(flagged(reset(full).replace("@media (", "@media print, (")), both);
+  // A custom property named like the longhand sets nothing.
+  assert.deepStrictEqual(flagged(reset("  * { --animation-duration: 0s !important; }")), both);
+  // A universal rule nested under a parent selector reaches only that parent's descendants.
+  assert.deepStrictEqual(flagged(reset("  .panel {\n    * { animation-duration: 0s !important; }\n  }")), both);
+  assert.deepStrictEqual(flagged(`.panel {\n${reset("  * { animation-duration: 0s !important; }")}}\n`), both);
+  // A later important declaration wins, so the first near-zero one is not the effective duration.
+  assert.deepStrictEqual(flagged(reset("  * { animation-duration: 0s !important; animation-duration: 2s !important; }")), both);
+  assert.deepStrictEqual(flagged(reset("  * { animation-duration: 0s !important; animation: fade 2s !important; }")), both);
+  // The reset written inside a string is text, not a rule.
+  assert.deepStrictEqual(flagged(`:root {\n  --example: "${reset("* { animation-duration: 0s !important; }").replace(/\n/g, " ")}";\n}\n`), both);
 });

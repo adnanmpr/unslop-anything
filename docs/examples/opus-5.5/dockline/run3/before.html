@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dockline — Dispatch Board</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --panel:#ffffff; --line:#e3e6ea; --line-2:#eef0f3;
+    --ink:#1b1f24; --ink-2:#4a525c; --ink-3:#7a838e;
+    --late:#b42318; --late-bg:#fdecea; --late-line:#f5c2bd;
+    --risk:#a15c07; --risk-bg:#fef4e2; --risk-line:#f6d9a6;
+    --ok:#18794e; --ok-bg:#e6f4ec;
+    --info:#1f5fbf; --info-bg:#e8f0fc;
+    --muted-bg:#eef0f3;
+    --accent:#1d4ed8;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+  .num{font-variant-numeric:tabular-nums}
+  button{font:inherit;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- Top bar ---------- */
+  .top{height:56px;background:#111827;color:#e5e7eb;display:flex;align-items:center;padding:0 20px;gap:28px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:#fff;letter-spacing:.2px}
+  .brand svg{display:block}
+  .nav{display:flex;gap:4px}
+  .nav a{padding:7px 12px;border-radius:6px;color:#9ca3af;font-weight:500}
+  .nav a.on{background:#1f2937;color:#fff}
+  .nav a:hover{color:#fff}
+  .search{margin-left:auto;position:relative}
+  .search input{width:300px;height:34px;border-radius:7px;border:1px solid #374151;background:#1f2937;color:#fff;padding:0 12px 0 32px;font:inherit;outline:none}
+  .search input::placeholder{color:#8b93a1}
+  .search input:focus{border-color:#60a5fa}
+  .search svg{position:absolute;left:10px;top:10px}
+  .clock{color:#d1d5db;white-space:nowrap}
+  .clock b{color:#fff;font-weight:600}
+  .me{display:flex;align-items:center;gap:8px;color:#d1d5db}
+  .avatar{width:30px;height:30px;border-radius:50%;background:#374151;color:#fff;display:grid;place-items:center;font-weight:600;font-size:12px}
+
+  /* ---------- Summary strip ---------- */
+  .strip{height:58px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .strip h1{font-size:17px;margin:0 18px 0 0;font-weight:650}
+  .stat{display:flex;align-items:baseline;gap:7px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff}
+  .stat b{font-size:17px;font-weight:650}
+  .stat span{color:var(--ink-2)}
+  .stat.late{background:var(--late-bg);border-color:var(--late-line)} .stat.late b{color:var(--late)}
+  .stat.risk{background:var(--risk-bg);border-color:var(--risk-line)} .stat.risk b{color:var(--risk)}
+  .strip .spacer{flex:1}
+  .strip .note{color:var(--ink-3)}
+
+  /* ---------- Main layout ---------- */
+  .main{display:grid;grid-template-columns:452px 1fr;height:calc(100vh - 114px)}
+  .col{min-height:0;display:flex;flex-direction:column}
+  .col-attn{border-right:1px solid var(--line);background:#fafbfc}
+  .col-head{display:flex;align-items:center;gap:10px;padding:14px 18px 10px}
+  .col-head h2{font-size:14px;margin:0;font-weight:650}
+  .col-head .sub{color:var(--ink-3)}
+  .scroll{overflow:auto;min-height:0;flex:1}
+
+  /* ---------- Attention cards ---------- */
+  .cards{padding:0 14px 16px;display:flex;flex-direction:column;gap:8px}
+  .group-label{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:8px 4px 0}
+  .card{background:#fff;border:1px solid var(--line);border-left:4px solid var(--ink-3);border-radius:8px;padding:11px 13px 11px 12px;cursor:pointer;transition:box-shadow .12s,border-color .12s}
+  .card:hover{box-shadow:0 1px 4px rgba(16,24,40,.08)}
+  .card.sel{box-shadow:0 0 0 2px var(--accent)}
+  .card.late{border-left-color:var(--late)}
+  .card.risk{border-left-color:#e19a2b}
+  .card-top{display:flex;align-items:center;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .chip.late{background:var(--late-bg);color:var(--late)}
+  .chip.risk{background:var(--risk-bg);color:var(--risk)}
+  .chip.transit{background:var(--info-bg);color:var(--info)}
+  .chip.atpu,.chip.atdel{background:#efe9fb;color:#5b3aa8}
+  .chip.done{background:var(--ok-bg);color:var(--ok)}
+  .chip.open{background:var(--muted-bg);color:var(--ink-2)}
+  .card .id{font-weight:650}
+  .card .cust{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .times{margin-left:auto;color:var(--ink-2);white-space:nowrap;font-size:12px}
+  .lane{color:var(--ink-2);margin-top:4px;font-size:12px}
+  .why{margin-top:7px;font-weight:550;color:var(--ink)}
+  .next{margin-top:4px;color:var(--ink-2);font-size:12px}
+  .next b{font-weight:600;color:var(--ink)}
+  .driver-row{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+  .driver-row .who{min-width:0;flex:1}
+  .driver-row .name{font-weight:600}
+  .driver-row .meta{color:var(--ink-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .contacted{color:var(--ok);font-size:12px;font-weight:600}
+  .btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:12px;white-space:nowrap}
+  .btn:hover{background:#f6f7f9;border-color:#cfd4da}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#1a43bd}
+  .btn.warn{background:#fff;border-color:var(--risk-line);color:var(--risk)}
+  .btn svg{flex:none}
+
+  /* ---------- Table ---------- */
+  .tabs{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--line);background:#fff}
+  .tab{border:0;background:none;padding:10px 12px 9px;color:var(--ink-2);font-weight:550;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab .n{color:var(--ink-3);font-weight:500;margin-left:4px}
+  .tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+  .tab:hover{color:var(--ink)}
+  .col-loads{background:#fff}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  thead th{position:sticky;top:0;background:#fafbfc;text-align:left;font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}
+  tbody td{padding:8px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  tbody tr{cursor:pointer}
+  tbody tr:hover td{background:#f7f9fc}
+  tbody tr.sel td{background:#eef3fe}
+  td .id{font-weight:600}
+  td .sub{color:var(--ink-3);font-size:12px}
+  .bar{height:5px;border-radius:3px;background:var(--line-2);overflow:hidden;width:70px;display:inline-block;vertical-align:middle;margin-right:7px}
+  .bar i{display:block;height:100%;background:var(--info)}
+  .ago{color:var(--ink-3)}
+  .ago.stale{color:var(--risk);font-weight:600}
+  .icon-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);background:#fff;display:inline-grid;place-items:center;color:var(--ink-2)}
+  .icon-btn:hover{background:#f3f4f6;color:var(--ink)}
+  .empty{padding:40px;text-align:center;color:var(--ink-3)}
+
+  /* ---------- Drawer ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(17,24,39,.18);opacity:0;pointer-events:none;transition:opacity .15s}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:480px;background:#fff;box-shadow:-8px 0 24px rgba(16,24,40,.12);transform:translateX(100%);transition:transform .18s ease;display:flex;flex-direction:column;z-index:5}
+  .drawer.on{transform:none}
+  .d-head{padding:16px 20px 14px;border-bottom:1px solid var(--line)}
+  .d-head .row1{display:flex;align-items:center;gap:10px}
+  .d-head h3{margin:0;font-size:18px}
+  .d-head .close{margin-left:auto}
+  .d-head .lane{font-size:13px;margin-top:6px}
+  .d-body{flex:1;overflow:auto;padding:16px 20px 20px;display:flex;flex-direction:column;gap:18px}
+  .problem{border-radius:8px;padding:12px 14px;border:1px solid}
+  .problem.late{background:var(--late-bg);border-color:var(--late-line)}
+  .problem.risk{background:var(--risk-bg);border-color:var(--risk-line)}
+  .problem .t{font-weight:650;margin-bottom:3px}
+  .problem .s{color:var(--ink-2);margin-top:6px}
+  .sec h4{margin:0 0 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:650}
+  .drv{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:12px}
+  .drv .avatar{background:#e5e7eb;color:var(--ink);width:38px;height:38px;font-size:13px}
+  .drv .info{flex:1;min-width:0}
+  .drv .info .name{font-weight:650;font-size:14px}
+  .drv .info .meta{color:var(--ink-2);font-size:12px}
+  .drv .acts{display:flex;gap:6px}
+  .kv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .kv div{background:#fff;padding:9px 11px}
+  .kv .k{color:var(--ink-3);font-size:11px}
+  .kv .v{font-weight:600;margin-top:2px}
+  .stops{position:relative;padding-left:22px}
+  .stop{position:relative;padding:0 0 14px}
+  .stop:last-child{padding-bottom:0}
+  .stop:before{content:"";position:absolute;left:-17px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid var(--ink-3);background:#fff}
+  .stop.done:before{background:var(--ok);border-color:var(--ok)}
+  .stop.cur:before{border-color:var(--info);background:var(--info)}
+  .stops:before{content:"";position:absolute;left:9px;top:10px;bottom:10px;width:2px;background:var(--line)}
+  .stop .h{display:flex;justify-content:space-between;gap:12px}
+  .stop .h b{font-weight:600}
+  .stop .p{color:var(--ink-2);font-size:12px}
+  .log{display:flex;flex-direction:column;gap:9px}
+  .log .e{display:grid;grid-template-columns:64px 1fr;gap:10px}
+  .log .e .tm{color:var(--ink-3);font-size:12px}
+  .log .e .by{color:var(--ink-3);font-size:12px}
+  .note-in{display:flex;gap:8px;margin-bottom:12px}
+  .note-in input{flex:1;height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;outline:none}
+  .note-in input:focus{border-color:var(--accent)}
+  .d-foot{border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:8px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="22" height="22" rx="5" fill="#2563eb"/><path d="M6 15h8v-5h2.5l2 2.5V15H18M6 15V8h8v2M8.5 17.2a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm7.5 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    Dockline
+  </div>
+  <nav class="nav">
+    <a href="#" class="on">Board</a>
+    <a href="#">Loads</a>
+    <a href="#">Drivers</a>
+    <a href="#">Customers</a>
+    <a href="#">Reports</a>
+  </nav>
+  <div class="search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b93a1" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search load #, driver, customer, city…" autocomplete="off">
+  </div>
+  <div class="clock num" id="clock"></div>
+  <div class="me"><div class="avatar">JM</div>Jamie M.</div>
+</header>
+
+<section class="strip">
+  <h1>Today's loads</h1>
+  <div class="stat late"><b class="num" id="s-late">0</b><span>late</span></div>
+  <div class="stat risk"><b class="num" id="s-risk">0</b><span>at risk</span></div>
+  <div class="stat"><b class="num" id="s-move">0</b><span>moving on time</span></div>
+  <div class="stat"><b class="num" id="s-stop">0</b><span>at a stop</span></div>
+  <div class="stat"><b class="num" id="s-done">0</b><span>delivered</span></div>
+  <div class="stat"><b class="num" id="s-open">0</b><span>unassigned</span></div>
+  <div class="spacer"></div>
+  <div class="note num" id="s-total"></div>
+</section>
+
+<main class="main">
+  <section class="col col-attn">
+    <div class="col-head">
+      <h2>Needs attention</h2>
+      <span class="sub" id="attn-sub"></span>
+    </div>
+    <div class="scroll"><div class="cards" id="cards"></div></div>
+  </section>
+
+  <section class="col col-loads">
+    <div class="tabs" id="tabs"></div>
+    <div class="scroll">
+      <table>
+        <colgroup>
+          <col style="width:96px"><col style="width:112px"><col style="width:170px"><col><col style="width:128px"><col style="width:150px"><col style="width:150px"><col style="width:78px">
+        </colgroup>
+        <thead><tr>
+          <th>Load</th><th>Status</th><th>Customer</th><th>Lane</th><th>Delivery appt</th><th>Progress</th><th>Driver</th><th>Update</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Load details"></aside>
+
+<script>
+/* Demo clock: page opens at 1:47 PM CT on Sat Dec 12 and advances in real time. */
+const START = 13*60 + 47;
+const loadedAt = Date.now();
+const nowMin = () => START + Math.floor((Date.now() - loadedAt) / 60000);
+
+const t = (hhmm, day = 0) => { const [h, m] = hhmm.split(':').map(Number); return day*1440 + h*60 + m; };
+
+const LOADS = [
+  // ---- Late ----
+  {id:'DL-48213', st:'late', cust:'Hartwell Foods', o:'Columbus, OH', d:'Louisville, KY', eq:"53' Dry van", pu:t('06:00'), puAct:t('09:20'), del:t('12:00'), eta:t('14:35'),
+   drv:'Marcus Bell', ph:'(614) 555-0142', trk:'T-114', trl:'V-2207', mi:212, left:41, ping:3, hos:'4h 50m',
+   why:'Held at shipper 3h 20m — dock didn\'t start loading until 9:20 AM.',
+   next:'Receiver not told yet. Ask for a 3:00 PM door and bill detention.',
+   log:[[t('13:30'),'Driver: "Passing Seymour, IN. About an hour out."','Marcus Bell'],[t('09:52'),'Departed shipper, 3h 20m detention logged','System'],[t('06:31'),'Checked in at shipper, told to wait','Marcus Bell']]},
+  {id:'DL-48197', st:'late', cust:'Ohio Valley Beverage', o:'Cincinnati, OH', d:'Nashville, TN', eq:"53' Dry van", pu:t('05:30'), puAct:t('05:22'), del:t('13:00'), eta:t('15:10'),
+   drv:'Rosa Delgado', ph:'(513) 555-0187', trk:'T-121', trl:'V-2231', mi:278, left:112, ping:6, hos:'5h 15m',
+   why:'Tire blowout on I-65 S near Elizabethtown, KY. Roadside crew on scene since 12:55 PM.',
+   next:'Receiver notified at 12:40. Confirm repair finish time and send a new ETA.',
+   log:[[t('12:55'),'Roadside service arrived — Love\'s TireCare #4471','System'],[t('12:40'),'Called receiver (Dwayne), appt flexible to 4:00 PM','Jamie M.'],[t('12:18'),'Driver reported blowout, steer side trailer axle','Rosa Delgado']]},
+  {id:'DL-48230', st:'late', cust:'Lakeshore Plastics', o:'Toledo, OH', d:'Fort Wayne, IN', eq:"53' Dry van", pu:t('08:00'), puAct:t('07:54'), del:t('11:30'), eta:null,
+   drv:'Terrell Higgins', ph:'(419) 555-0163', trk:'T-108', trl:'V-2190', mi:106, left:9, ping:134, hos:'8h 05m',
+   why:'No GPS ping for 2h 14m. Last seen I-469 exit 11, 9 miles from receiver.',
+   next:'Two calls went to voicemail. Try text, then call receiver to see if he checked in.',
+   log:[[t('12:30'),'Called driver — voicemail','Jamie M.'],[t('11:45'),'Called driver — voicemail','Jamie M.'],[t('11:33'),'Last GPS ping: I-469 exit 11','System']]},
+  {id:'DL-48205', st:'late', cust:'Greenfield Produce', o:'Columbus, OH', d:'Pittsburgh, PA', eq:"53' Reefer 34°F", pu:t('07:00'), puAct:t('07:10'), del:t('13:30'), eta:t('14:20'),
+   drv:'Dale Kowalski', ph:'(740) 555-0119', trk:'T-133', trl:'R-0412', mi:186, left:28, ping:4, hos:'6h 40m',
+   why:'Snow on I-70 E through the WV panhandle. Traffic at 25 mph for 30 miles.',
+   next:'Receiver called it in at 1:05 PM and will take him late. Just watch.',
+   log:[[t('13:05'),'Receiver (Giant Eagle DC) OK with late arrival','Jamie M.'],[t('12:20'),'Driver: "Snow coming down hard past Wheeling"','Dale Kowalski']]},
+
+  // ---- At risk ----
+  {id:'DL-48270', st:'risk', cust:'Marlow Home Goods', o:'Columbus, OH', d:'Atlanta, GA', eq:"53' Dry van", pu:t('16:00'), del:t('08:00',2), eta:null,
+   drv:null, ph:null, trk:null, trl:null, mi:571, left:571, ping:null, hos:null,
+   why:'No driver assigned. Pickup is at 4:00 PM today.',
+   next:'Lena Park (T-127) empties in Cleveland around 3:00 PM — 2h 20m deadhead.',
+   log:[[t('10:15'),'Original driver (Wes Tatum) moved to DL-48266','Jamie M.'],[t('08:02'),'Load booked, rate $1,840','Jamie M.']]},
+  {id:'DL-48241', st:'risk', cust:'Tri-State Building Supply', o:'Dayton, OH', d:'Chicago, IL', eq:"48' Flatbed", pu:t('07:30'), puAct:t('07:40'), del:t('16:00'), eta:t('16:25'),
+   drv:'Kevin Shrader', ph:'(937) 555-0175', trk:'T-119', trl:'F-0088', mi:268, left:96, ping:2, hos:'1h 43m',
+   why:'Driver hits the 11-hour driving limit at 3:30 PM, about 38 miles short of the receiver.',
+   next:'Ask the receiver for a 5:30 PM slot, or plan a 30-min break and a split.',
+   log:[[t('13:10'),'HOS warning: 11-hr limit at 3:30 PM','System'],[t('11:20'),'Driver took 30-min break at Pilot, Lebanon IN','System']]},
+  {id:'DL-48252', st:'risk', cust:'Keystone Auto Parts', o:'Marysville, OH', d:'Detroit, MI', eq:"53' Dry van", pu:t('10:00'), puAct:t('10:05'), del:t('15:30'), eta:t('15:18'),
+   drv:'Shawna Riggs', ph:'(937) 555-0128', trk:'T-126', trl:'V-2244', mi:196, left:88, ping:1, hos:'7h 30m',
+   why:'Construction on I-75 N at Toledo. Buffer down to 12 minutes.',
+   next:'Auto plant line-side delivery — no grace period. Suggest US-23 to I-94.',
+   log:[[t('13:25'),'ETA moved from 2:55 PM to 3:18 PM','System']]},
+  {id:'DL-48226', st:'risk', cust:'Hartwell Foods', o:'Grove City, OH', d:'Indianapolis, IN', eq:"53' Reefer 34°F", pu:t('11:00'), puAct:t('11:05'), del:t('17:00'), eta:t('16:40'),
+   drv:'Brian Oduya', ph:'(614) 555-0196', trk:'T-130', trl:'R-0419', mi:182, left:131, ping:2, hos:'9h 10m',
+   why:'Reefer reading 41°F, set to 34°F. Rising for 40 minutes.',
+   next:'Load is dairy. Have the driver pull over and check the unit before it hits 45°F.',
+   log:[[t('13:40'),'Reefer alarm: return air 41°F (set 34°F)','System'],[t('13:02'),'Reefer return air 36°F','System']]},
+  {id:'DL-48260', st:'risk', cust:'Marlow Home Goods', o:'Columbus, OH', d:'Charlotte, NC', eq:"53' Dry van", pu:t('11:00'), puAct:t('11:07'), del:t('07:00',1), eta:t('06:50',1),
+   drv:'Gus Pappas', ph:'(614) 555-0133', trk:'T-111', trl:'V-2215', mi:432, left:432, ping:5, hos:'10h 20m',
+   why:'Still loading at shipper — 2h 40m at the dock.',
+   next:'Has to leave by 3:00 PM to make the 7:00 AM appointment.',
+   log:[[t('12:50'),'Driver: "They\'re only half done, short on forklift drivers"','Gus Pappas'],[t('11:07'),'Checked in at shipper, door 14','System']]},
+  {id:'DL-48218', st:'risk', cust:'Allen County Steel', o:'Lima, OH', d:'Milwaukee, WI', eq:"48' Flatbed", pu:t('06:30'), puAct:t('06:25'), del:t('16:30'), eta:t('16:10'),
+   drv:'Priya Nair', ph:'(419) 555-0151', trk:'T-117', trl:'F-0091', mi:331, left:124, ping:9, hos:'3h 55m',
+   why:'Missed the 1:15 PM check call. Truck has been parked 48 min at a Pilot in Rensselaer, IN.',
+   next:'Probably a meal break, but ETA slips past 4:30 PM if she isn\'t moving by 2:05 PM.',
+   log:[[t('13:15'),'Check call missed','System'],[t('12:59'),'Truck stopped: Pilot #39, Rensselaer IN','System']]},
+
+  // ---- In transit, on time ----
+  {id:'DL-48244', st:'transit', cust:'Buckeye Paper Co.', o:'Chillicothe, OH', d:'Erie, PA', eq:"53' Dry van", pu:t('08:00'), puAct:t('07:55'), del:t('17:30'), eta:t('16:55'), drv:'Anita Vargas', ph:'(740) 555-0170', trk:'T-124', trl:'V-2238', mi:318, left:142, ping:2, hos:'6h 10m'},
+  {id:'DL-48238', st:'transit', cust:'Ohio Valley Beverage', o:'Cincinnati, OH', d:'Lexington, KY', eq:"53' Dry van", pu:t('12:00'), puAct:t('11:58'), del:t('14:30'), eta:t('14:05'), drv:'Jake Hollis', ph:'(513) 555-0102', trk:'T-129', trl:'V-2251', mi:84, left:22, ping:1, hos:'9h 40m'},
+  {id:'DL-48249', st:'transit', cust:'Keystone Auto Parts', o:'Marysville, OH', d:'Lansing, MI', eq:"53' Dry van", pu:t('09:30'), puAct:t('09:24'), del:t('16:00'), eta:t('15:20'), drv:'Tom Ellery', ph:'(937) 555-0164', trk:'T-110', trl:'V-2203', mi:214, left:97, ping:3, hos:'7h 05m'},
+  {id:'DL-48233', st:'transit', cust:'Greenfield Produce', o:'Columbus, OH', d:'Cleveland, OH', eq:"53' Reefer 36°F", pu:t('10:30'), puAct:t('10:40'), del:t('15:00'), eta:t('14:40'), drv:'Lena Park', ph:'(614) 555-0181', trk:'T-127', trl:'R-0407', mi:143, left:38, ping:2, hos:'8h 25m'},
+  {id:'DL-48256', st:'transit', cust:'Marlow Home Goods', o:'Columbus, OH', d:'St. Louis, MO', eq:"53' Dry van", pu:t('12:00'), puAct:t('12:10'), del:t('21:00'), eta:t('19:50'), drv:'Darnell Woods', ph:'(614) 555-0115', trk:'T-132', trl:'V-2260', mi:418, left:301, ping:4, hos:'9h 55m'},
+  {id:'DL-48247', st:'transit', cust:'Tri-State Building Supply', o:'Zanesville, OH', d:'Wheeling, WV', eq:"48' Flatbed", pu:t('12:30'), puAct:t('12:35'), del:t('15:00'), eta:t('14:15'), drv:'Ray Steinke', ph:'(740) 555-0147', trk:'T-105', trl:'F-0083', mi:75, left:31, ping:2, hos:'10h 05m'},
+  {id:'DL-48222', st:'transit', cust:'Lakeshore Plastics', o:'Toledo, OH', d:'Grand Rapids, MI', eq:"53' Dry van", pu:t('10:30'), puAct:t('10:28'), del:t('15:30'), eta:t('15:05'), drv:'Maria Fuentes', ph:'(419) 555-0138', trk:'T-120', trl:'V-2226', mi:172, left:64, ping:5, hos:'7h 50m'},
+  {id:'DL-48259', st:'transit', cust:'Hartwell Foods', o:'Columbus, OH', d:'Harrisburg, PA', eq:"53' Reefer 34°F", pu:t('12:00'), puAct:t('12:15'), del:t('06:00',1), eta:t('23:40'), drv:'Curtis Mabry', ph:'(614) 555-0159', trk:'T-135', trl:'R-0422', mi:410, left:352, ping:3, hos:'10h 30m'},
+  {id:'DL-48236', st:'transit', cust:'Allen County Steel', o:'Lima, OH', d:'Peoria, IL', eq:"48' Flatbed", pu:t('09:00'), puAct:t('09:12'), del:t('18:00'), eta:t('17:10'), drv:'Holly Brandt', ph:'(419) 555-0109', trk:'T-118', trl:'F-0094', mi:330, left:188, ping:6, hos:'6h 35m'},
+  {id:'DL-48250', st:'transit', cust:'Buckeye Paper Co.', o:'Chillicothe, OH', d:'Charleston, WV', eq:"53' Dry van", pu:t('11:00'), puAct:t('10:52'), del:t('16:30'), eta:t('15:45'), drv:'Omar Haddad', ph:'(740) 555-0192', trk:'T-123', trl:'V-2240', mi:160, left:92, ping:2, hos:'8h 50m'},
+  {id:'DL-48228', st:'transit', cust:'Keystone Auto Parts', o:'Marysville, OH', d:'Evansville, IN', eq:"53' Dry van", pu:t('08:30'), puAct:t('08:33'), del:t('17:00'), eta:t('16:20'), drv:'Andre Little', ph:'(937) 555-0124', trk:'T-112', trl:'V-2211', mi:310, left:161, ping:7, hos:'5h 45m'},
+  {id:'DL-48262', st:'transit', cust:'Ohio Valley Beverage', o:'Cincinnati, OH', d:'Columbus, OH', eq:"53' Dry van", pu:t('12:30'), puAct:t('12:26'), del:t('15:00'), eta:t('14:30'), drv:'Frank Russo', ph:'(513) 555-0166', trk:'T-107', trl:'V-2198', mi:107, left:49, ping:1, hos:'9h 20m'},
+  {id:'DL-48245', st:'transit', cust:'Greenfield Produce', o:'Columbus, OH', d:'Buffalo, NY', eq:"53' Reefer 34°F", pu:t('11:30'), puAct:t('11:44'), del:t('20:00'), eta:t('19:15'), drv:'Jen Whitaker', ph:'(614) 555-0177', trk:'T-128', trl:'R-0415', mi:326, left:240, ping:3, hos:'9h 05m'},
+  {id:'DL-48231', st:'transit', cust:'Marlow Home Goods', o:'Columbus, OH', d:'Knoxville, TN', eq:"53' Dry van", pu:t('12:30'), puAct:t('12:48'), del:t('08:00',1), eta:t('22:30'), drv:'Mike Daugherty', ph:'(614) 555-0105', trk:'T-116', trl:'V-2219', mi:377, left:310, ping:4, hos:'10h 15m'},
+
+  // ---- At pickup ----
+  {id:'DL-48264', st:'atpu', cust:'Hartwell Foods', o:'Grove City, OH', d:'Chicago, IL', eq:"53' Reefer 34°F", pu:t('13:00'), arr:t('12:40'), del:t('05:00',1), drv:'Tony Lutz', ph:'(614) 555-0148', trk:'T-131', trl:'R-0410', mi:356, left:356, ping:2, hos:'11h 00m', stopNote:'Loading, door 6'},
+  {id:'DL-48266', st:'atpu', cust:'Lakeshore Plastics', o:'Toledo, OH', d:'Cleveland, OH', eq:"53' Dry van", pu:t('13:30'), arr:t('13:22'), del:t('17:00'), drv:'Wes Tatum', ph:'(419) 555-0183', trk:'T-109', trl:'V-2195', mi:115, left:115, ping:1, hos:'9h 30m', stopNote:'Checked in, waiting for door'},
+  {id:'DL-48261', st:'atpu', cust:'Tri-State Building Supply', o:'Dayton, OH', d:'Cincinnati, OH', eq:"48' Flatbed", pu:t('14:00'), arr:t('13:41'), del:t('17:30'), drv:'Nikki Jordan', ph:'(937) 555-0131', trk:'T-122', trl:'F-0086', mi:54, left:54, ping:1, hos:'10h 40m', stopNote:'Checked in early'},
+  {id:'DL-48268', st:'atpu', cust:'Allen County Steel', o:'Lima, OH', d:'Gary, IN', eq:"48' Flatbed", pu:t('13:00'), arr:t('12:52'), del:t('18:30'), drv:'Sam Okafor', ph:'(419) 555-0112', trk:'T-104', trl:'F-0079', mi:178, left:178, ping:3, hos:'10h 50m', stopNote:'Loaded, tarping'},
+  {id:'DL-48263', st:'atpu', cust:'Buckeye Paper Co.', o:'Chillicothe, OH', d:'Indianapolis, IN', eq:"53' Dry van", pu:t('12:30'), arr:t('12:24'), del:t('18:00'), drv:'Carl Benning', ph:'(740) 555-0156', trk:'T-125', trl:'V-2246', mi:197, left:197, ping:2, hos:'10h 25m', stopNote:'Loaded, signing BOL'},
+
+  // ---- At delivery ----
+  {id:'DL-48219', st:'atdel', cust:'Keystone Auto Parts', o:'Marysville, OH', d:'Toledo, OH', eq:"53' Dry van", pu:t('09:00'), puAct:t('08:56'), del:t('13:30'), arr:t('13:12'), drv:'Tasha Grimes', ph:'(937) 555-0189', trk:'T-113', trl:'V-2209', mi:118, left:0, ping:2, hos:'7h 15m', stopNote:'Unloading, door 22'},
+  {id:'DL-48224', st:'atdel', cust:'Greenfield Produce', o:'Columbus, OH', d:'Dayton, OH', eq:"53' Reefer 34°F", pu:t('10:00'), puAct:t('10:04'), del:t('13:00'), arr:t('12:51'), drv:'Luis Ortega', ph:'(614) 555-0127', trk:'T-134', trl:'R-0401', mi:72, left:0, ping:3, hos:'8h 40m', stopNote:'Unloading, lumper on site'},
+  {id:'DL-48214', st:'atdel', cust:'Ohio Valley Beverage', o:'Cincinnati, OH', d:'Dayton, OH', eq:"53' Dry van", pu:t('11:30'), puAct:t('11:28'), del:t('13:45'), arr:t('13:38'), drv:'Becky Saylor', ph:'(513) 555-0144', trk:'T-106', trl:'V-2186', mi:54, left:0, ping:1, hos:'9h 45m', stopNote:'Checked in'},
+
+  // ---- Delivered ----
+  {id:'DL-48201', st:'done', cust:'Hartwell Foods', o:'Columbus, OH', d:'Akron, OH', eq:"53' Reefer 34°F", pu:t('04:30'), puAct:t('04:26'), del:t('08:00'), arr:t('07:48'), drv:'Eddie Ramos', ph:'(614) 555-0171', trk:'T-101', trl:'R-0398', mi:126, left:0, pod:true},
+  {id:'DL-48203', st:'done', cust:'Buckeye Paper Co.', o:'Chillicothe, OH', d:'Pittsburgh, PA', eq:"53' Dry van", pu:t('04:00'), puAct:t('03:58'), del:t('09:00'), arr:t('08:41'), drv:'Kyle Marsh', ph:'(740) 555-0135', trk:'T-102', trl:'V-2180', mi:224, left:0, pod:true},
+  {id:'DL-48207', st:'done', cust:'Marlow Home Goods', o:'Columbus, OH', d:'Indianapolis, IN', eq:"53' Dry van", pu:t('05:30'), puAct:t('05:41'), del:t('10:00'), arr:t('10:12'), drv:'Denise Cobb', ph:'(614) 555-0198', trk:'T-103', trl:'V-2183', mi:175, left:0, pod:false},
+  {id:'DL-48209', st:'done', cust:'Lakeshore Plastics', o:'Toledo, OH', d:'Detroit, MI', eq:"53' Dry van", pu:t('07:00'), puAct:t('06:55'), del:t('09:30'), arr:t('09:05'), drv:'Pete Varga', ph:'(419) 555-0122', trk:'T-115', trl:'V-2201', mi:60, left:0, pod:true},
+  {id:'DL-48210', st:'done', cust:'Tri-State Building Supply', o:'Dayton, OH', d:'Louisville, KY', eq:"48' Flatbed", pu:t('06:00'), puAct:t('06:03'), del:t('11:00'), arr:t('10:46'), drv:'Hector Ruiz', ph:'(937) 555-0113', trk:'T-136', trl:'F-0081', mi:188, left:0, pod:true},
+  {id:'DL-48211', st:'done', cust:'Allen County Steel', o:'Lima, OH', d:'Columbus, OH', eq:"48' Flatbed", pu:t('08:00'), puAct:t('07:52'), del:t('11:30'), arr:t('11:20'), drv:'Ruth Ann Snyder', ph:'(419) 555-0168', trk:'T-137', trl:'F-0090', mi:104, left:0, pod:false},
+  {id:'DL-48216', st:'done', cust:'Greenfield Produce', o:'Columbus, OH', d:'Cincinnati, OH', eq:"53' Reefer 36°F", pu:t('08:30'), puAct:t('08:38'), del:t('12:00'), arr:t('11:52'), drv:'Glen Hostetler', ph:'(614) 555-0153', trk:'T-138', trl:'R-0403', mi:107, left:0, pod:true},
+
+  // ---- Unassigned (not urgent) ----
+  {id:'DL-48271', st:'open', cust:'Keystone Auto Parts', o:'Marysville, OH', d:'Lexington, KY', eq:"53' Dry van", pu:t('07:00',1), del:t('12:00',1), drv:null, ph:null, mi:196, left:196},
+];
+
+const STATUS = {
+  late:{label:'Late', cls:'late'}, risk:{label:'At risk', cls:'risk'},
+  transit:{label:'In transit', cls:'transit'}, atpu:{label:'At shipper', cls:'atpu'},
+  atdel:{label:'At receiver', cls:'atdel'}, done:{label:'Delivered', cls:'done'}, open:{label:'Unassigned', cls:'open'},
+};
+
+const TABS = [
+  {key:'rest',    label:'Everything else', test:l => l.st !== 'late' && l.st !== 'risk'},
+  {key:'transit', label:'In transit',  test:l => l.st === 'transit'},
+  {key:'atpu',    label:'At shipper',  test:l => l.st === 'atpu'},
+  {key:'atdel',   label:'At receiver', test:l => l.st === 'atdel'},
+  {key:'done',    label:'Delivered',   test:l => l.st === 'done'},
+  {key:'all',     label:'All loads',   test:() => true},
+];
+
+const state = {tab:'rest', q:'', sel:null};
+
+/* ---------- Formatting ---------- */
+function fmt(min){
+  if (min == null) return '—';
+  const day = Math.floor(min/1440), m = ((min%1440)+1440)%1440;
+  let h = Math.floor(m/60); const mm = String(m%60).padStart(2,'0');
+  const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return `${h}:${mm} ${ap}` + (day === 1 ? ' Sun' : day === 2 ? ' Mon' : '');
+}
+function dur(min){
+  min = Math.abs(min);
+  const h = Math.floor(min/60), m = min%60;
+  return h ? `${h}h ${String(m).padStart(2,'0')}m` : `${m}m`;
+}
+function ago(m){ if (m == null) return '—'; return m < 60 ? `${m}m ago` : `${dur(m)} ago`; }
+function initials(n){ return n.split(' ').map(p => p[0]).slice(0,2).join(''); }
+const telHref = ph => 'tel:+1' + ph.replace(/\D/g,'');
+const smsHref = ph => 'sms:+1' + ph.replace(/\D/g,'');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const I = {
+  phone:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  msg:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  user:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M19 3v4M17 5h4"/></svg>',
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+
+/* ---------- Derived ---------- */
+function lateBy(l){
+  if (l.st === 'late') return l.eta != null ? l.eta - l.del : nowMin() - l.del;
+  return null;
+}
+function riskTag(l){
+  if (!l.drv) return `Pickup in ${dur(l.pu - nowMin())}`;
+  if (l.eta != null && l.eta > l.del) return `Projected +${dur(l.eta - l.del)}`;
+  if (l.eta != null) return `${dur(l.del - l.eta)} buffer`;
+  return 'At risk';
+}
+function matches(l){
+  if (!state.q) return true;
+  const hay = [l.id, l.cust, l.o, l.d, l.drv, l.trk, l.ph].join(' ').toLowerCase();
+  return state.q.split(/\s+/).every(w => hay.includes(w));
+}
+
+/* ---------- Render: summary ---------- */
+function renderSummary(){
+  const c = s => LOADS.filter(l => l.st === s).length;
+  document.getElementById('s-late').textContent = c('late');
+  document.getElementById('s-risk').textContent = c('risk');
+  document.getElementById('s-move').textContent = c('transit');
+  document.getElementById('s-stop').textContent = c('atpu') + c('atdel');
+  document.getElementById('s-done').textContent = c('done');
+  document.getElementById('s-open').textContent = c('open') + LOADS.filter(l => l.st === 'risk' && !l.drv).length;
+  document.getElementById('s-total').textContent = `${LOADS.length} loads on the board · ${LOADS.filter(l=>l.drv).length} drivers out`;
+  document.getElementById('clock').innerHTML = `Sat, Dec 12 · <b>${fmt(nowMin())}</b> CT`;
+}
+
+/* ---------- Render: attention ---------- */
+function card(l){
+  const late = l.st === 'late';
+  const tag = late
+    ? (l.eta == null ? `Late ${dur(nowMin() - l.del)}+` : `Late +${dur(lateBy(l))}`)
+    : riskTag(l);
+  const times = l.drv
+    ? `Appt ${fmt(l.del)} · ETA ${l.eta == null ? '<b style="color:var(--late)">unknown</b>' : fmt(l.eta)}`
+    : `Pickup ${fmt(l.pu)}`;
+  const stale = l.ping != null && l.ping >= 30;
+  const driver = l.drv ? `
+      <div class="who">
+        <div class="name">${esc(l.drv)}</div>
+        <div class="meta num">${l.trk} · ${l.ph} · <span class="${stale?'ago stale':''}">ping ${ago(l.ping)}</span></div>
+        ${l.contact ? `<div class="contacted">✓ ${l.contact}</div>` : ''}
+      </div>
+      <a class="btn primary" href="${telHref(l.ph)}" data-act="call" data-id="${l.id}">${I.phone}Call</a>
+      <a class="btn" href="${smsHref(l.ph)}" data-act="text" data-id="${l.id}">${I.msg}Text</a>`
+    : `
+      <div class="who"><div class="name" style="color:var(--risk)">No driver</div><div class="meta">${l.eq} · ${l.mi} mi</div>
+        ${l.contact ? `<div class="contacted">✓ ${l.contact}</div>` : ''}</div>
+      <button class="btn warn" data-act="assign" data-id="${l.id}">${I.user}Assign driver</button>`;
+  return `
+  <article class="card ${l.st} ${state.sel===l.id?'sel':''}" data-open="${l.id}">
+    <div class="card-top">
+      <span class="chip ${l.st}">${tag}</span>
+      <span class="id num">${l.id}</span>
+      <span class="cust">${esc(l.cust)}</span>
+    </div>
+    <div class="lane">${esc(l.o)} → ${esc(l.d)} <span style="color:var(--ink-3)">· <span class="num">${times}</span></span></div>
+    <div class="why">${esc(l.why)}</div>
+    <div class="next"><b>Next:</b> ${esc(l.next)}</div>
+    <div class="driver-row">${driver}</div>
+  </article>`;
+}
+function renderAttention(){
+  const late = LOADS.filter(l => l.st === 'late' && matches(l)).sort((a,b) => (lateBy(b)??999) - (lateBy(a)??999));
+  const risk = LOADS.filter(l => l.st === 'risk' && matches(l));
+  let html = '';
+  if (late.length) html += `<div class="group-label">Late · ${late.length}</div>` + late.map(card).join('');
+  if (risk.length) html += `<div class="group-label">At risk · ${risk.length}</div>` + risk.map(card).join('');
+  if (!html) html = `<div class="empty">${state.q ? 'No flagged loads match your search.' : 'Nothing late or at risk.'}</div>`;
+  document.getElementById('cards').innerHTML = html;
+  const open = LOADS.filter(l => (l.st==='late'||l.st==='risk') && !l.contact).length;
+  document.getElementById('attn-sub').textContent = open ? `${open} not yet handled` : 'all handled';
+}
+
+/* ---------- Render: table ---------- */
+function statusCell(l){
+  const s = STATUS[l.st];
+  let sub = '';
+  if (l.st === 'atpu' || l.st === 'atdel') sub = l.stopNote;
+  else if (l.st === 'done') sub = l.pod ? 'POD received' : '<span style="color:var(--risk)">POD missing</span>';
+  else if (l.st === 'open') sub = `Pickup ${fmt(l.pu)}`;
+  else if (l.st === 'transit') sub = `${l.left} mi to go`;
+  else if (l.st === 'late' || l.st === 'risk') sub = l.st === 'late' ? (l.eta==null?'No ping':`+${dur(lateBy(l))}`) : riskTag(l);
+  return `<span class="chip ${s.cls}">${s.label}</span>${sub?`<div class="sub" style="margin-top:3px">${sub}</div>`:''}`;
+}
+function apptCell(l){
+  if (l.st === 'done'){
+    const d = l.arr - l.del;
+    return `${fmt(l.del)}<div class="sub" style="${d>0?'color:var(--late)':''}">Delivered ${fmt(l.arr)}${d>0?` (+${d}m)`:''}</div>`;
+  }
+  if (l.st === 'atdel') return `${fmt(l.del)}<div class="sub">Arrived ${fmt(l.arr)}</div>`;
+  if (l.st === 'atpu') return `${fmt(l.del)}<div class="sub">Pickup ${fmt(l.pu)}</div>`;
+  if (l.st === 'open' || !l.drv) return `${fmt(l.del)}<div class="sub">—</div>`;
+  const buf = l.eta == null ? null : l.del - l.eta;
+  return `${fmt(l.del)}<div class="sub" style="${buf!=null&&buf<0?'color:var(--late)':''}">ETA ${fmt(l.eta)}</div>`;
+}
+function progressCell(l){
+  if (l.st === 'done') return `<span class="bar"><i style="width:100%;background:var(--ok)"></i></span><span class="sub">${l.mi} mi</span>`;
+  if (!l.drv || l.st === 'atpu') return `<span class="bar"><i style="width:0"></i></span><span class="sub">${l.mi} mi</span>`;
+  const pct = Math.round((1 - l.left/l.mi)*100);
+  return `<span class="bar"><i style="width:${pct}%"></i></span><span class="sub num">${l.mi - l.left}/${l.mi} mi</span>`;
+}
+function renderTabs(){
+  const pool = LOADS.filter(matches);
+  document.getElementById('tabs').innerHTML = TABS.map(tb =>
+    `<button class="tab ${state.tab===tb.key?'on':''}" data-tab="${tb.key}">${tb.label}<span class="n num">${pool.filter(tb.test).length}</span></button>`).join('');
+}
+function renderTable(){
+  const tab = TABS.find(x => x.key === state.tab);
+  const order = {late:0,risk:1,open:2,atpu:3,transit:4,atdel:5,done:6};
+  const rows = LOADS.filter(l => tab.test(l) && matches(l))
+    .sort((a,b) => order[a.st]-order[b.st] || (a.st==='done' ? b.arr-a.arr : (a.eta??a.del)-(b.eta??b.del)));
+  document.getElementById('rows').innerHTML = rows.length ? rows.map(l => `
+    <tr data-open="${l.id}" class="${state.sel===l.id?'sel':''}">
+      <td><span class="id num">${l.id}</span><div class="sub">${l.eq.replace(/ \d+°F/,'')}</div></td>
+      <td>${statusCell(l)}</td>
+      <td title="${esc(l.cust)}">${esc(l.cust)}</td>
+      <td>${esc(l.o)} → ${esc(l.d)}</td>
+      <td class="num">${apptCell(l)}</td>
+      <td>${progressCell(l)}</td>
+      <td>${l.drv ? `<div style="display:flex;align-items:center;gap:6px">
+            <div style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis">${esc(l.drv)}<div class="sub num">${l.trk}</div></div>
+            ${l.st!=='done'?`<a class="icon-btn" title="Call ${esc(l.drv)} ${l.ph}" href="${telHref(l.ph)}" data-act="call" data-id="${l.id}">${I.phone}</a>`:''}
+          </div>` : `<span class="sub">Not assigned</span>`}</td>
+      <td class="num"><span class="ago ${l.ping>=30?'stale':''}">${l.st==='done'||l.ping==null?'—':ago(l.ping).replace(' ago','')}</span></td>
+    </tr>`).join('') : `<tr><td colspan="8" class="empty">No loads match.</td></tr>`;
+}
+
+/* ---------- Drawer ---------- */
+function stopsHtml(l){
+  const n = nowMin();
+  const puDone = l.puAct != null || l.st === 'done';
+  const delDone = l.st === 'done';
+  const puCur = l.st === 'atpu', delCur = l.st === 'atdel';
+  const puLine = l.puAct != null ? `Departed · appt ${fmt(l.pu)}, in ${fmt(l.puAct)}` :
+                 l.st === 'atpu' ? `Arrived ${fmt(l.arr)} · appt ${fmt(l.pu)} · ${esc(l.stopNote)}` : `Appt ${fmt(l.pu)}`;
+  const delLine = l.st === 'done' ? `Delivered ${fmt(l.arr)} · appt ${fmt(l.del)}` :
+                  l.st === 'atdel' ? `Arrived ${fmt(l.arr)} · appt ${fmt(l.del)} · ${esc(l.stopNote)}` :
+                  `Appt ${fmt(l.del)} · ETA ${l.eta == null ? (l.drv ? 'unknown' : '—') : fmt(l.eta)}`;
+  const mid = (l.st==='transit'||l.st==='late'||l.st==='risk') && l.puAct != null
+    ? `<div class="stop cur"><div class="h"><b>On the road</b><span class="num">${l.left} mi left</span></div><div class="p">Last ping ${ago(l.ping)}</div></div>` : '';
+  return `<div class="stops">
+    <div class="stop ${puDone?'done':puCur?'cur':''}"><div class="h"><b>Pickup · ${esc(l.o)}</b></div><div class="p num">${puLine}</div></div>
+    ${mid}
+    <div class="stop ${delDone?'done':delCur?'cur':''}"><div class="h"><b>Delivery · ${esc(l.d)}</b></div><div class="p num">${delLine}</div></div>
+  </div>`;
+}
+function logFor(l){
+  if (!l.log){
+    l.log = [];
+    if (l.st === 'done') l.log.push([l.arr, l.pod ? 'Delivered, POD uploaded' : 'Delivered — POD not uploaded yet', 'System']);
+    if (l.st === 'atdel' || l.st === 'atpu') l.log.push([l.arr, `Checked in at ${l.st==='atdel'?'receiver':'shipper'}`, 'System']);
+    if (l.puAct != null) l.log.push([l.puAct, 'Picked up', 'System']);
+    if (l.drv) l.log.push([Math.min(l.pu, l.puAct ?? l.pu) - 75, `Dispatched to ${l.drv}`, 'Jamie M.']);
+    else l.log.push([t('09:00'), 'Load booked', 'Jamie M.']);
+    l.log.sort((a,b) => b[0]-a[0]);
+  }
+  return l.log;
+}
+function renderDrawer(){
+  const dr = document.getElementById('drawer');
+  const l = LOADS.find(x => x.id === state.sel);
+  document.getElementById('scrim').classList.toggle('on', !!l);
+  dr.classList.toggle('on', !!l);
+  if (!l) return;
+  const s = STATUS[l.st];
+  const problem = (l.st==='late'||l.st==='risk') ? `
+    <div class="problem ${l.st}">
+      <div class="t">${l.st==='late' ? (l.eta==null ? 'Late — ETA unknown' : `Late by ${dur(lateBy(l))}`) : riskTag(l)}</div>
+      <div>${esc(l.why)}</div>
+      <div class="s"><b>Next:</b> ${esc(l.next)}</div>
+    </div>` : '';
+  const driver = l.drv ? `
+    <div class="drv">
+      <div class="avatar">${initials(l.drv)}</div>
+      <div class="info"><div class="name">${esc(l.drv)}</div><div class="meta num">${l.ph} · Truck ${l.trk} · Trailer ${l.trl}</div></div>
+      <div class="acts">
+        <a class="btn primary" href="${telHref(l.ph)}" data-act="call" data-id="${l.id}">${I.phone}Call</a>
+        <a class="btn" href="${smsHref(l.ph)}" data-act="text" data-id="${l.id}">${I.msg}Text</a>
+      </div>
+    </div>` : `
+    <div class="drv"><div class="avatar">?</div><div class="info"><div class="name">No driver assigned</div><div class="meta">Pickup ${fmt(l.pu)}</div></div>
+      <button class="btn warn" data-act="assign" data-id="${l.id}">${I.user}Assign driver</button></div>`;
+  dr.innerHTML = `
+    <div class="d-head">
+      <div class="row1"><h3 class="num">${l.id}</h3><span class="chip ${s.cls}">${s.label}</span>
+        <button class="icon-btn close" data-act="close" title="Close (Esc)">${I.x}</button></div>
+      <div class="lane">${esc(l.cust)} · ${esc(l.o)} → ${esc(l.d)}</div>
+    </div>
+    <div class="d-body">
+      ${problem}
+      <div class="sec"><h4>Driver</h4>${driver}</div>
+      <div class="sec"><div class="kv num">
+        <div><div class="k">Equipment</div><div class="v">${l.eq}</div></div>
+        <div><div class="k">Miles</div><div class="v">${l.mi} total${l.left && l.left<l.mi ? ` · ${l.left} left`:''}</div></div>
+        <div><div class="k">Hours left (HOS)</div><div class="v" style="${l.hos && parseInt(l.hos)<2?'color:var(--late)':''}">${l.hos ?? '—'}</div></div>
+      </div></div>
+      <div class="sec"><h4>Stops</h4>${stopsHtml(l)}</div>
+      <div class="sec"><h4>Activity</h4>
+        <form class="note-in" data-note="${l.id}"><input name="n" placeholder="Add a note (e.g. receiver moved appt to 3:30)"><button class="btn">Add</button></form>
+        <div class="log">${logFor(l).map(e => `<div class="e"><div class="tm num">${fmt(e[0])}</div><div>${esc(e[1])}<div class="by">${esc(e[2])}</div></div></div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="d-foot">
+      ${(l.st==='late'||l.st==='risk') ? `<button class="btn" data-act="notify" data-id="${l.id}">Send customer update</button>` : ''}
+      ${(l.st==='late'||l.st==='risk') ? `<button class="btn" data-act="resolve" data-id="${l.id}">Mark resolved</button>` : ''}
+      <span style="flex:1"></span>
+      <button class="btn" data-act="close">Close</button>
+    </div>`;
+}
+
+/* ---------- Actions ---------- */
+function addLog(l, text, by='Jamie M.'){ logFor(l).unshift([nowMin(), text, by]); }
+function act(kind, id){
+  const l = LOADS.find(x => x.id === id);
+  if (!l) return;
+  const tm = fmt(nowMin());
+  if (kind === 'call'){ addLog(l, `Called ${l.drv}`); l.contact = `Called ${tm}`; }
+  if (kind === 'text'){ addLog(l, `Texted ${l.drv}`); l.contact = `Texted ${tm}`; }
+  if (kind === 'notify'){ addLog(l, `Sent ETA update to ${l.cust}`); l.contact = (l.contact ? l.contact + ' · ' : '') + `Customer updated ${tm}`; }
+  if (kind === 'assign'){
+    Object.assign(l, {drv:'Lena Park', ph:'(614) 555-0181', trk:'T-127', trl:'V-2253', ping:2, hos:'8h 25m', eta:t('06:30',2),
+      why:'Driver just assigned. Deadhead from Cleveland, ETA to shipper 4:10 PM.', next:'Call shipper to confirm they\'ll load at 4:10 PM.'});
+    addLog(l, 'Assigned to Lena Park (T-127)');
+    l.contact = `Assigned ${tm}`;
+  }
+  if (kind === 'resolve'){
+    addLog(l, 'Marked resolved');
+    l.st = l.st === 'risk' && l.puAct == null && l.left === l.mi ? (l.drv ? 'atpu' : 'open') : 'transit';
+    if (l.st === 'atpu'){ l.arr = l.arr ?? l.pu; l.stopNote = l.stopNote ?? 'At shipper'; }
+  }
+  renderAll();
+}
+function renderAll(){ renderSummary(); renderAttention(); renderTabs(); renderTable(); renderDrawer(); }
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]');
+  if (a){
+    const k = a.dataset.act;
+    if (k === 'close'){ state.sel = null; renderAll(); return; }
+    if (k !== 'call' && k !== 'text') e.preventDefault();
+    e.stopPropagation();
+    act(k, a.dataset.id);
+    return;
+  }
+  const tab = e.target.closest('[data-tab]');
+  if (tab){ state.tab = tab.dataset.tab; renderTabs(); renderTable(); return; }
+  const open = e.target.closest('[data-open]');
+  if (open){ state.sel = open.dataset.open; renderAll(); return; }
+  if (e.target.id === 'scrim'){ state.sel = null; renderAll(); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-note]');
+  if (!f) return;
+  e.preventDefault();
+  const v = f.n.value.trim();
+  if (!v) return;
+  addLog(LOADS.find(x => x.id === f.dataset.note), v);
+  renderDrawer();
+  document.querySelector('#drawer input[name=n]').focus();
+});
+document.getElementById('q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); renderAttention(); renderTabs(); renderTable(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.sel){ state.sel = null; renderAll(); }
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT'){ e.preventDefault(); document.getElementById('q').focus(); }
+});
+setInterval(renderSummary, 30000);
+
+renderAll();
+</script>
+</body>
+</html>

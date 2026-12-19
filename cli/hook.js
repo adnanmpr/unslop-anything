@@ -11,8 +11,8 @@ const usage = `Usage:
   npx unslop-anything hook --project   the same for this project only, on every UI file
   npx unslop-anything hook --remove    take the hook out again (add --project for this project)`;
 
-const ours = (entry) =>
-  Array.isArray(entry && entry.hooks) && entry.hooks.some((h) => typeof h.command === "string" && /unslop-anything/.test(h.command) && /hook\.js/.test(h.command));
+const ours = (hook) =>
+  hook && typeof hook.command === "string" && /unslop-anything/.test(hook.command) && /hook\.js/.test(hook.command);
 
 module.exports = function hook(args) {
   if (args.includes("--help") || args.includes("-h")) {
@@ -26,7 +26,14 @@ module.exports = function hook(args) {
   }
   const project = args.includes("--project");
   const remove = args.includes("--remove");
-  const home = os.homedir();
+  let home = "";
+  if (!project) {
+    try {
+      home = os.homedir();
+    } catch {
+      home = "";
+    }
+  }
   if (!project && (!home || !path.isAbsolute(home))) {
     console.error("Could not find your home folder. Set HOME (USERPROFILE on Windows) to an absolute path.");
     return 1;
@@ -49,12 +56,28 @@ module.exports = function hook(args) {
     }
   }
 
-  const hooks = settings.hooks && typeof settings.hooks === "object" ? settings.hooks : {};
-  const list = Array.isArray(hooks.PostToolUse) ? hooks.PostToolUse : [];
-  const others = list.filter((entry) => !ours(entry));
+  // A hooks array or a PostToolUse object would lose entries when rewritten (#1304).
+  if (settings.hooks !== undefined && (!settings.hooks || typeof settings.hooks !== "object" || Array.isArray(settings.hooks))) {
+    console.error(`hooks in ${settingsPath} is not an object, so the file was left alone.`);
+    return 1;
+  }
+  const hooks = settings.hooks || {};
+  if (hooks.PostToolUse !== undefined && !Array.isArray(hooks.PostToolUse)) {
+    console.error(`hooks.PostToolUse in ${settingsPath} is not a list, so the file was left alone.`);
+    return 1;
+  }
+  const list = hooks.PostToolUse || [];
+  let removed = false;
+  const others = list.flatMap((entry) => {
+    if (!Array.isArray(entry && entry.hooks)) return [entry];
+    const remaining = entry.hooks.filter((hook) => !ours(hook));
+    if (remaining.length === entry.hooks.length) return [entry];
+    removed = true;
+    return remaining.length ? [{ ...entry, hooks: remaining }] : [];
+  });
 
   if (remove) {
-    if (others.length === list.length) {
+    if (!removed) {
       console.log(`No unslop-anything hook in ${settingsPath}.`);
       return 0;
     }
