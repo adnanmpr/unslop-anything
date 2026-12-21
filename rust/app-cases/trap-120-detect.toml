@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "ılık ırmak", "--include-tests", "--json"]
+status.code = 1
+fs.sandbox = true

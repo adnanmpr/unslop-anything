@@ -1,0 +1,4 @@
+Usage:
+  npx unslop-anything hook             run the detector after each edit Claude Code makes, in projects with a .unslop-anything folder
+  npx unslop-anything hook --project   the same for this project only, on every UI file
+  npx unslop-anything hook --remove    take the hook out again (add --project for this project)

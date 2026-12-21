@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "targets": [
+    "test/fixtures/clean-web"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean-web/Card.svelte",
+      "file": "test/fixtures/clean-web/Card.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "on:click select",
+      "line": 6,
+      "file": "test/fixtures/clean-web/Card.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean-web/Hero.astro",
+      "file": "test/fixtures/clean-web/Hero.astro",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/pricing",
+      "line": 7,
+      "file": "test/fixtures/clean-web/Hero.astro"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean-web/Ionic.html",
+      "file": "test/fixtures/clean-web/Ionic.html",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean-web/Page.tsx",
+      "file": "test/fixtures/clean-web/Page.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick purge",
+      "line": 14,
+      "file": "test/fixtures/clean-web/Page.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean-web/Pricing.vue",
+      "file": "test/fixtures/clean-web/Pricing.vue",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "@click select",
+      "line": 4,
+      "file": "test/fixtures/clean-web/Pricing.vue"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean-web/styles.css",
+      "file": "test/fixtures/clean-web/styles.css",
+      "line": 1
+    }
+  ]
+}

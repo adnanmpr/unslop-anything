@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "test/fixtures/slop"]
+status.code = 2
+fs.sandbox = true

@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["record", "日本語", "--json", "--file", "out-clean.json"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "filesScanned": 6,
+  "unreadable": [],
+  "skipped": [],
+  "findings": [
+    {
+      "rule": "hover-only",
+      "family": "native-fit",
+      "severity": "minor",
+      "file": "test/fixtures/clean-web/styles.css",
+      "line": 1,
+      "snippet": "a:hover {",
+      "message": "Hover behavior in a touch app. Nobody hovers on a phone.",
+      "fix": "Make the information or control visible without hover, or guard it with @media (hover: hover) for pointer devices only."
+    }
+  ]
+}

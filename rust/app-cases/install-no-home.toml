@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["--dir", "~/skills"]
+env.add.HOME = ""
+status.code = 1
+fs.sandbox = true

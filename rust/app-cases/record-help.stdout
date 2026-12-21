@@ -1,0 +1,6 @@
+Usage:
+  node record.js [paths...]           record the wiring before a treatment
+  node record.js --check [paths...]   check that nothing recorded went missing
+Options:
+  --file <path>   where the record lives (default .unslop-anything/wiring.json)
+  --json          print the result as JSON

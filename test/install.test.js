@@ -521,6 +521,9 @@ test("an empty home folder is an error, not the current folder", () => {
     const project = install(["--project", "--agent", "claude"], { home: "", cwd });
     assert.strictEqual(project.status, 0);
     assert.ok(fs.existsSync(path.join(cwd, ".claude", "skills", "unslop-anything", "SKILL.md")));
+    const projectDefault = install(["--project"], { home: "", cwd });
+    assert.strictEqual(projectDefault.status, 0);
+    assert.ok(fs.existsSync(path.join(cwd, ".claude", "skills", "unslop-anything", "SKILL.md")));
     const dir = install(["--dir", path.join(cwd, "d")], { home: "", cwd });
     assert.strictEqual(dir.status, 0);
   } finally {

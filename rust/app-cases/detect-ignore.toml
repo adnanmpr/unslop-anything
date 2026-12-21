@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "test/fixtures/slop", "--ignore", "oops-error, em-dash", "--json"]
+status.code = 2
+fs.sandbox = true

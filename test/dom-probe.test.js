@@ -446,3 +446,312 @@ test("dom-probe ignores empty or whitespace-only vocab entries", (t) => {
   const out = require(probePath)({ vocab: ["", "   "] });
   assert.deepStrictEqual(out.copy, []);
 });
+
+test("dom-probe handles null document.body and documentElement when root is given", (t) => {
+  const root = {
+    querySelectorAll: () => [],
+  };
+  globalThis.getComputedStyle = () => ({});
+  globalThis.document = {
+    querySelector: (sel) => (sel === "#panel" ? root : null),
+    getElementById: () => null,
+    documentElement: null,
+    body: null,
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)({ root: "#panel" });
+  assert.strictEqual(out.pageOverflow, 0);
+  assert.deepStrictEqual(out.overflowOffenders, []);
+});
+
+test("dom-probe omits trailing dot in label when className is whitespace-only", (t) => {
+  const el = {
+    tagName: "DIV",
+    className: "   ",
+    children: [],
+    textContent: "",
+    getAttribute: () => null,
+    getBoundingClientRect: () => ({ width: 50, height: 20, right: 500 }),
+    closest: () => null,
+    parentElement: null,
+  };
+  globalThis.innerWidth = 400;
+  globalThis.getComputedStyle = () => ({ visibility: "visible", display: "block", position: "static" });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 500 },
+    body: { querySelectorAll: (sel) => (sel === "*" ? [el] : []) },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.innerWidth;
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.strictEqual(out.overflowOffenders[0], "div right=500 static");
+});
+
+test("dom-probe treats missing or non-numeric opacity as 1 in contrast checks", (t) => {
+  const parent = {
+    tagName: "P",
+    parentElement: null,
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
+  };
+  let seen = 0;
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "block",
+    fontSize: "14px",
+    fontWeight: "400",
+    color: "rgb(200, 200, 200)",
+    backgroundColor: "rgb(255, 255, 255)",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: () => [] },
+    createTreeWalker: () => ({
+      nextNode: () => (seen++ === 0 ? { nodeValue: "Low contrast", parentElement: parent } : null),
+    }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.strictEqual(out.contrastFailTotal, 1);
+});
+
+test("dom-probe treats keyword bold fontWeight as large text for contrast", (t) => {
+  const parent = {
+    tagName: "H2",
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 80, height: 24, right: 80 }),
+  };
+  let seen = 0;
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "block",
+    fontSize: "19px",
+    fontWeight: "bold",
+    color: "rgb(148, 148, 148)",
+    backgroundColor: "rgb(255, 255, 255)",
+    opacity: "1",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: () => [] },
+    createTreeWalker: () => ({
+      nextNode: () => (seen++ === 0 ? { nodeValue: "Heading", parentElement: parent } : null),
+    }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.deepStrictEqual(out.contrastFails, []);
+});
+
+test("dom-probe parses percentage channels and alpha in rgb() and color(srgb ...)", (t) => {
+  const parent = {
+    tagName: "P",
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
+  };
+  let seen = 0;
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "block",
+    fontSize: "16px",
+    fontWeight: "400",
+    color: "rgb(0 0 0 / 50%)",
+    backgroundColor: "color(srgb 100% 100% 100% / 100%)",
+    opacity: "1",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: () => [] },
+    createTreeWalker: () => ({
+      nextNode: () => (seen++ === 0 ? { nodeValue: "Muted text", parentElement: parent } : null),
+    }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.strictEqual(out.contrastFailTotal, 1);
+  assert.strictEqual(out.contrastFails.length, 1);
+  assert.strictEqual(out.contrastFails[0].ratio, 3.98);
+});
+
+test("dom-probe does not report unnamed buttons or links in dupNames", (t) => {
+  const mkBtn = (label) => ({
+    tagName: "BUTTON",
+    textContent: label,
+    outerHTML: `<button>${label}</button>`,
+    getAttribute: () => null,
+    getBoundingClientRect: () => ({ width: 40, height: 32, right: 40 }),
+    closest: () => null,
+    matches: () => false,
+  });
+  const btns = [mkBtn(""), mkBtn(""), mkBtn("Save"), mkBtn("Save")];
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "inline-block",
+    cursor: "default",
+    textOverflow: "clip",
+    opacity: "1",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: {
+      querySelectorAll: (sel) => (sel.indexOf("button") === 0 ? btns : []),
+    },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.deepStrictEqual(out.dupNames, ["BUTTON:Save x2"]);
+});
+
+test("dom-probe falls back to title or label when aria-label or textContent is whitespace-only", (t) => {
+  const controls = [
+    {
+      tagName: "BUTTON",
+      textContent: "   ",
+      outerHTML: '<button title="Close">   </button>',
+      getAttribute: (k) => (k === "title" ? "Close" : null),
+      getBoundingClientRect: () => ({ width: 40, height: 32, right: 40 }),
+      closest: () => null,
+      matches: () => false,
+    },
+    {
+      tagName: "INPUT",
+      value: "",
+      labels: [{ textContent: "Email" }],
+      outerHTML: '<input type="text" aria-label="  " />',
+      getAttribute: (k) => (k === "aria-label" ? "  " : k === "type" ? "text" : null),
+      getBoundingClientRect: () => ({ width: 120, height: 32, right: 120 }),
+      closest: () => null,
+      matches: () => false,
+    },
+  ];
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "inline-block",
+    cursor: "default",
+    textOverflow: "clip",
+    opacity: "1",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: {
+      querySelectorAll: (sel) => (sel.indexOf("button") === 0 ? controls : []),
+    },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.deepStrictEqual(out.noName, []);
+});
+
+test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt", (t) => {
+  const img = (attrs) => ({
+    tagName: "IMG",
+    getAttribute: (n) => (n in attrs ? attrs[n] : null),
+    getBoundingClientRect: () => ({ width: 40, height: 40 }),
+    outerHTML: "<img>",
+  });
+  const flagged = img({});
+  const imgs = [
+    flagged,
+    img({ alt: "" }),
+    img({ alt: "Logo" }),
+    img({ role: "presentation" }),
+    img({ role: "none" }),
+    img({ "aria-hidden": "true" }),
+    img({ "aria-label": "Logo" }),
+    img({ "aria-labelledby": "caption" }),
+    img({ "aria-label": "  " }),
+    img({ "aria-hidden": "false" }),
+  ];
+  const body = { tagName: "BODY", childNodes: [], querySelectorAll: (s) => (s === "img" ? imgs : []) };
+  globalThis.getComputedStyle = () => ({});
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body,
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+  // only the bare img, the blank aria-label and aria-hidden="false" are real leads
+  assert.strictEqual(require(probePath)().imgNoAlt, 3);
+});
+
+test("dom-probe keeps running on a color with missing channels", (t) => {
+  const parent = {
+    tagName: "P",
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
+  };
+  let seen = 0;
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "block",
+    fontSize: "16px",
+    fontWeight: "400",
+    color: "rgb(calc(50%) 0 0)",
+    backgroundColor: "color(srgb 1 1)",
+    opacity: "1",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: () => [] },
+    createTreeWalker: () => ({
+      nextNode: () => (seen++ === 0 ? { nodeValue: "Muted text", parentElement: parent } : null),
+    }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.doesNotThrow(() => require(probePath)());
+});

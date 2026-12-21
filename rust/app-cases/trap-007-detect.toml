@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "héllo wörld", "--platform", "universal", "--json"]
+status.code = 1
+fs.sandbox = true

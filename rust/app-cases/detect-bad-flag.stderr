@@ -1,0 +1,11 @@
+Unknown option --nope
+
+Usage: unslop-anything detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--list-rules] [-v | --version]
+
+Scans mobile and web source for generated-looking UI, website-in-a-phone patterns,
+and accessibility and motion defaults. The platform comes from the nearest
+package.json; --platform overrides it.
+--sarif prints SARIF 2.1.0 for GitHub code scanning, or writes it to the .sarif or .json file named after it.
+Exit code: 0 clean, 2 findings at or above --fail-on (default minor), 1 error.
+Silence one line with a comment: unslop-anything-ignore <rule-id>
+Project config: .unslop-anything/config.json  { "ignoreRules": [], "ignorePaths": [] }

@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["--dir", "👍🏽 thumbs"]
+status.code = 0
+fs.sandbox = true

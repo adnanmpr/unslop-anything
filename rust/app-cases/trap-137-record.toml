@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["record", "--check", "👍🏽 thumbs", "--json", "--file", "out-clean-web.json"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "İstanbul", "--fail-on=noticeable"]
+status.code = 1
+fs.sandbox = true

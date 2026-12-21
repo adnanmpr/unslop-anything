@@ -212,6 +212,33 @@ test("hook adds one entry to the global settings, keeps other hooks, and --remov
   });
 });
 
+test("hook keeps a symlinked settings.json a link and writes through to the real file", () => {
+  withDir((home) => {
+    assert.strictEqual(cli(["--agent", "claude"], { cwd: home, home }).status, 0);
+    const real = path.join(home, "dots", "settings.json");
+    const link = path.join(home, ".claude", "settings.json");
+    fs.mkdirSync(path.dirname(real));
+    fs.writeFileSync(real, '{"model":"x"}\n');
+    try {
+      fs.symlinkSync(real, link);
+    } catch (err) {
+      if (err.code === "EPERM") return;
+      throw err;
+    }
+    const added = cli(["hook"], { cwd: home, home });
+    assert.strictEqual(added.status, 0, added.stderr);
+    assert.ok(fs.lstatSync(link).isSymbolicLink());
+    const settings = JSON.parse(fs.readFileSync(real, "utf8"));
+    assert.strictEqual(settings.model, "x");
+    assert.strictEqual(settings.hooks.PostToolUse.length, 1);
+    const removed = cli(["hook", "--remove"], { cwd: home, home });
+    assert.strictEqual(removed.status, 0, removed.stderr);
+    assert.ok(fs.lstatSync(link).isSymbolicLink());
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(real, "utf8")), { model: "x" });
+    assert.deepStrictEqual(fs.readdirSync(path.dirname(real)), ["settings.json"]);
+  });
+});
+
 test("hook --project writes the project settings with a portable command that runs on every UI file", () => {
   withDir((root) => {
     const home = path.join(root, "home");
@@ -259,6 +286,11 @@ test("hook refuses without the installed skill, with unreadable settings, and wi
 
     assert.strictEqual(cli(["hook", "--global"], { cwd: home, home }).status, 1);
 
+    fs.writeFileSync(settingsPath, '\uFEFF{"model":"x"}\n');
+    const bom = cli(["hook"], { cwd: home, home });
+    assert.strictEqual(bom.status, 0, bom.stderr);
+    assert.strictEqual(JSON.parse(fs.readFileSync(settingsPath, "utf8")).model, "x");
+
     const noHome = cli(["hook"], { cwd: home, home: "" });
     assert.strictEqual(noHome.status, 1);
     assert.match(noHome.stderr, /Could not find your home folder/);
@@ -274,5 +306,31 @@ test("the hook strips a leading UTF-8 BOM from stdin JSON", () => {
     assert.strictEqual(out.status, 0);
     const context = JSON.parse(out.stdout).hookSpecificOutput;
     assert.match(context.additionalContext, /Error\.html after the edit: 1 finding\./);
+  });
+});
+
+test("the hook strips a leading UTF-8 BOM from cached session state JSON", () => {
+  const crypto = require("crypto");
+  withDir((root) => {
+    fs.mkdirSync(path.join(root, ".unslop-anything"));
+    const file = path.join(root, "Error.html");
+    fs.writeFileSync(file, SLOP);
+    const session = `bom-state-${process.pid}-${Date.now()}`;
+    const statePath = path.join(
+      os.tmpdir(),
+      "unslop-anything-hook",
+      crypto.createHash("sha256").update(session).digest("hex").slice(0, 32) + ".json",
+    );
+    try {
+      const first = runHook({ session_id: session, tool_input: { file_path: file } });
+      assert.strictEqual(first.status, 0);
+      fs.writeFileSync(statePath, `\uFEFF${fs.readFileSync(statePath, "utf8")}`);
+      const second = runHook({ session_id: session, tool_input: { file_path: file } });
+      assert.strictEqual(second.status, 0);
+      const context = JSON.parse(second.stdout).hookSpecificOutput.additionalContext;
+      assert.match(context, /1 finding, all reported earlier in this session\.$/);
+    } finally {
+      fs.rmSync(statePath, { force: true });
+    }
   });
 });

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "targets": [
+    "test/fixtures/clean"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean/Dashboard.swift",
+      "file": "test/fixtures/clean/Dashboard.swift",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean/HomeScreen.tsx",
+      "file": "test/fixtures/clean/HomeScreen.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean/MainScreen.kt",
+      "file": "test/fixtures/clean/MainScreen.kt",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean/ViewController.swift",
+      "file": "test/fixtures/clean/ViewController.swift",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/clean/home.dart",
+      "file": "test/fixtures/clean/home.dart",
+      "line": 1
+    }
+  ]
+}

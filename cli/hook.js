@@ -45,7 +45,7 @@ module.exports = function hook(args) {
   let settings = {};
   if (fs.existsSync(settingsPath)) {
     try {
-      settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+      settings = JSON.parse(fs.readFileSync(settingsPath, "utf8").replace(/^\uFEFF/, ""));
     } catch {
       console.error(`${settingsPath} is not valid JSON, so it was left alone. Fix it, then run this again.`);
       return 1;
@@ -98,9 +98,11 @@ module.exports = function hook(args) {
   }
 
   fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
-  const temp = `${settingsPath}.unslop-${process.pid}`;
+  // Write through a symlinked settings.json so a dotfile-managed link stays a link.
+  const target = fs.existsSync(settingsPath) ? fs.realpathSync(settingsPath) : settingsPath;
+  const temp = `${target}.unslop-${process.pid}`;
   fs.writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`);
-  fs.renameSync(temp, settingsPath);
+  fs.renameSync(temp, target);
 
   if (remove) {
     console.log(`Removed the unslop-anything hook from ${settingsPath}.`);

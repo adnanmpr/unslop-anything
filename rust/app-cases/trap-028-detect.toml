@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "test/fixtures/clean-web", "--platform", "👍🏽 thumbs", "--json"]
+status.code = 1
+fs.sandbox = true

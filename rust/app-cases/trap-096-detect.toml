@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["detect", "👍🏽 thumbs"]
+status.code = 1
+fs.sandbox = true
+fs.base = "trap-096-detect.in"

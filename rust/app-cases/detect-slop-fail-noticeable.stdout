@@ -1,0 +1,150 @@
+126 findings in 20 of 20 files (58 noticeable, 68 minor)
+
+test/fixtures/slop/Breadcrumbs.tsx:3  minor       breadcrumbs-in-app    Breadcrumbs in a phone app.
+
+test/fixtures/slop/Dashboard.swift:6   noticeable  unvirtualized-list    A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two.
+test/fixtures/slop/Dashboard.swift:8   minor       tracked-caps-label    Small label in tracked capitals, the eyebrow above every section.
+test/fixtures/slop/Dashboard.swift:9   noticeable  slop-gradient         Purple, indigo, or pink gradient: the default AI palette.
+test/fixtures/slop/Dashboard.swift:9   noticeable  gradient-text         Gradient-filled text.
+test/fixtures/slop/Dashboard.swift:12  minor       status-dot            Small colored dot. Decorative dots next to labels are a common generated tell.
+test/fixtures/slop/Dashboard.swift:13  noticeable  fixed-text-size       Text that ignores the user's text size setting.
+test/fixtures/slop/Dashboard.swift:16  minor       vague-button          Button label that does not say what happens.
+test/fixtures/slop/Dashboard.swift:19  noticeable  slop-gradient         Purple, indigo, or pink gradient: the default AI palette.
+test/fixtures/slop/Dashboard.swift:20  minor       glow-shadow           Colored glow shadow.
+test/fixtures/slop/Dashboard.swift:21  noticeable  back-gesture          System back gesture disabled, hidden, or handled the deprecated way.
+test/fixtures/slop/Dashboard.swift:22  noticeable  drawer-nav            Hamburger menu or navigation drawer. It hides the top destinations behind a tap.
+test/fixtures/slop/Dashboard.swift:23  minor       safe-area-off         Safe area ignored. Content may sit under the notch or home indicator.
+test/fixtures/slop/Dashboard.swift:24  minor       safe-area-off         Safe area ignored. Content may sit under the notch or home indicator.
+test/fixtures/slop/Dashboard.swift:25  minor       safe-area-off         Safe area ignored. Content may sit under the notch or home indicator.
+test/fixtures/slop/Dashboard.swift:26  minor       glass-everywhere      Blur and glass used on several surfaces in one file.
+
+test/fixtures/slop/HomeScreen.tsx:4   noticeable  drawer-nav            Hamburger menu or navigation drawer. It hides the top destinations behind a tap.
+test/fixtures/slop/HomeScreen.tsx:8   noticeable  unvirtualized-list    A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two.
+test/fixtures/slop/HomeScreen.tsx:9   noticeable  slop-gradient         Purple, indigo, or pink gradient: the default AI palette.
+test/fixtures/slop/HomeScreen.tsx:10  minor       welcome-back          A greeting spending prime screen space.
+test/fixtures/slop/HomeScreen.tsx:11  minor       sparkle-icon          Sparkle icon. It usually marks an AI feature or stands in for meaning.
+test/fixtures/slop/HomeScreen.tsx:11  minor       buzzword-copy         Marketing filler in the interface.
+test/fixtures/slop/HomeScreen.tsx:13  noticeable  template-theme        The project template's default color is still the theme.
+test/fixtures/slop/HomeScreen.tsx:16  noticeable  gradient-text         Gradient-filled text.
+test/fixtures/slop/HomeScreen.tsx:17  noticeable  nested-cards          A card inside a card.
+test/fixtures/slop/HomeScreen.tsx:19  minor       invented-stat         Hard-coded statistic in the interface.
+test/fixtures/slop/HomeScreen.tsx:20  minor       invented-stat         Hard-coded statistic in the interface.
+test/fixtures/slop/HomeScreen.tsx:23  minor       status-dot            Small colored dot. Decorative dots next to labels are a common generated tell.
+test/fixtures/slop/HomeScreen.tsx:24  minor       status-dot            Small colored dot. Decorative dots next to labels are a common generated tell.
+test/fixtures/slop/HomeScreen.tsx:25  noticeable  fixed-text-size       Text that ignores the user's text size setting.
+test/fixtures/slop/HomeScreen.tsx:25  minor       emoji-icon            Emoji in interface text, often standing in for an icon.
+test/fixtures/slop/HomeScreen.tsx:26  minor       keyboard-cover        Screen with a text input and no keyboard handling. The keyboard may cover the field.
+test/fixtures/slop/HomeScreen.tsx:30  noticeable  oops-error            "Oops" or "Something went wrong": no cause, no next step.
+test/fixtures/slop/HomeScreen.tsx:31  minor       vague-button          Button label that does not say what happens.
+test/fixtures/slop/HomeScreen.tsx:32  minor       glow-shadow           Colored glow shadow.
+test/fixtures/slop/HomeScreen.tsx:32  minor       hover-only            Hover behavior in a touch app. Nobody hovers on a phone.
+test/fixtures/slop/HomeScreen.tsx:37  noticeable  back-gesture          System back gesture disabled, hidden, or handled the deprecated way.
+
+test/fixtures/slop/MainScreen.kt:3   noticeable  template-theme        The project template's default color is still the theme.
+test/fixtures/slop/MainScreen.kt:7   noticeable  unvirtualized-list    A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two.
+test/fixtures/slop/MainScreen.kt:9   noticeable  nested-cards          A card inside a card.
+test/fixtures/slop/MainScreen.kt:13  minor       status-dot            Small colored dot. Decorative dots next to labels are a common generated tell.
+test/fixtures/slop/MainScreen.kt:14  noticeable  slop-gradient         Purple, indigo, or pink gradient: the default AI palette.
+test/fixtures/slop/MainScreen.kt:14  noticeable  gradient-text         Gradient-filled text.
+test/fixtures/slop/MainScreen.kt:15  minor       glow-shadow           Colored glow shadow.
+test/fixtures/slop/MainScreen.kt:16  minor       vague-button          Button label that does not say what happens.
+test/fixtures/slop/MainScreen.kt:17  noticeable  drawer-nav            Hamburger menu or navigation drawer. It hides the top destinations behind a tap.
+test/fixtures/slop/MainScreen.kt:22  noticeable  back-gesture          System back gesture disabled, hidden, or handled the deprecated way.
+
+test/fixtures/slop/ViewController.swift:9   noticeable  fixed-text-size       Text that ignores the user's text size setting.
+test/fixtures/slop/ViewController.swift:10  noticeable  fixed-text-size       Text that ignores the user's text size setting.
+test/fixtures/slop/ViewController.swift:17  noticeable  back-gesture          System back gesture disabled, hidden, or handled the deprecated way.
+
+test/fixtures/slop/android/AndroidManifest.xml:6  noticeable  back-gesture          System back gesture disabled, hidden, or handled the deprecated way.
+
+test/fixtures/slop/android/activity_main.xml:11  noticeable  fixed-text-size       Text that ignores the user's text size setting.
+
+test/fixtures/slop/android/strings.xml:4  minor       emoji-icon            Emoji in interface text, often standing in for an icon.
+
+test/fixtures/slop/home.dart:3   noticeable  template-theme        The project template's default color is still the theme.
+test/fixtures/slop/home.dart:10  noticeable  back-gesture          System back gesture disabled, hidden, or handled the deprecated way.
+test/fixtures/slop/home.dart:12  noticeable  unvirtualized-list    A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two.
+test/fixtures/slop/home.dart:14  noticeable  nested-cards          A card inside a card.
+test/fixtures/slop/home.dart:21  noticeable  slop-gradient         Purple, indigo, or pink gradient: the default AI palette.
+test/fixtures/slop/home.dart:21  noticeable  gradient-text         Gradient-filled text.
+test/fixtures/slop/home.dart:22  minor       glow-shadow           Colored glow shadow.
+test/fixtures/slop/home.dart:23  minor       vague-button          Button label that does not say what happens.
+test/fixtures/slop/home.dart:24  minor       status-dot            Small colored dot. Decorative dots next to labels are a common generated tell.
+test/fixtures/slop/home.dart:25  noticeable  fixed-text-size       Text that ignores the user's text size setting.
+
+test/fixtures/slop/web/Blob.tsx:3  minor       decorative-blob       Blurred colored blob behind a hero, the old default decoration.
+
+test/fixtures/slop/web/Card.svelte:7  noticeable  clickable-div         Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.
+test/fixtures/slop/web/Card.svelte:7  minor       transition-all        Transition on every property (first use in this file).
+test/fixtures/slop/web/Card.svelte:9  noticeable  img-no-alt            Image without alt text.
+
+test/fixtures/slop/web/Features.tsx:9   minor       staccato-slogan       A slogan of one-word sentences ("Plan. Track. Ship."): the generated tagline.
+test/fixtures/slop/web/Features.tsx:9   minor       heavy-weight          Black (900) font weight in an app screen (first one in this file).
+test/fixtures/slop/web/Features.tsx:10  minor       narrated-ui           Copy that narrates the interface ("Click the button below to...", "Use the form above to...").
+test/fixtures/slop/web/Features.tsx:11  minor       template-punctuation  Meta joined with middle dots, or an arrow glued to the end of a link or button label.
+test/fixtures/slop/web/Features.tsx:12  minor       reassurance-note      Boilerplate reassurance on its own line ("No credit card required", "Cancel anytime", "No spam").
+test/fixtures/slop/web/Features.tsx:13  minor       static-badge          A "New", "Beta" or "Hot" badge written into the markup, shown whatever the state.
+test/fixtures/slop/web/Features.tsx:14  minor       edge-stripe           A thick colored border on one side of a card or panel: the generated accent stripe.
+test/fixtures/slop/web/Features.tsx:15  minor       off-grid-spacing      Arbitrary spacing off any grid, like mt-[13px] (first one in this file).
+test/fixtures/slop/web/Features.tsx:15  minor       em-dash               An em dash in short interface copy, a common mark of generated text.
+test/fixtures/slop/web/Features.tsx:16  minor       count-up              A number that counts up from zero when the page loads.
+test/fixtures/slop/web/Features.tsx:19  minor       decorative-numbering  "01", "02" labels on items that are not a sequence: numbering as decoration.
+
+test/fixtures/slop/web/Hero.astro:8   noticeable  clickable-div         Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.
+test/fixtures/slop/web/Hero.astro:8   minor       transition-all        Transition on every property (first use in this file).
+test/fixtures/slop/web/Hero.astro:8   minor       hover-scale           Cards that grow on hover.
+test/fixtures/slop/web/Hero.astro:10  noticeable  img-no-alt            Image without alt text.
+
+test/fixtures/slop/web/Ionic.html:17  noticeable  nested-cards          A card inside a card.
+
+test/fixtures/slop/web/Landing.tsx:1   minor       default-lucide        Lucide's generic feature icons (Zap, Rocket, Shield...) at the default stroke (first use in this file).
+test/fixtures/slop/web/Landing.tsx:12  minor       tracked-caps-label    Small label in tracked capitals, the eyebrow above every section.
+test/fixtures/slop/web/Landing.tsx:13  noticeable  slop-gradient         Purple, indigo, or pink gradient: the default AI palette.
+test/fixtures/slop/web/Landing.tsx:13  noticeable  gradient-text         Gradient-filled text.
+test/fixtures/slop/web/Landing.tsx:14  noticeable  unverified-claim      Social proof or speed claim that the page does not back up.
+test/fixtures/slop/web/Landing.tsx:15  noticeable  img-no-alt            Image without alt text.
+test/fixtures/slop/web/Landing.tsx:16  minor       status-dot            Small colored dot. Decorative dots next to labels are a common generated tell.
+test/fixtures/slop/web/Landing.tsx:16  minor       decorative-pulse      Pulsing or pinging element that is not a loading skeleton.
+test/fixtures/slop/web/Landing.tsx:16  minor       reduced-motion        Animation with no prefers-reduced-motion fallback (first use in this file).
+test/fixtures/slop/web/Landing.tsx:19  noticeable  clickable-div         Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.
+test/fixtures/slop/web/Landing.tsx:19  minor       transition-all        Transition on every property (first use in this file).
+test/fixtures/slop/web/Landing.tsx:19  minor       hover-scale           Cards that grow on hover.
+test/fixtures/slop/web/Landing.tsx:20  minor       icon-tile             Icon in a tinted rounded square, the generated default for every row and feature card.
+test/fixtures/slop/web/Landing.tsx:23  noticeable  focus-removed         Focus outline removed with nothing in its place.
+test/fixtures/slop/web/Landing.tsx:23  noticeable  placeholder-label     Input uses a placeholder as its only label.
+test/fixtures/slop/web/Landing.tsx:28  minor       entrance-everywhere   Every section fades and slides in on mount (first one in this file).
+
+test/fixtures/slop/web/Pricing.vue:4  noticeable  clickable-div         Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.
+test/fixtures/slop/web/Pricing.vue:4  minor       transition-all        Transition on every property (first use in this file).
+test/fixtures/slop/web/Pricing.vue:4  minor       hover-scale           Cards that grow on hover.
+test/fixtures/slop/web/Pricing.vue:7  noticeable  img-no-alt            Image without alt text.
+
+test/fixtures/slop/web/Story.html:6   minor       hover-no-focus        A control is styled on hover and nothing in this file styles focus (first one in this file).
+test/fixtures/slop/web/Story.html:7   noticeable  hidden-at-rest        Content hidden until a script adds a class. If the script fails or runs late, the page shows nothing there.
+test/fixtures/slop/web/Story.html:9   minor       animate-layout        Width, height, position, or spacing animated. The browser lays out the page again on every frame.
+test/fixtures/slop/web/Story.html:14  noticeable  rtl-physical          Right-to-left screen laid out with left and right instead of start and end, or letter spacing on Arabic (first one in this file).
+test/fixtures/slop/web/Story.html:14  minor       tracked-caps-label    Small label in tracked capitals, the eyebrow above every section.
+test/fixtures/slop/web/Story.html:15  minor       accent-word           One word or phrase in a heading set apart by color, italics, or a highlight: the generated headline.
+test/fixtures/slop/web/Story.html:16  minor       template-punctuation  Meta joined with middle dots, or an arrow glued to the end of a link or button label.
+test/fixtures/slop/web/Story.html:17  minor       template-punctuation  Meta joined with middle dots, or an arrow glued to the end of a link or button label.
+test/fixtures/slop/web/Story.html:18  noticeable  placeholder-content   Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 123,456.
+test/fixtures/slop/web/Story.html:19  noticeable  rtl-physical          Right-to-left screen laid out with left and right instead of start and end, or letter spacing on Arabic (first one in this file).
+
+test/fixtures/slop/web/index.html:4  noticeable  zoom-disabled         Pinch zoom disabled by viewport settings, cancelled Safari gestures, or page-wide touch-action.
+
+test/fixtures/slop/web/styles.css:2   minor       default-font          Inter is the only font: the default of generated websites.
+test/fixtures/slop/web/styles.css:6   minor       tracked-caps-label    Small label in tracked capitals, the eyebrow above every section.
+test/fixtures/slop/web/styles.css:12  noticeable  focus-removed         Focus outline removed with nothing in its place.
+test/fixtures/slop/web/styles.css:13  minor       transition-all        Transition on every property (first use in this file).
+test/fixtures/slop/web/styles.css:16  minor       hover-scale           Cards that grow on hover.
+test/fixtures/slop/web/styles.css:21  noticeable  slop-gradient         Purple, indigo, or pink gradient: the default AI palette.
+test/fixtures/slop/web/styles.css:22  noticeable  gradient-text         Gradient-filled text.
+test/fixtures/slop/web/styles.css:23  noticeable  gradient-text         Gradient-filled text.
+test/fixtures/slop/web/styles.css:27  minor       decorative-pulse      Pulsing or pinging element that is not a loading skeleton.
+test/fixtures/slop/web/styles.css:28  minor       reduced-motion        Animation with no prefers-reduced-motion fallback (first use in this file).
+
+test/fixtures/slop/web/tokens.css:2   minor       default-accent        The accent is Tailwind's indigo or violet, the default color of generated pages (first use in this file).
+test/fixtures/slop/web/tokens.css:14  minor       token-sprawl          Many one-off corner radii or font weights in one stylesheet instead of a few steps from a scale (where the count passes the limit).
+
+Fixes: npx unslop-anything detect --list-rules
+Static checks only. Nothing was run, profiled, or tapped. A clean scan is not a clean bill of health.

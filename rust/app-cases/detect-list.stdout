@@ -1,0 +1,171 @@
+slop-gradient         noticeable  looks-generated  Purple, indigo, or pink gradient: the default AI palette.
+                      Fix: Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .unslop-anything/chart.md.
+                      Stacks: all | Platforms: all
+gradient-text         noticeable  looks-generated  Gradient-filled text.
+                      Fix: Emphasize with weight or size from the type scale, in a solid theme color.
+                      Stacks: all | Platforms: all
+template-theme        noticeable  looks-generated  The project template's default color is still the theme.
+                      Fix: Pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand.
+                      Stacks: all | Platforms: all
+default-accent        minor       looks-generated  The accent is Tailwind's indigo or violet, the default color of generated pages (first use in this file).
+                      Fix: Pick the product's own accent. If that indigo really is the brand, record it as a Keep line under Brand in .unslop-anything/chart.md.
+                      Stacks: js, web, css | Platforms: all
+default-font          minor       looks-generated  Inter is the only font: the default of generated websites.
+                      Fix: Pick a type system for this product, or use the platform's system stack. Keep it if the brand chose it, and record that in .unslop-anything/chart.md.
+                      Stacks: js, web, css | Platforms: all
+glow-shadow           minor       looks-generated  Colored glow shadow.
+                      Fix: Shadows carry depth, not color: use the platform elevation or a soft neutral shadow, or remove it.
+                      Stacks: all | Platforms: all
+status-dot            minor       looks-generated  Small colored dot. Decorative dots next to labels are a common generated tell.
+                      Fix: Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it.
+                      Stacks: all | Platforms: all
+nested-cards          noticeable  looks-generated  A card inside a card.
+                      Fix: Keep one container level. Group inner content with spacing, a divider, or a list section instead.
+                      Stacks: js, kotlin, dart, web, xml, swift | Platforms: all
+glass-everywhere      minor       looks-generated  Blur and glass used on several surfaces in one file.
+                      Fix: Keep system materials behind bars and sheets. Make content surfaces opaque.
+                      Stacks: all | Platforms: all
+sparkle-icon          minor       looks-generated  Sparkle icon. It usually marks an AI feature or stands in for meaning.
+                      Fix: Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task.
+                      Stacks: all | Platforms: all
+default-lucide        minor       looks-generated  Lucide's generic feature icons (Zap, Rocket, Shield...) at the default stroke (first use in this file).
+                      Fix: Pick icons that name the action, not the mood. If the set should stay, give it a house style (stroke width, size) instead of the defaults. If the stroke is already set globally on .lucide in CSS, add default-lucide to ignoreRules in .unslop-anything/config.json.
+                      Stacks: js, web | Platforms: all
+emoji-icon            minor       looks-generated  Emoji in interface text, often standing in for an icon.
+                      Fix: Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it.
+                      Stacks: swift, kotlin, dart, js, web, xml, localized | Platforms: all
+unvirtualized-list    noticeable  performance      A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two.
+                      Fix: Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device.
+                      Stacks: js, swift, kotlin, dart | Platforms: all
+fixed-text-size       noticeable  accessibility    Text that ignores the user's text size setting.
+                      Fix: Use platform text styles (.body, MaterialTheme.typography, textTheme) or scale custom sizes (relativeTo:, UIFontMetrics, sp). On the web, drop text-size-adjust: none (use 100% to stop landscape inflation). Then check the screen at the largest size.
+                      Stacks: swift, js, dart, xml, kotlin, css, web | Platforms: all
+back-gesture          noticeable  native-fit       System back gesture disabled, hidden, or handled the deprecated way.
+                      Fix: Keep edge-swipe back on iOS and predictive back on Android. Guard only real data loss (PopScope, OnBackPressedCallback, usePreventRemove) and say why.
+                      Stacks: swift, js, kotlin, dart, xml, web | Platforms: all
+drawer-nav            noticeable  native-fit       Hamburger menu or navigation drawer. It hides the top destinations behind a tap.
+                      Fix: Ask first. Use tabs for three to five peer destinations; keep a drawer only for many destinations or a large-screen rail.
+                      Stacks: all | Platforms: mobile, universal
+breadcrumbs-in-app    minor       native-fit       Breadcrumbs in a phone app.
+                      Fix: Show the page title and a plain back button. A trail of links belongs to a website.
+                      Stacks: js, web, kotlin, swift, dart | Platforms: mobile
+hover-only            minor       native-fit       Hover behavior in a touch app. Nobody hovers on a phone.
+                      Fix: Make the information or control visible without hover, or guard it with @media (hover: hover) for pointer devices only.
+                      Stacks: js, web, css | Platforms: mobile
+keyboard-cover        minor       interaction      Screen with a text input and no keyboard handling. The keyboard may cover the field.
+                      Fix: Use KeyboardAvoidingView, automaticallyAdjustKeyboardInsets, or the project's keyboard library, and set keyboardShouldPersistTaps on the scroll view. In Flutter, leave Scaffold's resizeToAvoidBottomInset on, or pad the body by MediaQuery.viewInsetsOf(context).bottom. Check it on a small phone.
+                      Stacks: js, dart, xml | Platforms: mobile, universal
+safe-area-off         minor       native-fit       Safe area ignored. Content may sit under the notch or home indicator.
+                      Fix: Ignore the safe area for backgrounds only, e.g. .background(Color.surface.ignoresSafeArea()).
+                      Stacks: swift | Platforms: all
+tracked-caps-label    minor       looks-generated  Small label in tracked capitals, the eyebrow above every section.
+                      Fix: Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section.
+                      Stacks: js, web, css, swift, kotlin, xml, dart | Platforms: all
+icon-tile             minor       looks-generated  Icon in a tinted rounded square, the generated default for every row and feature card.
+                      Fix: Put the icon inline in the text color, or drop it. Keep a tile only where the shape carries meaning, like an app icon.
+                      Stacks: js, web, css, swift, kotlin, dart | Platforms: all
+decorative-blob       minor       looks-generated  Blurred colored blob behind a hero, the old default decoration.
+                      Fix: Remove the blob. If the page needs depth, use a real image or a plain gradient that says something about the product.
+                      Stacks: js, web, css, swift, kotlin, dart | Platforms: all
+transition-all        minor       motion           Transition on every property (first use in this file).
+                      Fix: Name the properties: transition-colors, or transition-[transform,opacity]. Never animate width, height, top, or left.
+                      Stacks: js, web, css | Platforms: all
+hover-scale           minor       motion           Cards that grow on hover.
+                      Fix: Show hover with a quick color or surface change. Keep scale for a small press-down on buttons.
+                      Stacks: js, web, css | Platforms: all
+decorative-pulse      minor       motion           Pulsing or pinging element that is not a loading skeleton.
+                      Fix: Animate only what is live or loading. Remove looping motion from badges, dots, and buttons.
+                      Stacks: js, web, css | Platforms: all
+reduced-motion        minor       motion           Animation with no prefers-reduced-motion fallback (first use in this file).
+                      Fix: Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check a reduced-motion hook in JS (useReducedMotion(), usePrefersReducedMotion(), usePreferredReducedMotion(), prefersReducedMotion.current, AccessibilityInfo).
+                      Stacks: js, web, css | Platforms: all
+entrance-everywhere   minor       motion           Every section fades and slides in on mount (first one in this file).
+                      Fix: Let content be there when the page loads. Keep an entrance for what really appears: a dialog, a toast, a menu, or one hero.
+                      Stacks: js, web | Platforms: all
+unverified-claim      noticeable  truthfulness     Social proof or speed claim that the page does not back up.
+                      Fix: Use a real, sourced number with what it compares to, or remove it. Never ship invented customer counts, logo walls, or testimonials.
+                      Stacks: all | Platforms: all
+clickable-div         noticeable  accessibility    Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.
+                      Fix: Use a <button> for actions and an <a href> for navigation. They come with focus, Enter and Space, and the right role.
+                      Stacks: js, web | Platforms: all
+focus-removed         noticeable  accessibility    Focus outline removed with nothing in its place.
+                      Fix: Keep a visible :focus-visible style in the palette: a 2px outline or ring with an offset.
+                      Stacks: js, web, css | Platforms: all
+img-no-alt            noticeable  accessibility    Image without alt text.
+                      Fix: Describe what the image shows, or use alt="" for pure decoration.
+                      Stacks: js, web | Platforms: all
+placeholder-label     noticeable  accessibility    Input uses a placeholder as its only label.
+                      Fix: Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels.
+                      Stacks: js, web | Platforms: all
+zoom-disabled         noticeable  accessibility    Pinch zoom disabled by viewport settings, cancelled Safari gestures, or page-wide touch-action.
+                      Fix: Remove maximum-scale and user-scalable from the viewport, don't cancel Safari's gesture events, and allow pinch-zoom in page-wide touch-action. If inputs zoom on focus in iOS, give them a 16px font size instead.
+                      Stacks: js, web, css | Platforms: all
+oops-error            noticeable  copy             "Oops" or "Something went wrong": no cause, no next step.
+                      Fix: Say what failed in the product's words and what the user can do: retry, check the connection, contact support.
+                      Stacks: all | Platforms: all
+buzzword-copy         minor       copy             Marketing filler in the interface.
+                      Fix: Say what the screen does in plain words, or delete the line.
+                      Stacks: all | Platforms: all
+welcome-back          minor       copy             A greeting spending prime screen space.
+                      Fix: Use that space for what a returning user came to do.
+                      Stacks: all | Platforms: all
+vague-button          minor       copy             Button label that does not say what happens.
+                      Fix: Use a verb and an object: "Save address", "Send invoice", "Book table".
+                      Stacks: all | Platforms: all
+invented-stat         minor       truthfulness     Hard-coded statistic in the interface.
+                      Fix: Compute it from real data, or mark it as placeholder content. Stat tiles with invented numbers mislead users.
+                      Stacks: swift, kotlin, dart, js, web, xml | Platforms: all
+hover-no-focus        minor       accessibility    A control is styled on hover and nothing in this file styles focus (first one in this file).
+                      Fix: Give every control you style on :hover a :focus-visible style in the palette, shown at once. If a shared stylesheet already draws focus for these controls, add hover-no-focus to ignoreRules.
+                      Stacks: web, css | Platforms: all
+accent-word           minor       looks-generated  One word or phrase in a heading set apart by color, italics, or a highlight: the generated headline.
+                      Fix: Set the whole heading one way. If a phrase matters, give it its own line or its own size, or say it in the sentence under the heading.
+                      Stacks: js, web | Platforms: all
+template-punctuation  minor       looks-generated  Meta joined with middle dots, or an arrow glued to the end of a link or button label.
+                      Fix: Put each piece of meta on its own line, in its own column, or after a label. Let the label say where it goes, without the arrow.
+                      Stacks: js, web | Platforms: all
+placeholder-content   noticeable  truthfulness     Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 123,456.
+                      Fix: Use the real person, picture, or number, or mark the slot as a placeholder for the owner to fill. Never put a made-up face beside a quote.
+                      Stacks: all | Platforms: all
+hidden-at-rest        noticeable  motion           Content hidden until a script adds a class. If the script fails or runs late, the page shows nothing there.
+                      Fix: Make it visible by default. Hide it only under a class the script sets first (.js .reveal) or @media (scripting: enabled), animate from visible with @starting-style, or drop the reveal.
+                      Stacks: web, css | Platforms: all
+animate-layout        minor       motion           Width, height, position, or spacing animated. The browser lays out the page again on every frame.
+                      Fix: Animate transform and opacity instead: scaleX for a progress bar, translate for a slide, grid-template-rows from 0fr to 1fr for an accordion.
+                      Stacks: js, web, css | Platforms: all
+rtl-physical          noticeable  native-fit       Right-to-left screen laid out with left and right instead of start and end, or letter spacing on Arabic (first one in this file).
+                      Fix: Use logical sides: ms-/me-, ps-/pe-, start-/end-, text-start, rounded-s, border-s; in CSS margin-inline-start, inset-inline-start, text-align: start. Keep letter spacing at 0 on Arabic. See reference/rtl.md.
+                      Stacks: js, web, css | Platforms: all
+edge-stripe           minor       looks-generated  A thick colored border on one side of a card or panel: the generated accent stripe.
+                      Fix: Drop the stripe. If the box needs to stand out, say why in its title or an icon with a label, or give the whole box one quiet border.
+                      Stacks: js, web, css | Platforms: all
+narrated-ui           minor       copy             Copy that narrates the interface ("Click the button below to...", "Use the form above to...").
+                      Fix: Delete the sentence and let the control's own label say what it does. If the step needs a word, put it in the label: "Send message", not "Use the form below to contact us".
+                      Stacks: all | Platforms: all
+reassurance-note      minor       copy             Boilerplate reassurance on its own line ("No credit card required", "Cancel anytime", "No spam").
+                      Fix: Delete it. If it is a real policy the user weighs, state it once where they decide, with the terms: "Cancel from Settings, billing stops at the end of the month".
+                      Stacks: all | Platforms: all
+staccato-slogan       minor       copy             A slogan of one-word sentences ("Plan. Track. Ship."): the generated tagline.
+                      Fix: Say what the product does for the user in one plain sentence, or let the product name and a screenshot carry it.
+                      Stacks: all | Platforms: all
+static-badge          minor       looks-generated  A "New", "Beta" or "Hot" badge written into the markup, shown whatever the state.
+                      Fix: Render the badge from data (a release date, a feature flag) so it goes away on its own, or delete it.
+                      Stacks: js, web | Platforms: all
+decorative-numbering  minor       looks-generated  "01", "02" labels on items that are not a sequence: numbering as decoration.
+                      Fix: Drop the numbers. Number items only when the order matters to the user, as steps they follow, and then use an ordered list.
+                      Stacks: js, web | Platforms: all
+heavy-weight          minor       looks-generated  Black (900) font weight in an app screen (first one in this file).
+                      Fix: Use the type scale's bold or semibold. Keep 900 for a brand wordmark, and record it under Brand in .unslop-anything/chart.md.
+                      Stacks: all | Platforms: all
+off-grid-spacing      minor       looks-generated  Arbitrary spacing off any grid, like mt-[13px] (first one in this file).
+                      Fix: Use a step from the spacing scale (mt-3, gap-2). If the design needs a new step, add it to the theme once instead of hard-coding it here.
+                      Stacks: js, web, css | Platforms: all
+token-sprawl          minor       looks-generated  Many one-off corner radii or font weights in one stylesheet instead of a few steps from a scale (where the count passes the limit).
+                      Fix: Pick a short scale, such as three radii and four weights, keep it in custom properties, and use only those. Merge values a pixel or fifty weight apart.
+                      Stacks: web, css | Platforms: all
+count-up              minor       motion           A number that counts up from zero when the page loads.
+                      Fix: Show the final number at once. Animate a number only when it changes while the user watches, from the old value to the new one.
+                      Stacks: js, web | Platforms: all
+em-dash               minor       copy             An em dash in short interface copy, a common mark of generated text.
+                      Fix: Use a period, a comma, a colon or parentheses. Keep a lone dash that stands for an empty value.
+                      Stacks: all | Platforms: all

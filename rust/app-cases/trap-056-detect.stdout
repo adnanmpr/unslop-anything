@@ -1,0 +1,1113 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "unslop-anything",
+          "informationUri": "https://github.com/erkamyaman/unslop-anything",
+          "rules": [
+            {
+              "id": "slop-gradient",
+              "shortDescription": {
+                "text": "Purple, indigo, or pink gradient: the default AI palette."
+              },
+              "fullDescription": {
+                "text": "Purple, indigo, or pink gradient: the default AI palette. Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .unslop-anything/chart.md."
+              },
+              "help": {
+                "text": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .unslop-anything/chart.md."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "gradient-text",
+              "shortDescription": {
+                "text": "Gradient-filled text."
+              },
+              "fullDescription": {
+                "text": "Gradient-filled text. Emphasize with weight or size from the type scale, in a solid theme color."
+              },
+              "help": {
+                "text": "Emphasize with weight or size from the type scale, in a solid theme color."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "template-theme",
+              "shortDescription": {
+                "text": "The project template's default color is still the theme."
+              },
+              "fullDescription": {
+                "text": "The project template's default color is still the theme. Pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand."
+              },
+              "help": {
+                "text": "Pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "default-accent",
+              "shortDescription": {
+                "text": "The accent is Tailwind's indigo or violet, the default color of generated pages (first use in this file)."
+              },
+              "fullDescription": {
+                "text": "The accent is Tailwind's indigo or violet, the default color of generated pages (first use in this file). Pick the product's own accent. If that indigo really is the brand, record it as a Keep line under Brand in .unslop-anything/chart.md."
+              },
+              "help": {
+                "text": "Pick the product's own accent. If that indigo really is the brand, record it as a Keep line under Brand in .unslop-anything/chart.md."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "default-font",
+              "shortDescription": {
+                "text": "Inter is the only font: the default of generated websites."
+              },
+              "fullDescription": {
+                "text": "Inter is the only font: the default of generated websites. Pick a type system for this product, or use the platform's system stack. Keep it if the brand chose it, and record that in .unslop-anything/chart.md."
+              },
+              "help": {
+                "text": "Pick a type system for this product, or use the platform's system stack. Keep it if the brand chose it, and record that in .unslop-anything/chart.md."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "glow-shadow",
+              "shortDescription": {
+                "text": "Colored glow shadow."
+              },
+              "fullDescription": {
+                "text": "Colored glow shadow. Shadows carry depth, not color: use the platform elevation or a soft neutral shadow, or remove it."
+              },
+              "help": {
+                "text": "Shadows carry depth, not color: use the platform elevation or a soft neutral shadow, or remove it."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "status-dot",
+              "shortDescription": {
+                "text": "Small colored dot. Decorative dots next to labels are a common generated tell."
+              },
+              "fullDescription": {
+                "text": "Small colored dot. Decorative dots next to labels are a common generated tell. Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+              },
+              "help": {
+                "text": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "nested-cards",
+              "shortDescription": {
+                "text": "A card inside a card."
+              },
+              "fullDescription": {
+                "text": "A card inside a card. Keep one container level. Group inner content with spacing, a divider, or a list section instead."
+              },
+              "help": {
+                "text": "Keep one container level. Group inner content with spacing, a divider, or a list section instead."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "glass-everywhere",
+              "shortDescription": {
+                "text": "Blur and glass used on several surfaces in one file."
+              },
+              "fullDescription": {
+                "text": "Blur and glass used on several surfaces in one file. Keep system materials behind bars and sheets. Make content surfaces opaque."
+              },
+              "help": {
+                "text": "Keep system materials behind bars and sheets. Make content surfaces opaque."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "sparkle-icon",
+              "shortDescription": {
+                "text": "Sparkle icon. It usually marks an AI feature or stands in for meaning."
+              },
+              "fullDescription": {
+                "text": "Sparkle icon. It usually marks an AI feature or stands in for meaning. Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+              },
+              "help": {
+                "text": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "default-lucide",
+              "shortDescription": {
+                "text": "Lucide's generic feature icons (Zap, Rocket, Shield...) at the default stroke (first use in this file)."
+              },
+              "fullDescription": {
+                "text": "Lucide's generic feature icons (Zap, Rocket, Shield...) at the default stroke (first use in this file). Pick icons that name the action, not the mood. If the set should stay, give it a house style (stroke width, size) instead of the defaults. If the stroke is already set globally on .lucide in CSS, add default-lucide to ignoreRules in .unslop-anything/config.json."
+              },
+              "help": {
+                "text": "Pick icons that name the action, not the mood. If the set should stay, give it a house style (stroke width, size) instead of the defaults. If the stroke is already set globally on .lucide in CSS, add default-lucide to ignoreRules in .unslop-anything/config.json."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "emoji-icon",
+              "shortDescription": {
+                "text": "Emoji in interface text, often standing in for an icon."
+              },
+              "fullDescription": {
+                "text": "Emoji in interface text, often standing in for an icon. Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+              },
+              "help": {
+                "text": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "unvirtualized-list",
+              "shortDescription": {
+                "text": "A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two."
+              },
+              "fullDescription": {
+                "text": "A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two. Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+              },
+              "help": {
+                "text": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "performance",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "fixed-text-size",
+              "shortDescription": {
+                "text": "Text that ignores the user's text size setting."
+              },
+              "fullDescription": {
+                "text": "Text that ignores the user's text size setting. Use platform text styles (.body, MaterialTheme.typography, textTheme) or scale custom sizes (relativeTo:, UIFontMetrics, sp). On the web, drop text-size-adjust: none (use 100% to stop landscape inflation). Then check the screen at the largest size."
+              },
+              "help": {
+                "text": "Use platform text styles (.body, MaterialTheme.typography, textTheme) or scale custom sizes (relativeTo:, UIFontMetrics, sp). On the web, drop text-size-adjust: none (use 100% to stop landscape inflation). Then check the screen at the largest size."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "accessibility",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "back-gesture",
+              "shortDescription": {
+                "text": "System back gesture disabled, hidden, or handled the deprecated way."
+              },
+              "fullDescription": {
+                "text": "System back gesture disabled, hidden, or handled the deprecated way. Keep edge-swipe back on iOS and predictive back on Android. Guard only real data loss (PopScope, OnBackPressedCallback, usePreventRemove) and say why."
+              },
+              "help": {
+                "text": "Keep edge-swipe back on iOS and predictive back on Android. Guard only real data loss (PopScope, OnBackPressedCallback, usePreventRemove) and say why."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "native-fit",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "drawer-nav",
+              "shortDescription": {
+                "text": "Hamburger menu or navigation drawer. It hides the top destinations behind a tap."
+              },
+              "fullDescription": {
+                "text": "Hamburger menu or navigation drawer. It hides the top destinations behind a tap. Ask first. Use tabs for three to five peer destinations; keep a drawer only for many destinations or a large-screen rail."
+              },
+              "help": {
+                "text": "Ask first. Use tabs for three to five peer destinations; keep a drawer only for many destinations or a large-screen rail."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "native-fit",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "breadcrumbs-in-app",
+              "shortDescription": {
+                "text": "Breadcrumbs in a phone app."
+              },
+              "fullDescription": {
+                "text": "Breadcrumbs in a phone app. Show the page title and a plain back button. A trail of links belongs to a website."
+              },
+              "help": {
+                "text": "Show the page title and a plain back button. A trail of links belongs to a website."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "native-fit",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "hover-only",
+              "shortDescription": {
+                "text": "Hover behavior in a touch app. Nobody hovers on a phone."
+              },
+              "fullDescription": {
+                "text": "Hover behavior in a touch app. Nobody hovers on a phone. Make the information or control visible without hover, or guard it with @media (hover: hover) for pointer devices only."
+              },
+              "help": {
+                "text": "Make the information or control visible without hover, or guard it with @media (hover: hover) for pointer devices only."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "native-fit",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "keyboard-cover",
+              "shortDescription": {
+                "text": "Screen with a text input and no keyboard handling. The keyboard may cover the field."
+              },
+              "fullDescription": {
+                "text": "Screen with a text input and no keyboard handling. The keyboard may cover the field. Use KeyboardAvoidingView, automaticallyAdjustKeyboardInsets, or the project's keyboard library, and set keyboardShouldPersistTaps on the scroll view. In Flutter, leave Scaffold's resizeToAvoidBottomInset on, or pad the body by MediaQuery.viewInsetsOf(context).bottom. Check it on a small phone."
+              },
+              "help": {
+                "text": "Use KeyboardAvoidingView, automaticallyAdjustKeyboardInsets, or the project's keyboard library, and set keyboardShouldPersistTaps on the scroll view. In Flutter, leave Scaffold's resizeToAvoidBottomInset on, or pad the body by MediaQuery.viewInsetsOf(context).bottom. Check it on a small phone."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "interaction",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "safe-area-off",
+              "shortDescription": {
+                "text": "Safe area ignored. Content may sit under the notch or home indicator."
+              },
+              "fullDescription": {
+                "text": "Safe area ignored. Content may sit under the notch or home indicator. Ignore the safe area for backgrounds only, e.g. .background(Color.surface.ignoresSafeArea())."
+              },
+              "help": {
+                "text": "Ignore the safe area for backgrounds only, e.g. .background(Color.surface.ignoresSafeArea())."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "native-fit",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "tracked-caps-label",
+              "shortDescription": {
+                "text": "Small label in tracked capitals, the eyebrow above every section."
+              },
+              "fullDescription": {
+                "text": "Small label in tracked capitals, the eyebrow above every section. Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+              },
+              "help": {
+                "text": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "icon-tile",
+              "shortDescription": {
+                "text": "Icon in a tinted rounded square, the generated default for every row and feature card."
+              },
+              "fullDescription": {
+                "text": "Icon in a tinted rounded square, the generated default for every row and feature card. Put the icon inline in the text color, or drop it. Keep a tile only where the shape carries meaning, like an app icon."
+              },
+              "help": {
+                "text": "Put the icon inline in the text color, or drop it. Keep a tile only where the shape carries meaning, like an app icon."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "decorative-blob",
+              "shortDescription": {
+                "text": "Blurred colored blob behind a hero, the old default decoration."
+              },
+              "fullDescription": {
+                "text": "Blurred colored blob behind a hero, the old default decoration. Remove the blob. If the page needs depth, use a real image or a plain gradient that says something about the product."
+              },
+              "help": {
+                "text": "Remove the blob. If the page needs depth, use a real image or a plain gradient that says something about the product."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "transition-all",
+              "shortDescription": {
+                "text": "Transition on every property (first use in this file)."
+              },
+              "fullDescription": {
+                "text": "Transition on every property (first use in this file). Name the properties: transition-colors, or transition-[transform,opacity]. Never animate width, height, top, or left."
+              },
+              "help": {
+                "text": "Name the properties: transition-colors, or transition-[transform,opacity]. Never animate width, height, top, or left."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "hover-scale",
+              "shortDescription": {
+                "text": "Cards that grow on hover."
+              },
+              "fullDescription": {
+                "text": "Cards that grow on hover. Show hover with a quick color or surface change. Keep scale for a small press-down on buttons."
+              },
+              "help": {
+                "text": "Show hover with a quick color or surface change. Keep scale for a small press-down on buttons."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "decorative-pulse",
+              "shortDescription": {
+                "text": "Pulsing or pinging element that is not a loading skeleton."
+              },
+              "fullDescription": {
+                "text": "Pulsing or pinging element that is not a loading skeleton. Animate only what is live or loading. Remove looping motion from badges, dots, and buttons."
+              },
+              "help": {
+                "text": "Animate only what is live or loading. Remove looping motion from badges, dots, and buttons."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "reduced-motion",
+              "shortDescription": {
+                "text": "Animation with no prefers-reduced-motion fallback (first use in this file)."
+              },
+              "fullDescription": {
+                "text": "Animation with no prefers-reduced-motion fallback (first use in this file). Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check a reduced-motion hook in JS (useReducedMotion(), usePrefersReducedMotion(), usePreferredReducedMotion(), prefersReducedMotion.current, AccessibilityInfo)."
+              },
+              "help": {
+                "text": "Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check a reduced-motion hook in JS (useReducedMotion(), usePrefersReducedMotion(), usePreferredReducedMotion(), prefersReducedMotion.current, AccessibilityInfo)."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "entrance-everywhere",
+              "shortDescription": {
+                "text": "Every section fades and slides in on mount (first one in this file)."
+              },
+              "fullDescription": {
+                "text": "Every section fades and slides in on mount (first one in this file). Let content be there when the page loads. Keep an entrance for what really appears: a dialog, a toast, a menu, or one hero."
+              },
+              "help": {
+                "text": "Let content be there when the page loads. Keep an entrance for what really appears: a dialog, a toast, a menu, or one hero."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "unverified-claim",
+              "shortDescription": {
+                "text": "Social proof or speed claim that the page does not back up."
+              },
+              "fullDescription": {
+                "text": "Social proof or speed claim that the page does not back up. Use a real, sourced number with what it compares to, or remove it. Never ship invented customer counts, logo walls, or testimonials."
+              },
+              "help": {
+                "text": "Use a real, sourced number with what it compares to, or remove it. Never ship invented customer counts, logo walls, or testimonials."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "truthfulness",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "clickable-div",
+              "shortDescription": {
+                "text": "Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it."
+              },
+              "fullDescription": {
+                "text": "Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it. Use a <button> for actions and an <a href> for navigation. They come with focus, Enter and Space, and the right role."
+              },
+              "help": {
+                "text": "Use a <button> for actions and an <a href> for navigation. They come with focus, Enter and Space, and the right role."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "accessibility",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "focus-removed",
+              "shortDescription": {
+                "text": "Focus outline removed with nothing in its place."
+              },
+              "fullDescription": {
+                "text": "Focus outline removed with nothing in its place. Keep a visible :focus-visible style in the palette: a 2px outline or ring with an offset."
+              },
+              "help": {
+                "text": "Keep a visible :focus-visible style in the palette: a 2px outline or ring with an offset."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "accessibility",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "img-no-alt",
+              "shortDescription": {
+                "text": "Image without alt text."
+              },
+              "fullDescription": {
+                "text": "Image without alt text. Describe what the image shows, or use alt=\"\" for pure decoration."
+              },
+              "help": {
+                "text": "Describe what the image shows, or use alt=\"\" for pure decoration."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "accessibility",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "placeholder-label",
+              "shortDescription": {
+                "text": "Input uses a placeholder as its only label."
+              },
+              "fullDescription": {
+                "text": "Input uses a placeholder as its only label. Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels."
+              },
+              "help": {
+                "text": "Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "accessibility",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "zoom-disabled",
+              "shortDescription": {
+                "text": "Pinch zoom disabled by viewport settings, cancelled Safari gestures, or page-wide touch-action."
+              },
+              "fullDescription": {
+                "text": "Pinch zoom disabled by viewport settings, cancelled Safari gestures, or page-wide touch-action. Remove maximum-scale and user-scalable from the viewport, don't cancel Safari's gesture events, and allow pinch-zoom in page-wide touch-action. If inputs zoom on focus in iOS, give them a 16px font size instead."
+              },
+              "help": {
+                "text": "Remove maximum-scale and user-scalable from the viewport, don't cancel Safari's gesture events, and allow pinch-zoom in page-wide touch-action. If inputs zoom on focus in iOS, give them a 16px font size instead."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "accessibility",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "oops-error",
+              "shortDescription": {
+                "text": "\"Oops\" or \"Something went wrong\": no cause, no next step."
+              },
+              "fullDescription": {
+                "text": "\"Oops\" or \"Something went wrong\": no cause, no next step. Say what failed in the product's words and what the user can do: retry, check the connection, contact support."
+              },
+              "help": {
+                "text": "Say what failed in the product's words and what the user can do: retry, check the connection, contact support."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "buzzword-copy",
+              "shortDescription": {
+                "text": "Marketing filler in the interface."
+              },
+              "fullDescription": {
+                "text": "Marketing filler in the interface. Say what the screen does in plain words, or delete the line."
+              },
+              "help": {
+                "text": "Say what the screen does in plain words, or delete the line."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "welcome-back",
+              "shortDescription": {
+                "text": "A greeting spending prime screen space."
+              },
+              "fullDescription": {
+                "text": "A greeting spending prime screen space. Use that space for what a returning user came to do."
+              },
+              "help": {
+                "text": "Use that space for what a returning user came to do."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "vague-button",
+              "shortDescription": {
+                "text": "Button label that does not say what happens."
+              },
+              "fullDescription": {
+                "text": "Button label that does not say what happens. Use a verb and an object: \"Save address\", \"Send invoice\", \"Book table\"."
+              },
+              "help": {
+                "text": "Use a verb and an object: \"Save address\", \"Send invoice\", \"Book table\"."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "invented-stat",
+              "shortDescription": {
+                "text": "Hard-coded statistic in the interface."
+              },
+              "fullDescription": {
+                "text": "Hard-coded statistic in the interface. Compute it from real data, or mark it as placeholder content. Stat tiles with invented numbers mislead users."
+              },
+              "help": {
+                "text": "Compute it from real data, or mark it as placeholder content. Stat tiles with invented numbers mislead users."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "truthfulness",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "hover-no-focus",
+              "shortDescription": {
+                "text": "A control is styled on hover and nothing in this file styles focus (first one in this file)."
+              },
+              "fullDescription": {
+                "text": "A control is styled on hover and nothing in this file styles focus (first one in this file). Give every control you style on :hover a :focus-visible style in the palette, shown at once. If a shared stylesheet already draws focus for these controls, add hover-no-focus to ignoreRules."
+              },
+              "help": {
+                "text": "Give every control you style on :hover a :focus-visible style in the palette, shown at once. If a shared stylesheet already draws focus for these controls, add hover-no-focus to ignoreRules."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "accessibility",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "accent-word",
+              "shortDescription": {
+                "text": "One word or phrase in a heading set apart by color, italics, or a highlight: the generated headline."
+              },
+              "fullDescription": {
+                "text": "One word or phrase in a heading set apart by color, italics, or a highlight: the generated headline. Set the whole heading one way. If a phrase matters, give it its own line or its own size, or say it in the sentence under the heading."
+              },
+              "help": {
+                "text": "Set the whole heading one way. If a phrase matters, give it its own line or its own size, or say it in the sentence under the heading."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "template-punctuation",
+              "shortDescription": {
+                "text": "Meta joined with middle dots, or an arrow glued to the end of a link or button label."
+              },
+              "fullDescription": {
+                "text": "Meta joined with middle dots, or an arrow glued to the end of a link or button label. Put each piece of meta on its own line, in its own column, or after a label. Let the label say where it goes, without the arrow."
+              },
+              "help": {
+                "text": "Put each piece of meta on its own line, in its own column, or after a label. Let the label say where it goes, without the arrow."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "placeholder-content",
+              "shortDescription": {
+                "text": "Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 123,456."
+              },
+              "fullDescription": {
+                "text": "Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 123,456. Use the real person, picture, or number, or mark the slot as a placeholder for the owner to fill. Never put a made-up face beside a quote."
+              },
+              "help": {
+                "text": "Use the real person, picture, or number, or mark the slot as a placeholder for the owner to fill. Never put a made-up face beside a quote."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "truthfulness",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "hidden-at-rest",
+              "shortDescription": {
+                "text": "Content hidden until a script adds a class. If the script fails or runs late, the page shows nothing there."
+              },
+              "fullDescription": {
+                "text": "Content hidden until a script adds a class. If the script fails or runs late, the page shows nothing there. Make it visible by default. Hide it only under a class the script sets first (.js .reveal) or @media (scripting: enabled), animate from visible with @starting-style, or drop the reveal."
+              },
+              "help": {
+                "text": "Make it visible by default. Hide it only under a class the script sets first (.js .reveal) or @media (scripting: enabled), animate from visible with @starting-style, or drop the reveal."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "animate-layout",
+              "shortDescription": {
+                "text": "Width, height, position, or spacing animated. The browser lays out the page again on every frame."
+              },
+              "fullDescription": {
+                "text": "Width, height, position, or spacing animated. The browser lays out the page again on every frame. Animate transform and opacity instead: scaleX for a progress bar, translate for a slide, grid-template-rows from 0fr to 1fr for an accordion."
+              },
+              "help": {
+                "text": "Animate transform and opacity instead: scaleX for a progress bar, translate for a slide, grid-template-rows from 0fr to 1fr for an accordion."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "rtl-physical",
+              "shortDescription": {
+                "text": "Right-to-left screen laid out with left and right instead of start and end, or letter spacing on Arabic (first one in this file)."
+              },
+              "fullDescription": {
+                "text": "Right-to-left screen laid out with left and right instead of start and end, or letter spacing on Arabic (first one in this file). Use logical sides: ms-/me-, ps-/pe-, start-/end-, text-start, rounded-s, border-s; in CSS margin-inline-start, inset-inline-start, text-align: start. Keep letter spacing at 0 on Arabic. See reference/rtl.md."
+              },
+              "help": {
+                "text": "Use logical sides: ms-/me-, ps-/pe-, start-/end-, text-start, rounded-s, border-s; in CSS margin-inline-start, inset-inline-start, text-align: start. Keep letter spacing at 0 on Arabic. See reference/rtl.md."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "family": "native-fit",
+                "severity": "noticeable"
+              }
+            },
+            {
+              "id": "edge-stripe",
+              "shortDescription": {
+                "text": "A thick colored border on one side of a card or panel: the generated accent stripe."
+              },
+              "fullDescription": {
+                "text": "A thick colored border on one side of a card or panel: the generated accent stripe. Drop the stripe. If the box needs to stand out, say why in its title or an icon with a label, or give the whole box one quiet border."
+              },
+              "help": {
+                "text": "Drop the stripe. If the box needs to stand out, say why in its title or an icon with a label, or give the whole box one quiet border."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "narrated-ui",
+              "shortDescription": {
+                "text": "Copy that narrates the interface (\"Click the button below to...\", \"Use the form above to...\")."
+              },
+              "fullDescription": {
+                "text": "Copy that narrates the interface (\"Click the button below to...\", \"Use the form above to...\"). Delete the sentence and let the control's own label say what it does. If the step needs a word, put it in the label: \"Send message\", not \"Use the form below to contact us\"."
+              },
+              "help": {
+                "text": "Delete the sentence and let the control's own label say what it does. If the step needs a word, put it in the label: \"Send message\", not \"Use the form below to contact us\"."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "reassurance-note",
+              "shortDescription": {
+                "text": "Boilerplate reassurance on its own line (\"No credit card required\", \"Cancel anytime\", \"No spam\")."
+              },
+              "fullDescription": {
+                "text": "Boilerplate reassurance on its own line (\"No credit card required\", \"Cancel anytime\", \"No spam\"). Delete it. If it is a real policy the user weighs, state it once where they decide, with the terms: \"Cancel from Settings, billing stops at the end of the month\"."
+              },
+              "help": {
+                "text": "Delete it. If it is a real policy the user weighs, state it once where they decide, with the terms: \"Cancel from Settings, billing stops at the end of the month\"."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "staccato-slogan",
+              "shortDescription": {
+                "text": "A slogan of one-word sentences (\"Plan. Track. Ship.\"): the generated tagline."
+              },
+              "fullDescription": {
+                "text": "A slogan of one-word sentences (\"Plan. Track. Ship.\"): the generated tagline. Say what the product does for the user in one plain sentence, or let the product name and a screenshot carry it."
+              },
+              "help": {
+                "text": "Say what the product does for the user in one plain sentence, or let the product name and a screenshot carry it."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "static-badge",
+              "shortDescription": {
+                "text": "A \"New\", \"Beta\" or \"Hot\" badge written into the markup, shown whatever the state."
+              },
+              "fullDescription": {
+                "text": "A \"New\", \"Beta\" or \"Hot\" badge written into the markup, shown whatever the state. Render the badge from data (a release date, a feature flag) so it goes away on its own, or delete it."
+              },
+              "help": {
+                "text": "Render the badge from data (a release date, a feature flag) so it goes away on its own, or delete it."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "decorative-numbering",
+              "shortDescription": {
+                "text": "\"01\", \"02\" labels on items that are not a sequence: numbering as decoration."
+              },
+              "fullDescription": {
+                "text": "\"01\", \"02\" labels on items that are not a sequence: numbering as decoration. Drop the numbers. Number items only when the order matters to the user, as steps they follow, and then use an ordered list."
+              },
+              "help": {
+                "text": "Drop the numbers. Number items only when the order matters to the user, as steps they follow, and then use an ordered list."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "heavy-weight",
+              "shortDescription": {
+                "text": "Black (900) font weight in an app screen (first one in this file)."
+              },
+              "fullDescription": {
+                "text": "Black (900) font weight in an app screen (first one in this file). Use the type scale's bold or semibold. Keep 900 for a brand wordmark, and record it under Brand in .unslop-anything/chart.md."
+              },
+              "help": {
+                "text": "Use the type scale's bold or semibold. Keep 900 for a brand wordmark, and record it under Brand in .unslop-anything/chart.md."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "off-grid-spacing",
+              "shortDescription": {
+                "text": "Arbitrary spacing off any grid, like mt-[13px] (first one in this file)."
+              },
+              "fullDescription": {
+                "text": "Arbitrary spacing off any grid, like mt-[13px] (first one in this file). Use a step from the spacing scale (mt-3, gap-2). If the design needs a new step, add it to the theme once instead of hard-coding it here."
+              },
+              "help": {
+                "text": "Use a step from the spacing scale (mt-3, gap-2). If the design needs a new step, add it to the theme once instead of hard-coding it here."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "token-sprawl",
+              "shortDescription": {
+                "text": "Many one-off corner radii or font weights in one stylesheet instead of a few steps from a scale (where the count passes the limit)."
+              },
+              "fullDescription": {
+                "text": "Many one-off corner radii or font weights in one stylesheet instead of a few steps from a scale (where the count passes the limit). Pick a short scale, such as three radii and four weights, keep it in custom properties, and use only those. Merge values a pixel or fifty weight apart."
+              },
+              "help": {
+                "text": "Pick a short scale, such as three radii and four weights, keep it in custom properties, and use only those. Merge values a pixel or fifty weight apart."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "looks-generated",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "count-up",
+              "shortDescription": {
+                "text": "A number that counts up from zero when the page loads."
+              },
+              "fullDescription": {
+                "text": "A number that counts up from zero when the page loads. Show the final number at once. Animate a number only when it changes while the user watches, from the old value to the new one."
+              },
+              "help": {
+                "text": "Show the final number at once. Animate a number only when it changes while the user watches, from the old value to the new one."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "motion",
+                "severity": "minor"
+              }
+            },
+            {
+              "id": "em-dash",
+              "shortDescription": {
+                "text": "An em dash in short interface copy, a common mark of generated text."
+              },
+              "fullDescription": {
+                "text": "An em dash in short interface copy, a common mark of generated text. Use a period, a comma, a colon or parentheses. Keep a lone dash that stands for an empty value."
+              },
+              "help": {
+                "text": "Use a period, a comma, a colon or parentheses. Keep a lone dash that stands for an empty value."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "family": "copy",
+                "severity": "minor"
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": false,
+          "toolExecutionNotifications": [
+            {
+              "level": "error",
+              "message": {
+                "text": "No supported source files under  (.swift, .strings, .xcstrings, .kt, .kts, .dart, .arb, .tsx, .jsx, .ts, .js, .mjs, .mts, .cts, .cjs, .vue, .svelte, .astro, .html, .twig, .njk, .liquid, .hbs, .handlebars, .ejs, .heex, .htm, .xml, .css, .scss, .less, .pcss, .postcss, .blade.php, .html.erb). The scan checked nothing."
+              }
+            }
+          ]
+        }
+      ],
+      "results": []
+    }
+  ]
+}

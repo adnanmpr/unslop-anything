@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["detect", "a.tsx", "--json"]
+status.code = 2
+fs.sandbox = true
+fs.base = "detect-stdin-file.in"

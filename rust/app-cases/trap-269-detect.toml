@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "", "--ignore", "oops-error, em-dash", "--json"]
+status.code = 1
+fs.sandbox = true

@@ -263,7 +263,18 @@ if (requested !== null) {
     process.exit(1);
   }
 } else {
-  agents = Object.keys(AGENTS).filter((a) => AGENTS[a].seen.some((d) => fs.existsSync(path.join(homeFolder(), d))));
+  let home = "";
+  if (project) {
+    try {
+      home = os.homedir();
+    } catch {}
+    if (!path.isAbsolute(home)) home = "";
+  } else {
+    home = homeFolder();
+  }
+  agents = home
+    ? Object.keys(AGENTS).filter((a) => AGENTS[a].seen.some((d) => fs.existsSync(path.join(home, d))))
+    : [];
   if (!agents.length) agents = ["claude"];
 }
 

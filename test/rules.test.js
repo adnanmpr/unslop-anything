@@ -31,6 +31,28 @@ test("slop-gradient requires a direction after bg-gradient- (boundary)", () => {
   assert.deepStrictEqual(lines('<div className="bg-conic from-violet-500">a</div>\n'), [1]);
 });
 
+test("token boundaries for hover-scale, slop-gradient, glow-shadow and tracked-caps", () => {
+  // One regression test per rule: the suffixed class is not the utility, the plain one still is.
+  const lines = (rule, src) => linesFor(rule, src, "A.tsx");
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:scale-105-x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:scale-105">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:-translate-y-1-x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:-translate-y-1">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("slop-gradient", '<div className="bg-gradient-to-r from-violet-500-x to-indigo-500-x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("slop-gradient", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("glow-shadow", '<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("glow-shadow", '<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("tracked-caps-label", '<span className="uppercase-x tracking-widest">New</span>\n'), []);
+  assert.deepStrictEqual(lines("tracked-caps-label", '<span className="uppercase tracking-widest">New</span>\n'), [1]);
+});
+
+test("slop-gradient does not read a percent sign after a named stop", () => {
+  const lines = (src) => linesFor("slop-gradient", src, "A.tsx");
+  // from-violet-500% is not the named stop; the class ends after the number.
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500% to-indigo-500%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500">a</div>\n'), [1]);
+});
+
 test("slop-gradient ignores a custom property named for a background (issue #1889)", () => {
   // A custom property whose name ends in background is not a declaration.
   assert.deepStrictEqual(linesFor("slop-gradient", ":root { --hero-background-image: linear-gradient(90deg,#8b5cf6,#6366f1); }", "a.css"), []);
@@ -118,6 +140,13 @@ test("glass-everywhere counts a prefixed and standard pair once inside an inline
   assert.deepStrictEqual(rule(css + ".c { backdrop-filter: blur(8px) }\n", "a.css"), [3]);
   const rules = "a{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}b{backdrop-filter:blur(4px)}c{backdrop-filter:blur(4px)}";
   assert.deepStrictEqual(rule(rules, "a.css"), [1]);
+});
+
+test("glow-shadow does not read a percent sign after an arbitrary shadow", () => {
+  const lines = (src) => linesFor("glow-shadow", src, "A.tsx");
+  // shadow-[…]% is not the arbitrary shadow; the value ends at the bracket.
+  assert.deepStrictEqual(lines('<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]">a</div>\n'), [1]);
 });
 
 test("glow-shadow reads every layer and every color notation", () => {
@@ -1699,4 +1728,369 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".timeline-item { border-radius: 8px; padding: 12px; }\n.timeline-item::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
+});
+
+test("status-dot only treats an Indicator label= prop as a count bubble, not aria-label", () => {
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<Indicator size={8} aria-label="Online" />', "Status.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<Indicator size={8} label="3" />', "Status.tsx"),
+    [],
+  );
+});
+
+test("status-dot checks vendor badge dot classes at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<span className="p-badge-dot-lg" />', "Badge.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<span className="no-ant-badge-status-dot" />', "Badge.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<span className="p-badge-dot" />', "Badge.tsx"),
+    [1],
+  );
+});
+
+test("icon-tile ignores min-w/max-w/min-h/max-h utilities", () => {
+  for (const cls of ["min-w-10", "max-w-10", "min-h-10", "max-h-12"]) {
+    assert.deepStrictEqual(
+      linesFor("icon-tile", `<div className="rounded-lg bg-blue-100 ${cls} items-center"><Star /></div>`, "Card.tsx"),
+      [],
+      cls,
+    );
+  }
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [1],
+  );
+});
+
+test("icon-tile requires rounded- to start at a class token boundary", () => {
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="not-rounded-lg bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [1],
+  );
+});
+
+test("icon-tile checks tinted bg- utilities at class token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-accent-foreground size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg no-bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-accent size-10 items-center"><Star /></div>', "Card.tsx"),
+    [1],
+  );
+});
+
+test("slop-gradient requires bg- gradient utilities to start at a token boundary and include to- in @apply", () => {
+  assert.deepStrictEqual(
+    linesFor("slop-gradient", '<div className="no-bg-gradient-to-r from-indigo-500 to-purple-500" />', "Hero.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("slop-gradient", ".hero { @apply bg-gradient-x from-indigo-500 to-purple-500; }\n", "app.css"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("slop-gradient", ".hero { @apply bg-gradient-to-r from-indigo-500 to-purple-500; }\n", "app.css"),
+    [1],
+  );
+});
+
+test("decorative-pulse checks neutral skeleton bg- classes at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("decorative-pulse", '<span className="animate-pulse bg-muted-foreground" />', "Badge.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("decorative-pulse", '<span className="animate-pulse bg-accent-foreground" />', "Badge.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("decorative-pulse", '<div className="animate-pulse bg-muted" />', "Card.tsx"),
+    [],
+  );
+});
+
+test("accent-word checks sr-only and clip/italic exemption classes at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("accent-word", '<h1>Ship <span className="not-sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("accent-word", '<h1>Ship <span className="sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
+    [],
+  );
+});
+
+test("focus-removed does not treat custom properties like --outline or --outline-style as restoring the outline", () => {
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; --outline: 2px solid blue; }\n", "app.css"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; --outline-style: solid; }\n", "app.css"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; outline: 2px solid blue; }\n", "app.css"),
+    [],
+  );
+});
+
+test("heavy-weight does not match hyphen-prefixed props like data-fw=900", () => {
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", '<Text data-fw="900">Title</Text>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", '<Text fw="900">Title</Text>', "Card.tsx"),
+    [1],
+  );
+});
+
+test("heavy-weight requires CSS font-weight black/900 to end at a token boundary", () => {
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", "h1 { font-weight: black-custom; }\n", "app.css"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", "h1 { font-weight: 900; }\n", "app.css"),
+    [1],
+  );
+});
+
+test("default-accent does not treat custom element selectors like button-group as button", () => {
+  assert.deepStrictEqual(
+    linesFor("default-accent", "button-group { background: #4f46e5; }\n", "app.css"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("default-accent", "button { background: #4f46e5; }\n", "app.css"),
+    [1],
+  );
+});
+
+test("sparkle-icon checks MDI name/icon attributes at attribute boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("sparkle-icon", '<Icon data-name="creation" custom-icon="creation" />', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("sparkle-icon", '<MaterialCommunityIcons name="creation" />', "Card.tsx"),
+    [1],
+  );
+});
+
+test("token-sprawl ignores non-decimal arbitrary font-[] values", () => {
+  const neg = `
+.a { @apply font-[0x10] font-[1e2] font-[0x190] font-[3e2] font-[0x258]; }
+.b { @apply font-[0x2bc] font-[5e2]; }
+`;
+  assert.deepStrictEqual(linesFor("token-sprawl", neg, "site.css"), []);
+
+  const pos = `
+.a { @apply font-[350] font-[450] font-[550] font-[650] font-[750]; }
+.b { @apply font-[850] font-[950]; }
+`;
+  assert.deepStrictEqual(linesFor("token-sprawl", pos, "site.css"), [3]);
+});
+
+test("sparkle-icon does not match hyphenated or namespaced <Stars-*> tags", () => {
+  const neg = `
+import { Stars } from "lucide-react";
+export function Rating() {
+  return <Stars-rating value={5} />;
+}
+`;
+  assert.deepStrictEqual(linesFor("sparkle-icon", neg, "Rating.tsx"), [2]);
+
+  const pos = `
+import { Stars } from "lucide-react";
+export function Badge() {
+  return <Stars className="w-4 h-4" />;
+}
+`;
+  assert.deepStrictEqual(linesFor("sparkle-icon", pos, "Badge.tsx"), [2, 4]);
+});
+
+test("tracked-caps-label checks text-xl and text-[...px] size exemptions at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("tracked-caps-label", '<span className="tracking-widest no-text-xl">STATUS</span>', "Card.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("tracked-caps-label", '<span className="tracking-widest sub-text-[20px]">STATUS</span>', "Card.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("tracked-caps-label", '<span className="tracking-widest text-xl">STATUS</span>', "Card.tsx"),
+    [],
+  );
+});
+
+test("class token boundaries keep the tw- prefix, negative gradients, numbered neutrals and transient props", () => {
+  assert.deepStrictEqual(linesFor("icon-tile", '<div className="tw-rounded-lg tw-bg-blue-100 tw-size-10 tw-items-center"><Star /></div>', "Card.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<span className="tw-uppercase tw-tracking-widest">Status</span>', "Card.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<span className="tw-tracking-widest tw-text-3xl">STATUS</span>', "Card.tsx"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", ".eyebrow { @apply tw-uppercase tw-tracking-wide; }\n", "app.css"), [1]);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", ".eyebrow { @apply my-uppercase tracking-wide; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("accent-word", '<h1>Ship <span className="tw-sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"), []);
+  assert.deepStrictEqual(linesFor("slop-gradient", ".hero { @apply -bg-linear-45 from-indigo-500 to-purple-500; }\n", "app.css"), [1]);
+  assert.deepStrictEqual(linesFor("slop-gradient", ".hero { @apply no-bg-gradient-to-r from-indigo-500 to-purple-500; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-pulse dark:bg-zinc-800/50" />', "Card.tsx"), []);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-pulse tw-bg-gray-200" />', "Card.tsx"), []);
+  assert.deepStrictEqual(linesFor("heavy-weight", "<Title $fontWeight={900}>Orders</Title>", "Card.tsx"), [1]);
+});
+
+test("suffixed hover, loop and stop classes are skipped, and lifts past one digit and the tw- prefix still count", () => {
+  assert.deepStrictEqual(linesFor("hover-scale", '<div className="hover:scale-[1.03]-x">a</div>', "A.tsx"), []);
+  for (const cls of ["hover:scale-[1.03]", "hover:-translate-y-12", "hover:-translate-y-1.5", "hover:-translate-y-1/2", "hover:-translate-y-px"]) {
+    assert.deepStrictEqual(linesFor("hover-scale", `<div className="${cls}">a</div>`, "A.tsx"), [1], cls);
+  }
+  assert.deepStrictEqual(linesFor("hover-scale", ".card:hover { @apply scale-105-x; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("hover-scale", ".card:hover { @apply scale-105; }\n", "app.css"), [1]);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[ping_1s_infinite]-x">a</div>', "A.tsx"), []);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
+});
+
+test("edge-stripe keeps parenthesized colors intact in JS style objects", () => {
+  assert.deepStrictEqual(
+    linesFor("edge-stripe", 'const style = { borderLeftWidth: 4, borderLeftColor: "rgba(0, 0, 0, 0.2)", borderRadius: 8 };', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("edge-stripe", 'const style = { borderLeftWidth: 4, borderLeftColor: "rgba(99, 102, 241, 0.9)", borderRadius: 8 };', "Card.tsx"),
+    [1],
+  );
+});
+
+test("fixed-text-size honors @ScaledMetric in SwiftUI .system(size:)", () => {
+  const scaled = `import SwiftUI
+struct V: View {
+  @ScaledMetric var titleSize: CGFloat = 17
+  var body: some View {
+    Text("Hi").font(.system(size: titleSize, weight: .semibold))
+  }
+}`;
+  assert.deepStrictEqual(linesFor("fixed-text-size", scaled, "V.swift"), []);
+
+  const fixed = `import SwiftUI
+struct V: View {
+  let titleSize: CGFloat = 17
+  var body: some View {
+    Text("Hi").font(.system(size: titleSize))
+  }
+}`;
+  assert.deepStrictEqual(linesFor("fixed-text-size", fixed, "V.swift"), [5]);
+});
+
+test("img-no-alt ignores role=presentation inside another attribute value", () => {
+  assert.deepStrictEqual(
+    linesFor("img-no-alt", '<img src="/x.png" data-note="example role=\'presentation\'" />', "App.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("img-no-alt", '<img src="/x.png" role="presentation" />', "App.tsx"),
+    [],
+  );
+});
+
+test("glow-shadow ignores zero-blur drop-shadow filters", () => {
+  assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 2px 0 #6366f1); }", "app.css"), []);
+  assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 4px 12px #6366f1); }", "app.css"), [1]);
+});
+test("placeholder-label ignores type=hidden and id= buried inside another attribute", () => {
+  assert.deepStrictEqual(
+    linesFor("placeholder-label", '<input placeholder="Email" title="example type=\'hidden\'" />', "App.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("placeholder-label", '<label htmlFor="email">Email</label><input placeholder="Email" title="example id=\'email\'" />', "App.tsx"),
+    [1],
+  );
+});
+
+test("static-badge flags a badge after a closed v-if or *ngIf sibling, not inside one", () => {
+  assert.deepStrictEqual(linesFor("static-badge", '<template>\n  <div v-if="loading">Loading</div>\n  <Badge>New</Badge>\n</template>', "Nav.vue"), [3]);
+  assert.deepStrictEqual(linesFor("static-badge", '<div *ngIf="loading">Loading</div>\n<span class="badge">New</span>', "nav.html"), [2]);
+  assert.deepStrictEqual(linesFor("static-badge", '<template>\n  <div v-if="isNew">\n    <Badge>New</Badge>\n  </div>\n</template>', "Nav.vue"), []);
+});
+
+test("hidden-at-rest ignores [aria-*] and pseudo-class prefixes before the reveal class", () => {
+  assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n[aria-expanded="true"].reveal { opacity: 1; }', "a.css"), []);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n.reveal.is-visible { opacity: 1; }', "a.css"), [1]);
+});
+
+test("back-gesture flags Dart PopScope with canPop: false and null callback", () => {
+  assert.deepStrictEqual(linesFor("back-gesture", "PopScope(canPop: false, onPopInvoked: null, child: child)", "a.dart"), [1]);
+  assert.deepStrictEqual(linesFor("back-gesture", "PopScope(canPop: false, onPopInvokedWithResult: null, child: child)", "a.dart"), [1]);
+});
+
+test("count-up flags CountUp when preserveValue is explicitly false", () => {
+  assert.deepStrictEqual(linesFor("count-up", "<CountUp end={100} preserveValue={false} />", "Stats.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("count-up", '<count-up :end-val="100" :preserve-value="false" />', "Stats.vue"), [1]);
+  assert.deepStrictEqual(linesFor("count-up", "<CountUp end={100} preserveValue />", "Stats.tsx"), []);
+});
+
+test("reduced-motion ignores zero-duration animation shorthand", () => {
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0s; }", "a.css"), []);
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0ms linear; }", "a.css"), []);
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0.2s; }", "a.css"), [1]);
+});
+
+test("nested-cards reads braced className and class string literals", () => {
+  const rule = (src, file = "A.tsx") => linesFor("nested-cards", src, file);
+  assert.deepStrictEqual(rule('<div className={"rounded-lg border shadow p-4"}><Card /></div>'), [1]);
+  assert.deepStrictEqual(rule('<Card><div className={"rounded-lg border shadow p-4"} /></Card>'), [1]);
+  assert.deepStrictEqual(rule('<div class={"card"}><div class={"card"}>x</div></div>', "a.html"), [1]);
+  assert.deepStrictEqual(rule('<div title={"<Card>"}><Card /></div>'), []);
+});
+
+test("ownerTag recognizes tags starting with Angular bindings, events, directives and refs", () => {
+  assert.deepStrictEqual(linesFor("vague-button", '<button [disabled]="busy" title="Submit">Save</button>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("vague-button", '<button (click)="save()" title="Submit">Save</button>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th [class.active]="isActive" class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th *ngIf="show" class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th #hdr class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+});
+
+test("clickable-div accepts Angular [tabindex] and [attr.tabindex] bindings", () => {
+  const lines = (src) => linesFor("clickable-div", src, "a.html");
+  assert.deepStrictEqual(lines('<div (click)="open()" role="button" [tabindex]="0">Open</div>'), []);
+  assert.deepStrictEqual(lines('<div (click)="open()" role="button" [attr.tabindex]="0">Open</div>'), []);
+  assert.deepStrictEqual(lines('<div (click)="open()" role="button" data-tabindex="0">Open</div>'), [1]);
+});
+
+test("rtl-physical flags CSS border-left/right width, color and style longhands", () => {
+  for (const [src, file] of [
+    [".card { direction: rtl; border-left-width: 2px; }", "a.css"],
+    [".card { direction: rtl; border-right-color: #ccc; }", "a.css"],
+    ['<div dir="rtl" style="border-left-style: solid">x</div>', "a.html"],
+  ]) assert.deepStrictEqual(linesFor("rtl-physical", src, file), [1], src);
+  for (const [src, file] of [
+    [".card { direction: rtl; border-inline-start-width: 2px; }", "a.css"],
+    [".card { direction: rtl; --border-left-width: 2px; }", "a.css"],
+  ]) assert.deepStrictEqual(linesFor("rtl-physical", src, file), [], src);
+});
+
+test("em-dash flags a multi-line dash before an inline tag and uppercase hex entity", () => {
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster —\n  <strong>no config</strong>\n</p>", "Hero.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>Ship faster &#X2014; no config</p>", "Hero.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster &mdash;\n</p>", "Hero.tsx"), []);
 });

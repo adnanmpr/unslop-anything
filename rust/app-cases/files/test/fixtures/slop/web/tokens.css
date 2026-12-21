@@ -1,0 +1,14 @@
+:root {
+  --primary: #4f46e5;
+  --surface: #ffffff;
+}
+
+.chip { border-radius: 4px; }
+.input { border-radius: 6px; }
+.tag { border-radius: 7px; }
+.button { border-radius: 9px; background: var(--surface); }
+.card { border-radius: 10px; }
+.menu { border-radius: 11px; }
+.panel { border-radius: 13px; }
+.modal { border-radius: 15px; }
+.sheet { border-radius: 18px; }

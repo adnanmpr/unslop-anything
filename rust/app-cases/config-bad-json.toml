@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["detect", "."]
+status.code = 1
+fs.sandbox = true
+fs.base = "config-bad-json.in"

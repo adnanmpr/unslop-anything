@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["--dir", "dest"]
+status.code = 1
+fs.sandbox = true
+fs.base = "install-dest-file.in"

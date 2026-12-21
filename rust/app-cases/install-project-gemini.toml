@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["--project", "--agent", "gemini"]
+status.code = 0
+fs.sandbox = true

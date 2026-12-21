@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "straße", "--json"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["--dir", "é"]
+status.code = 0
+fs.sandbox = true
+fs.base = "trap-224-dir.in"

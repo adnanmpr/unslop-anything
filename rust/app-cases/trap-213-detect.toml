@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["detect", "é"]
+status.code = 1
+fs.sandbox = true
+fs.base = "trap-213-detect.in"

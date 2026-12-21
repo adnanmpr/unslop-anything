@@ -20,6 +20,8 @@ test("tracked-caps-label flags text typed in capitals with tracking, not sentenc
   assert.deepStrictEqual(linesFor("tracked-caps-label", ".eyebrow { text-transform: uppercase; letter-spacing: 0.1em; }\n", "a.css"), [1]);
   assert.deepStrictEqual(linesFor("tracked-caps-label", ".eyebrow { text-transform: uppercase; --eyebrow-letter-spacing: 0.1em; }\n", "a.css"), []);
   assert.deepStrictEqual(linesFor("tracked-caps-label", ".eyebrow { --eyebrow-text-transform: uppercase; letter-spacing: 0.1em; }\n", "a.css"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<p class="text-xs my-uppercase my-tracking-widest">NAV</p>\n', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<p class="text-[11px] my-tracking-wider">NAVIGATION</p>\n', "a.html"), []);
   assert.deepStrictEqual(linesFor("tracked-caps-label", '<Text data-textTransform="uppercase" data-letterSpacing="0.1em">x</Text>\n', "a.tsx"), []);
 });
 
@@ -191,6 +193,8 @@ test("accent-word reads an accent class from a CSS module (issue #1152)", () => 
   assert.deepStrictEqual(linesFor("accent-word", '<template>\n  <h1>Ship <span class="text-accent" :class="$style.nowrap">faster</span> today</h1>\n</template>\n', "Hero.vue"), [2]);
   // Only the tag's own className / :class counts.
   assert.deepStrictEqual(linesFor("accent-word", h1("<span data-className={styles.accent}>"), "Hero.tsx"), []);
+  assert.deepStrictEqual(linesFor("accent-word", h1('<span data-style="color: #e11d48">'), "Hero.tsx"), []);
+  assert.deepStrictEqual(linesFor("accent-word", h1('<span data-style={{ color: "#e11d48" }}>'), "Hero.tsx"), []);
   assert.deepStrictEqual(linesFor("accent-word", '<template>\n  <h1>Ship <span title="x :class=\'$style.accent\'">faster</span> today</h1>\n</template>\n', "Hero.vue"), []);
 });
 

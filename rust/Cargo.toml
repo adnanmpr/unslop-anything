@@ -1,0 +1,20 @@
+[package]
+name = "unslop-anything"
+version = "4.0.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT"
+description = "Rust port of unslop-anything: finds AI-looking UI in mobile and web source"
+repository = "https://github.com/erkamyaman/unslop-anything"
+publish = false
+
+[dependencies]
+js-compat = { git = "https://github.com/erkamyaman/rust-anything", rev = "8b704046dfdbdc4e989d02d94a73770cf33567af" }
+regress = { version = "0.12", features = ["utf16"] }
+indexmap = "2"
+unicode-normalization = "0.1"
+sha2 = "0.11"
+
+[profile.release]
+lto = true
+codegen-units = 1

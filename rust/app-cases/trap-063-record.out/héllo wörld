@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "targets": [
+    "test/fixtures/slop"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/Breadcrumbs.tsx",
+      "file": "test/fixtures/slop/Breadcrumbs.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/Dashboard.swift",
+      "file": "test/fixtures/slop/Dashboard.swift",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "action save",
+      "line": 16,
+      "file": "test/fixtures/slop/Dashboard.swift"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/HomeScreen.tsx",
+      "file": "test/fixtures/slop/HomeScreen.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/MainScreen.kt",
+      "file": "test/fixtures/slop/MainScreen.kt",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/ViewController.swift",
+      "file": "test/fixtures/slop/ViewController.swift",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/android/AndroidManifest.xml",
+      "file": "test/fixtures/slop/android/AndroidManifest.xml",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/android/activity_main.xml",
+      "file": "test/fixtures/slop/android/activity_main.xml",
+      "line": 1
+    },
+    {
+      "kind": "id",
+      "value": "title",
+      "line": 8,
+      "file": "test/fixtures/slop/android/activity_main.xml"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/android/strings.xml",
+      "file": "test/fixtures/slop/android/strings.xml",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/home.dart",
+      "file": "test/fixtures/slop/home.dart",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Blob.tsx",
+      "file": "test/fixtures/slop/web/Blob.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Card.svelte",
+      "file": "test/fixtures/slop/web/Card.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "on:click select",
+      "line": 7,
+      "file": "test/fixtures/slop/web/Card.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Features.tsx",
+      "file": "test/fixtures/slop/web/Features.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/signup",
+      "line": 11,
+      "file": "test/fixtures/slop/web/Features.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/changelog",
+      "line": 13,
+      "file": "test/fixtures/slop/web/Features.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Hero.astro",
+      "file": "test/fixtures/slop/web/Hero.astro",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "@click go",
+      "line": 8,
+      "file": "test/fixtures/slop/web/Hero.astro"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Ionic.html",
+      "file": "test/fixtures/slop/web/Ionic.html",
+      "line": 1
+    },
+    {
+      "kind": "id",
+      "value": "main",
+      "line": 16,
+      "file": "test/fixtures/slop/web/Ionic.html"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Landing.tsx",
+      "file": "test/fixtures/slop/web/Landing.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/pricing",
+      "line": 9,
+      "file": "test/fixtures/slop/web/Landing.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseEnter prefetch",
+      "line": 9,
+      "file": "test/fixtures/slop/web/Landing.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick go",
+      "line": 19,
+      "file": "test/fixtures/slop/web/Landing.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Pricing.vue",
+      "file": "test/fixtures/slop/web/Pricing.vue",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "@click select",
+      "line": 4,
+      "file": "test/fixtures/slop/web/Pricing.vue"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/Story.html",
+      "file": "test/fixtures/slop/web/Story.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/docs",
+      "line": 17,
+      "file": "test/fixtures/slop/web/Story.html"
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/index.html",
+      "file": "test/fixtures/slop/web/index.html",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/styles.css",
+      "file": "test/fixtures/slop/web/styles.css",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "test/fixtures/slop/web/tokens.css",
+      "file": "test/fixtures/slop/web/tokens.css",
+      "line": 1
+    }
+  ]
+}

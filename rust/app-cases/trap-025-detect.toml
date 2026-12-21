@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "日本語", "--sarif"]
+status.code = 1
+fs.sandbox = true

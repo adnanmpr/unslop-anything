@@ -2203,6 +2203,7 @@ test("reduced-motion flags animations with no prefers-reduced-motion fallback (i
   assert.deepStrictEqual(scanSource("@keyframes fade { from { opacity: 0; } }\n", "a.css").map((f) => f.rule), ["reduced-motion"]);
   // CSS custom properties are not animation declarations.
   assert.deepStrictEqual(scanSource(":root { --card-animation: fadeIn 0.3s; --card-animation-name: fadeIn; animation-duration: 0.3s; }\n", "a.css"), []);
+  assert.deepStrictEqual(scanSource('<div data-style="animation-name: fade; animation-duration: 1s;" />\n', "a.html"), []);
   assert.deepStrictEqual(scanSource(".spinner { --spinner-animation: spin 1s linear; --spinner-animation-name: spin; }\n", "a.css"), []);
   // A prefers-reduced-motion fallback anywhere in the file silences it.
   const guarded = "@media (prefers-reduced-motion: reduce) { .badge { animation: none; } }\n" + repro;
@@ -2719,6 +2720,22 @@ test("gradient-text ends bg-clip-text at a token boundary", () => {
   assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">a</div>\n'), [1]);
 });
 
+test("token boundaries for decorative-pulse and gradient-text", () => {
+  const lines = (rule, src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === rule).map((f) => f.line);
+  assert.deepStrictEqual(lines("decorative-pulse", '<div className="animate-[pulse_2s_ease-in-out_infinite]x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("decorative-pulse", '<div className="animate-[pulse_2s_ease-in-out_infinite]">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("gradient-text", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500 xbg-clip-text text-transparent">a</div>\n'), []);
+  assert.deepStrictEqual(lines("gradient-text", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text-x text-transparent">a</div>\n'), []);
+  assert.deepStrictEqual(lines("gradient-text", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">a</div>\n'), [1]);
+});
+
+test("gradient-text does not read a percent sign after bg-clip-text", () => {
+  const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
+  // bg-clip-text% is not the clip utility; the token ends after the word.
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text% text-transparent">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">a</div>\n'), [1]);
+});
+
 test("gradient-text flags text brushes only, not gradient backgrounds (issue #66)", () => {
   // Issue #66: a neutral gradient background has no text in it.
   const background = "Box(Modifier.background(brush = Brush.verticalGradient(listOf(Color.White, Color.LightGray))))\n";
@@ -2732,6 +2749,7 @@ test("gradient-text flags text brushes only, not gradient backgrounds (issue #66
   assert.deepStrictEqual(scanSource(spanStyle, "a.kt").map((f) => f.rule), ["gradient-text"]);
   const copied = "Text(\"Hi\", style = MaterialTheme.typography.headlineLarge.copy(brush = Brush.linearGradient(listOf(Color.Red, Color.Blue))))\n";
   assert.deepStrictEqual(scanSource(copied, "a.kt").map((f) => f.rule), ["gradient-text"]);
+  assert.deepStrictEqual(scanSource('<Text data-variant="gradient" data-gradient={{ from: "indigo", to: "cyan" }}>Pro</Text>\n', "a.tsx"), []);
 });
 
 test("gradient-text reads Chakra UI bgGradient with bgClip text (issue #1206)", () => {
@@ -4278,6 +4296,7 @@ test("focus-removed flags a bare focus:outline-none, not one with a ring replace
   assert.deepStrictEqual(rulesFor('<Button outline="none">Save</Button>\n'), ["focus-removed"]);
   assert.deepStrictEqual(rulesFor('<Input outline={0} />\n'), ["focus-removed"]);
   assert.deepStrictEqual(rulesFor('<Button data-outline="none">Save</Button>\n'), []);
+  assert.deepStrictEqual(scanSource("@mixin custom-focus { --my-outline: 2px solid blue; }\n.btn:focus { outline: none; @include custom-focus; }\n", "a.scss").map((f) => f.rule), ["focus-removed"]);
   assert.deepStrictEqual(scanSource(".btn:focus { outline: none; --focus-box-shadow: 0 0 0 2px blue; }\n", "a.css").map((f) => f.rule), ["focus-removed"]);
   assert.deepStrictEqual(scanSource(".btn:focus { outline: none; --focus-border-color: blue; }\n", "a.css").map((f) => f.rule), ["focus-removed"]);
 });
@@ -6197,6 +6216,15 @@ test("glow-shadow flags a React Native boxShadow array of objects with a glow co
   }
 });
 
+test("hover-scale does not read a percent sign after a named scale step", () => {
+  const rulesFor = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // hover:scale-105% is not the named step; the class has to end after the number.
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-105%">a</div>\n'), []);
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-105">a</div>\n'), ["hover-scale"]);
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-x-105">a</div>\n'), ["hover-scale"]);
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-105/50">a</div>\n'), ["hover-scale"]);
+});
+
 test("hover-scale flags Tailwind arbitrary scale values of 1.02 and above", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx").map((f) => f.rule);
   // The issue's example line, plus the group- prefix variant.
@@ -7543,6 +7571,15 @@ test("glass-everywhere counts SwiftUI Material static members (issue #746)", () 
   );
 });
 
+test("heavy-weight does not read a percent sign after font-black", () => {
+  const rules = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // font-black% is not the class; the token ends after the word.
+  assert.deepStrictEqual(rules('<h1 className="font-black%">H</h1>\n'), []);
+  assert.deepStrictEqual(rules('<h1 className="font-black">H</h1>\n'), ["heavy-weight"]);
+  assert.deepStrictEqual(rules('<h1 className="font-[900]">H</h1>\n'), ["heavy-weight"]);
+  assert.deepStrictEqual(rules('<h1 className="md:font-black">H</h1>\n'), ["heavy-weight"]);
+});
+
 test("a wrapped @apply is read on its second line (issues #1666, #1667)", () => {
   const rules = (src) => scanSource(src, "a.css", { kind: "web" }).map((f) => f.rule);
   // The directive runs to its semicolon or brace, so a class on the next line counts.
@@ -7577,6 +7614,21 @@ test("tracked-caps-label ends the tracking class at a token boundary", () => {
   assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest-x">New</span>\n'), []);
   assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest">New</span>\n'), ["tracked-caps-label"]);
   assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-wide">New</span>\n'), ["tracked-caps-label"]);
+});
+
+test("tracked-caps-label does not read a percent sign after a tracking step", () => {
+  const rulesFor = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // tracking-widest% is not the named step; the class ends after the word.
+  assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest%">New</span>\n'), []);
+  assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest">New</span>\n'), ["tracked-caps-label"]);
+  assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-wide">New</span>\n'), ["tracked-caps-label"]);
+});
+
+test("tracked-caps-label does not read a percent sign after the uppercase token", () => {
+  const rulesFor = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // uppercase% is not the uppercase class; the token ends after the word.
+  assert.deepStrictEqual(rulesFor('<span className="uppercase% tracking-widest">New</span>\n'), []);
+  assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest">New</span>\n'), ["tracked-caps-label"]);
 });
 
 test("tracked-caps-label reads a prop string spacing", () => {
@@ -10301,6 +10353,22 @@ test("drawer-nav catches the Drawer from react-native-drawer-layout (issue #745)
   assert.deepStrictEqual(drawerLines('import { Drawer } from "vaul";\n<Drawer.Root><Drawer.Content /></Drawer.Root>\n'), []);
   assert.deepStrictEqual(drawerLines('import Drawer from "@mui/material/Drawer";\n<Drawer open={open} onClose={close} />\n'), []);
   assert.deepStrictEqual(drawerLines('import { Drawer } from "react-native-drawer-layout-extra";\n'), []);
+});
+
+test("decorative-pulse does not read a percent sign after a loop class", () => {
+  const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  // animate-pulse% is not the loop utility; the class ends after the word.
+  assert.deepStrictEqual(lines('<div className="animate-pulse%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="animate-pulse">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="animate-ping%">a</span>\n'), []);
+  assert.deepStrictEqual(lines('<span className="animate-ping">a</span>\n'), [1]);
+});
+
+test("decorative-pulse does not read a percent sign after an arbitrary loop", () => {
+  const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  // animate-[…_infinite]% is not the arbitrary loop; the value ends at the bracket.
+  assert.deepStrictEqual(lines('<div className="animate-[pulse_2s_infinite]%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="animate-[pulse_2s_infinite]">a</div>\n'), [1]);
 });
 
 test("decorative-pulse reads a Tailwind @apply line in a stylesheet", () => {
@@ -14135,6 +14203,9 @@ test("status-dot ignores Tailwind spinners (animate-spin), which are loading ind
   assert.strictEqual(dots(spinner), 0);
   assert.strictEqual(dots(arbitrary), 0);
   assert.strictEqual(dots(dot), 1);
+  assert.strictEqual(dots('export const B = () => <Box data-boxSize={2} data-borderRadius="full" data-bg="green.500" />;'), 0);
+  assert.strictEqual(dots('export const B = () => <Badge data-variant="dot" />;'), 0);
+  assert.strictEqual(dots('export const I = () => <Indicator data-size={8} />;'), 0);
   assert.strictEqual(dots('export const D = () => <span className="w-3 h-3 my-rounded-full bg-green-500" />;'), 0);
   assert.strictEqual(dots('export const D = () => <span className="w-3 h-3 rounded-full my-animate-spin bg-green-500" />;'), 1);
 });

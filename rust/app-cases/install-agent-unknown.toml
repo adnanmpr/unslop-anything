@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["--agent", "nope"]
+status.code = 1
+fs.sandbox = true

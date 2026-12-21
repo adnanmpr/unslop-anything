@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["--dir", "sk"]
+status.code = 1
+fs.sandbox = true
+fs.base = "install-skill-folder.in"

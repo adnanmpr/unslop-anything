@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "test/fixtures/slop", "--fail-on=critical"]
+status.code = 0
+fs.sandbox = true

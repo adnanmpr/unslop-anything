@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["detect", "👍🏽 thumbs", "--include-tests", "--json"]
+status.code = 1
+fs.sandbox = true

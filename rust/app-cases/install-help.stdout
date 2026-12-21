@@ -1,0 +1,9 @@
+Usage:
+  npx unslop-anything                      install for every agent found on this machine
+  npx unslop-anything --agent codex,cursor install for these agents (claude, codex, cursor, opencode, gemini, copilot)
+  npx unslop-anything --project            install into this project instead of your home folder
+  npx unslop-anything --dir <folder>       install into any skills folder
+  npx unslop-anything detect [paths...]    scan mobile and web source for slop
+  npx unslop-anything record [--check]     record links, fields and handlers before a treatment, then check none went missing
+  npx unslop-anything hook [--project]     run the detector after each edit Claude Code makes, in projects with a .unslop-anything folder (--remove takes it out)
+  npx unslop-anything --version            print the package version

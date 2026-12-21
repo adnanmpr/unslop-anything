@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["--dir", "日本語"]
+env.add.HOME = ""
+status.code = 0
+fs.sandbox = true

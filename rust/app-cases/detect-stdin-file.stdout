@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "filesScanned": 1,
+  "unreadable": [],
+  "skipped": [],
+  "findings": [
+    {
+      "rule": "oops-error",
+      "family": "copy",
+      "severity": "noticeable",
+      "file": "a.tsx",
+      "line": 1,
+      "snippet": "<Text>Oops! Something went wrong ✨</Text>",
+      "message": "\"Oops\" or \"Something went wrong\": no cause, no next step.",
+      "fix": "Say what failed in the product's words and what the user can do: retry, check the connection, contact support."
+    },
+    {
+      "rule": "clickable-div",
+      "family": "accessibility",
+      "severity": "noticeable",
+      "file": "a.tsx",
+      "line": 2,
+      "snippet": "<div onClick={go}>Go</div>",
+      "message": "Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.",
+      "fix": "Use a <button> for actions and an <a href> for navigation. They come with focus, Enter and Space, and the right role."
+    },
+    {
+      "rule": "sparkle-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "a.tsx",
+      "line": 1,
+      "snippet": "<Text>Oops! Something went wrong ✨</Text>",
+      "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+      "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+    }
+  ]
+}

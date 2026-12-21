@@ -1,0 +1,5 @@
+bin.name = "unslop-anything"
+args = ["--dir", "héllo wörld"]
+status.code = 0
+fs.sandbox = true
+fs.base = "trap-050-dir.in"

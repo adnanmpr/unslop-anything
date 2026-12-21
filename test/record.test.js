@@ -124,7 +124,7 @@ test("record does not treat computed link object paths as route definitions", ()
   <Link to={enabled ? { path: "/a" } : { path: "/b" }} />
   <Link to={wrap({ path: "/c" })} />
 </nav>
-const routes = [{ path: "/real" }];`, "Nav.tsx"),
+const routes = [{ path: "/real" }, { path: "/users/" + id }];`, "Nav.tsx"),
     ["route /real"],
   );
   assert.deepStrictEqual(
@@ -163,6 +163,8 @@ test("record reads links, fields, handlers, test ids, ids and routes in web mark
   <Link href={{ pathname: "/pricing", query: { plan: "pro" } }}>Pricing</Link>
   <Link to={{ pathname: "/cart" }}>Cart</Link>
   <Link href="/blog">Blog</Link>
+  <Link to={"/users/" + id}>Computed</Link>
+  <a href={"/orders/" + id}>Computed</a>
   <Link href={{ pathname: "/users/" + id }}>Dynamic</Link>
   <Link href={{ query: { pathname: "/ignored" } }}>Nested</Link>
   <Link href={{ pathname: "/ignored", } || { pathname: "/also-ignored" }}>Not a literal object</Link>
@@ -355,6 +357,14 @@ test("record reads router calls without picking up ordinary push and replace cal
     'window.open("/k", "_blank");',
     'fs.open("/tmp/x");',
     'router.push({ name: "Checkout" });',
+    'redirect({ to: "/users/" + id });',
+    'router.push({ pathname: "/orders/" + id });',
+    'window.location.assign("/users/" + id);',
+    'window.location = "/users/" + id;',
+    'history.pushState(null, "", "/users/" + id);',
+    'window.open("/docs/" + slug, "_blank");',
+    'router.push("/users/" + id);',
+    'navigate("/orders/" + id);',
     'router.push({ path: "/r" });',
     'router.replace({ path: "/s" });',
   ].join("\n");
@@ -992,4 +1002,22 @@ test("record --check strips UTF-8 BOM when reading the wiring record", () => {
     const checked = run(root, ["--check"]);
     assert.strictEqual(checked.status, 0, checked.stderr);
   });
+});
+
+test("record keeps whole static paths next to casts, line ends and Dart arguments, and skips computed ones", () => {
+  const found = (src, file) => extract(src, file).map((e) => `${e.kind} ${e.value}`).filter((e) => /^(?:link|route) /.test(e)).sort();
+  const ts = [
+    'router.push("/login" as Route);',
+    'navigate("/home" satisfies Route);',
+    'redirect({ to: "/plans" as const });',
+    'router.push({ pathname: "/team" as Route });',
+    'const routes = [{ path: "/real" as const }, { path: "/users/" + id }];',
+    'router.replace("/orders/".concat(id));',
+    'window.location = "/users/"\n  + id;',
+    'location = "/done"',
+  ].join("\n");
+  assert.deepStrictEqual(found(ts, "nav.ts"), ["link /done", "link /home", "link /login", "link /plans", "link /team", "route /real"]);
+  assert.deepStrictEqual(found('<Link href={"/home" as Route}>Home</Link>\n<Link href={"/users/" + id}>User</Link>\n', "Nav.tsx"), ["link /home"]);
+  assert.deepStrictEqual(found(`<button onclick="location='/checkout'">Pay</button>\n`, "a.html"), ["link /checkout"]);
+  assert.deepStrictEqual(found("GoRoute(path: '/home');\nGoRoute(path: '/users/' + id);\n", "router.dart"), ["route /home"]);
 });

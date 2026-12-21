@@ -1,0 +1,109 @@
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#scan:throw new Error(`Cannot read ${target}`);"
+cases = ["cli:detect-missing", "cli:trap-001-detect", "cli:trap-002-detect"]
+reason = "A missing target fails the scan with Cannot read <target> and exit 1."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#walk:throw new Error(`Cannot read ${target}`);"
+cases = ["cli:detect-missing", "cli:trap-001-detect", "cli:trap-002-detect"]
+reason = "walk throws the same Cannot read error for a target it cannot stat."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/record.js#collect:throw new Error(`Cannot read ${target}`);"
+cases = ["cli:trap-010-record", "cli:trap-021-record"]
+reason = "record fails with Cannot read <target> and exit 1 on a missing target."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Could not parse config ${file}: ${err.messa"
+cases = ["cli:config-bad-json"]
+reason = "A config that is not JSON stops the scan with the parse error."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Config ${file}: expected a JSON object with"
+cases = ["cli:config-not-object"]
+reason = "A config that is a JSON array is refused."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Config ${file}: unknown key ${JSON.stringif"
+cases = ["cli:config-unknown-key"]
+reason = "A misspelled config key is refused."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Config ${file}: ignoreRules must be a list "
+cases = ["cli:config-rules-not-list"]
+reason = "ignoreRules given as a string is refused."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Config ${file}: ignorePaths must be a list "
+cases = ["cli:config-paths-not-list"]
+reason = "ignorePaths holding a number is refused."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Config ${file}: Unknown rule: ${unknown.joi"
+cases = ["cli:config-unknown-rule"]
+reason = "An ignored rule id that does not exist is refused."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Config ${file}: ignorePaths entry ${JSON.st"
+cases = ["cli:config-bad-path"]
+reason = "An ignorePaths entry naming no path is refused."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)"
+cases = ["cli:install-agent-no-value"]
+reason = "--agent without a value exits 1 with the usage."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)~2"
+cases = ["cli:install-dir-twice"]
+reason = "--dir given twice exits 1."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)~3"
+cases = ["cli:install-bad"]
+reason = "An unknown option exits 1."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)~4"
+cases = ["cli:install-unknown-command"]
+reason = "An unknown command exits 1."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)~5"
+cases = ["cli:install-dir-and-agent"]
+reason = "--dir with --agent exits 1."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)~6"
+cases = ["cli:install-dest-file", "cli:install-skill-folder"]
+reason = "A refused --dir install prints the reason and exits 1."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)~7"
+cases = ["cli:install-agent-empty"]
+reason = "--agent naming no agent exits 1."
+
+[[bind]]
+obligation = "error:cli/install.js#(module):process.exit(1)~8"
+cases = ["cli:install-agent-unknown"]
+reason = "An unknown agent name exits 1."
+
+[[bind]]
+obligation = "error:cli/install.js#homeFolder:process.exit(1)"
+cases = ["cli:install-no-home"]
+reason = "An empty HOME with a ~ path exits 1 with the home folder message."
+
+[[bind]]
+obligation = "error:cli/install.js#copySkill:throw new Error(`${dest} is a file, so it was left alone. Mo"
+cases = ["cli:install-dest-file"]
+reason = "A file where the skill folder goes is left alone."
+
+[[bind]]
+obligation = "error:cli/install.js#copySkill:throw new Error(`${base} is the skill folder itself. Pass th"
+cases = ["cli:install-skill-folder"]
+reason = "Pointing --dir at a skill folder is refused."
+
+[[bind]]
+obligation = "error:skills/unslop-anything/scripts/detect.js#loadConfig:throw new Error(`Could not read config ${file}: ${err.messag"
+cases = ["cli:config-unreadable"]
+reason = "A config.json that is a folder stops the scan with the read error."

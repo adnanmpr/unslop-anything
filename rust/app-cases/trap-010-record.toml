@@ -1,0 +1,4 @@
+bin.name = "unslop-anything"
+args = ["record", "héllo wörld", "--json", "--file", "out-slop.json"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,277 @@
+# detect.js helper contract
+
+Signatures for `src/detect/helpers/` (detect.js lines 1-4105 plus `skipTypeArguments`) and `src/detect/rules/`. Bodies are `todo!()`; constants are final. Everything is re-exported from `crate::detect::helpers::*`.
+
+## Conventions
+
+- Strings `&[u16]` in, `S` out; stack names `&str`; indexes `i64`; `-1` stays `-1`.
+- JS default params are `Option<..>` (None = JS default) or a plain `bool`/`i64` the caller always passes (JS default `false`/`0`).
+- `{ spent: 0 }` budgets are `Budget { spent: Cell<i64> }` passed as `&Budget` (shared across calls and closures; `budget.add(n)`, `budget.get()`). `budget = { spent: 0 }` defaults are `Option<&Budget>`.
+- `onExpression(open, close)` is `Option<&mut dyn FnMut(i64, i64)>`; `walkTag`'s `own(i, quote)` is `Option<&mut dyn FnMut(i64, Option<u16>)>`; `eachSelectorRule`'s `onRule` is `&mut dyn FnMut(&[u16], &[CssDecl], &StyleRule)`.
+- Closures returned by JS are structs with a method: `OwnTagAttributeScanner::own(&mut self, index) -> bool`, `EnclosingElementTracker::at(&mut self, index) -> Option<Rc<ElementEntry>>`, `StringLiteralFinder::find(&mut self, start, end) -> Option<QuoteSpan>`, `StarTemplateChecker::check(&mut self, str: QuoteSpan) -> bool`, `TableHeaderLookup::check(&mut self, index) -> bool`, `TextBrushes::check(&mut self, index) -> bool`. Their state fields are in `types.rs` and may be adjusted by the body writer.
+- Generators return `Vec` (`buttonAccentTemplates`, `expressionItems`); `matches` is `crate::js::matches`, not redeclared.
+- Regex constants are `fn name() -> Re` (fresh `lastIndex` 0). Sticky ones (`CHARACTER_REFERENCE`) are reset by the caller as the JS does. String constants are `fn name() -> &'static [u16]` (`w!` cannot be used in a `const`). `DECORATIVE_ANIMATION_NAME` is `decorative_animation_name_re()` to avoid clashing with the `decorativeAnimationName` function.
+- Module caches are `thread_local!`: `LOG_CALL_SCAN`, `UI_TEXT_RUNS_CACHE`, `CODE_SAMPLE_CACHE`. Their JS checks compare `code` by value.
+- `containsNestedTag`'s `tagNames` (a list or a predicate) is `TagNames::List` / `TagNames::Test`.
+- `call[2]` / `call[3]` memos on a `tailwindCallScopes` entry are `CallScope.memo: Cell<Option<bool>>` and `CallScope.skeleton: OnceCell<SkeletonArgs>`. `ElementEntry.rating_inside: Cell<Option<bool>>` is the `ratingInside` memo.
+- `stylesheets` returns `Sheet { text, offset, prefix: 0, tagged: false }`; rules that build sheets of their own set `prefix`/`tagged`.
+- `applyDirectives` returns `DirectiveMatch { index, text }` (`m.index`, `m[0]`).
+- `readUiTextRuns` tells its regexes apart by identity in JS; loop by index in Rust.
+- `projectRelative` reads the filesystem.
+- Rules: `find(&Ctx) -> Vec<i64>`. `default-accent` calls `r1::template_theme(ctx)`. `stacks: null` and a missing `stacks` are both `None`.
+
+## Shared types (`helpers/types.rs`)
+
+- `Span = (i64, i64)`; `CssDecl = (S, S)` (`[prop, value]`)
+- `Budget { spent: Cell<i64> }`
+- `Hsl { h, s, l: f64 }`
+- `StrLit { start, from, contents: S, closed: bool }` (stringLiterals)
+- `StringLiteralsOpts<'a> { skip_js_regex: bool, regex_spans: Option<&'a mut HashMap<i64, i64>> }` (Default)
+- `DirectiveMatch { index, text: S }`
+- `TagNames<'a> { List(&[&[u16]]), Test(&dyn Fn(name, attributes) -> bool) }`
+- `OwnTagAttributeScanner<'a> { text, depth, quote: Option<u16>, i }`
+- `ElementEntry { name, tag: S, parent: Option<Rc<ElementEntry>>, rating_inside: Cell<Option<bool>> }`
+- `EnclosingElementTracker<'a> { text, tag_re: Re, stack, next: Option<TrackedTag>, done, last, spent }`, `TrackedTag { m: M, end: Option<i64> }`
+- `QuoteSpan { open, close }`, `QuoteAhead { from, stop }`, `StringLiteralFinder<'a> { code, cursor, last_newline, last_quote: [i64; 3], ahead: [Option<QuoteAhead>; 3] }` (quote order `"`, `'`, `` ` ``)
+- `StarTemplateChecker<'a> { code, budget: &Budget, cursor, last_stop, last_open, last_close, uses: HashMap<S, i64> }` (`uses` maps name to `use.at`)
+- `Sheet { text, offset, prefix, tagged }`, `CssTemplate { text, end, interpolations: Vec<Span> }` (readCssTemplate), `ButtonTemplate { text, offset, end, button }`
+- `StyleRule { prelude, at, start, end, conditions, parents, parent_at, ranges: Option<Vec<Span>> }` (`ranges` only with includeOuter)
+- `SelectorDecls { decls: Vec<CssDecl>, rules: i64 }`
+- `RevealTag { start, text }`
+- `UiTextKind { Markup, Resource, Literal, Key }`, `UiTextRun { start, text, tag: Option<S>, kind, escapes: Option<bool> }`, `UiTextRunsCache`, `CodeSampleEvents { code, pre: Vec<(i64, bool)> }`, `CodeSampleCache`
+- `SkeletonArgs { starts: Vec<i64>, nested: Vec<f64>, neutral }`, `CallScope { open, end, memo, skeleton }`, `CallState { next: usize }`
+- `TableHeaderLookup<'a>`, `TextBrushes<'a>`, `AnimationItem { name: Option<S>, infinite }`, `LoadingCssMotion { keyframes: HashSet<S>, animations: HashSet<i64> }`, `LogCallScan`, `SwiftModifier { name, arg }`, `SwiftModifierChain { mods, end }`
+
+## Items (JS name: Rust signature)
+
+### h1.rs
+
+- `VERSION`: `const VERSION: i64`
+- `PACKAGE_VERSION`: `const PACKAGE_VERSION: &str`
+- `STACK_BY_EXT`: `const STACK_BY_EXT: &[(&str, &str)]`
+- `STACK_BY_SUFFIX`: `const STACK_BY_SUFFIX: &[(&str, &str)]`
+- `stackForFile`: `fn stack_for_file(file: &[u16]) -> Option<&'static str>`
+- `SKIP_DIRS`: `const SKIP_DIRS: &[&str]`
+- `SKIP_FILE`: `fn skip_file() -> Re`
+- `TEST_FILE`: `fn test_file() -> Re`
+- `TEST_FILE_NATIVE`: `fn test_file_native() -> Re`
+- `TEST_DIR`: `fn test_dir() -> Re`
+- `SEVERITY_RANK`: `const SEVERITY_RANK: &[(&str, i64)]`
+- `hexToHsl`: `fn hex_to_hsl(hex: &[u16]) -> Hsl`
+- `hexColors`: `fn hex_colors(snippet: &[u16], stack: &str) -> Vec<S>`
+- `cssFunctionColors`: `fn css_function_colors(snippet: &[u16]) -> Vec<S>`
+- `flutterColors`: `fn flutter_colors(snippet: &[u16]) -> Vec<S>`
+- `swiftRgbColors`: `fn swift_rgb_colors(snippet: &[u16]) -> Vec<S>`
+- `composeColors`: `fn compose_colors(snippet: &[u16]) -> Vec<S>`
+- `isSlopHue`: `fn is_slop_hue(hex: &[u16]) -> bool`
+- `isSaturated`: `fn is_saturated(hex: &[u16]) -> bool`
+- `SLOP_COLOR_NAME`: `fn slop_color_name() -> Re`
+- `followsUrlOpen`: `fn follows_url_open(text: &[u16], i: i64) -> bool`
+- `insideUnquotedUrl`: `fn inside_unquoted_url(text: &[u16], i: i64) -> bool`
+- `NESTED_COMMENT_STACKS`: `const NESTED_COMMENT_STACKS: &[&str]`
+- `blankComments`: `fn blank_comments(text: &[u16], stack: &str, file: Option<&[u16]>) -> S`
+- `TEMPLATE_COMMENTS`: `const TEMPLATE_COMMENTS: &[(&[&str], &[(&str, &str)])]`
+- `commentStack`: `fn comment_stack<'a>(file: &[u16], stack: &'a str) -> &'a str`
+- `blankTemplateComments`: `fn blank_template_comments(text: &[u16], file: &[u16]) -> S`
+- `blankLiquidComments`: `fn blank_liquid_comments(text: &[u16]) -> S`
+- `blankPairs`: `fn blank_pairs(text: &[u16], open: &[u16], close: &[u16]) -> S`
+- `TRIPLE_QUOTE_STACKS`: `const TRIPLE_QUOTE_STACKS: &[&str]`
+- `dartRawQuote`: `fn dart_raw_quote(text: &[u16], i: i64) -> bool`
+- `skipTripleQuoted`: `fn skip_triple_quoted(text: &[u16], i: i64, raw: bool) -> i64`
+- `skipSwiftRawString`: `fn skip_swift_raw_string(text: &[u16], i: i64) -> i64`
+- `stringLiterals`: `fn string_literals(code: &[u16], stack: &str, opts: StringLiteralsOpts<'_>) -> Vec<StrLit>`
+- `isRegexStart`: `fn is_regex_start(text: &[u16], i: i64, continued_expression: bool) -> bool`
+- `skipRegex`: `fn skip_regex(text: &[u16], i: i64) -> i64`
+- `lineStarts`: `fn line_starts(text: &[u16]) -> Vec<i64>`
+- `lineAt`: `fn line_at(starts: &[i64], index: i64) -> i64`
+- `proseApostrophe`: `fn prose_apostrophe(text: &[u16], i: i64) -> bool`
+- `tagEnd`: `fn tag_end(text: &[u16], from: i64, on_expression: Option<&mut dyn FnMut(i64, i64)>) -> i64`
+- `HIDDEN_CLASS`: `fn hidden_class() -> Re`
+- `VOID_TAG`: `fn void_tag() -> Re`
+- `CHARACTER_REFERENCE`: `fn character_reference() -> Re`
+- `LETTER_REFERENCE`: `fn letter_reference() -> Re`
+- `shownText`: `fn shown_text(html: &[u16], budget: Option<&Budget>) -> S`
+- `applyDirectives`: `fn apply_directives(code: &[u16], stack: &str) -> Vec<DirectiveMatch>`
+- `ARROW_LABEL_TAGS`: `const ARROW_LABEL_TAGS: &[&str]`
+- `trailingArrowSpans`: `fn trailing_arrow_spans(code: &[u16], stack: &str, file: &[u16], arrow: &[u16]) -> Vec<i64>`
+
+### h2.rs
+
+- `TAG_ATTRIBUTE`: `fn tag_attribute() -> Re`
+- `isClassCard`: `fn is_class_card(name: &[u16], attributes: &[u16]) -> bool`
+- `containsNestedTag`: `fn contains_nested_tag(text: &[u16], from: i64, outer_tag: &[u16], tag_names: TagNames<'_>, range_end: Option<i64>, in_expression: bool, nesting: i64) -> bool`
+- `hasUnexpectedOpenAngle`: `fn has_unexpected_open_angle(text: &[u16], from: i64, to: i64, expressions: &[Span]) -> bool`
+- `skipExpressionLiteral`: `fn skip_expression_literal(text: &[u16], at: i64, end: i64) -> i64`
+- `isEmptyBackdrop`: `fn is_empty_backdrop(code: &[u16], name: &[u16], end: i64, own: &[u16]) -> bool`
+- `STACCATO_SLOGAN`: `fn staccato_slogan() -> Re`
+- `STACCATO_CAPS`: `fn staccato_caps() -> Re`
+- `isStaccatoSlogan`: `fn is_staccato_slogan(text: &[u16]) -> bool`
+- `walkTag`: `fn walk_tag(text: &[u16], from: i64, own: Option<&mut dyn FnMut(i64, Option<u16>)>, on_expression: Option<&mut dyn FnMut(i64, i64)>) -> i64`
+- `jsxTagEnd`: `fn jsx_tag_end(text: &[u16], from: i64, on_expression: Option<&mut dyn FnMut(i64, i64)>) -> i64`
+- `jsxExpressionEnd`: `fn jsx_expression_end(text: &[u16], from: i64) -> i64`
+- `jsxCanStart`: `fn jsx_can_start(text: &[u16], i: i64) -> bool`
+- `jsxElementEnd`: `fn jsx_element_end(text: &[u16], at: i64) -> i64`
+- `exactIoniconSparkleValue`: `fn exact_ionicon_sparkle_value(value: &[u16], is_angular_binding: bool) -> bool`
+- `isOwnTagAttribute`: `fn is_own_tag_attribute(text: &[u16], from: i64, index: i64) -> bool`
+- `avatarName`: `fn avatar_name(tag: &[u16], code: &[u16]) -> bool`
+- `ownTagAttributeScanner`: `fn own_tag_attribute_scanner(text: &[u16], from: i64) -> OwnTagAttributeScanner<'_>`
+- `ownTagAttribute`: `fn own_tag_attribute(attrs: &[u16], re: &Re) -> Option<M>`
+- `ARIA_ATTRIBUTE_ENTITIES`: `const ARIA_ATTRIBUTE_ENTITIES: &[(&str, &str)]`
+- `decodeAriaAttribute`: `fn decode_aria_attribute(value: &[u16], stack: &str) -> S`
+- `decodeAriaString`: `fn decode_aria_string(value: &[u16], angular_binding: bool) -> S`
+- `hasImageAriaAlternative`: `fn has_image_aria_alternative(tag: &[u16], from: i64, stack: &str) -> bool`
+- `containingTagName`: `fn containing_tag_name(text: &[u16], index: i64) -> Option<S>`
+- `enclosingElementTracker`: `fn enclosing_element_tracker(text: &[u16]) -> EnclosingElementTracker<'_>`
+- `insideRatingInput`: `fn inside_rating_input(entry: Option<&ElementEntry>) -> bool`
+- `isRatingInputTag`: `fn is_rating_input_tag(tag: &[u16]) -> bool`
+- `stringLiteralFinder`: `fn string_literal_finder(code: &[u16]) -> StringLiteralFinder<'_>`
+- `isStarTemplate`: `fn is_star_template(code: &[u16], str: Option<QuoteSpan>, from: i64, budget: &Budget, uses: &mut HashMap<S, i64>) -> bool`
+- `starTemplateChecker`: `fn star_template_checker<'a>(code: &'a [u16], budget: &'a Budget) -> StarTemplateChecker<'a>`
+- `regexInExpression`: `fn regex_in_expression(text: &[u16], i: i64) -> bool`
+- `matches`: `crate::js::matches` (not redeclared)
+- `stylesheets`: `fn stylesheets(code: &[u16], stack: &str) -> Vec<Sheet>`
+- `readCssTemplate`: `fn read_css_template(code: &[u16], from: i64, to: i64) -> Option<CssTemplate>`
+- `buttonAccentTemplates`: `fn button_accent_templates(code: &[u16]) -> Vec<ButtonTemplate>`
+- `actionClass`: `fn action_class() -> Re`
+- `taggedButtonSelector`: `fn tagged_button_selector(rule: &StyleRule) -> bool`
+- `focusTarget`: `fn focus_target(selector: &[u16], keep_states: bool) -> S`
+- `nestsRules`: `fn nests_rules(css: &[u16]) -> bool`
+- `styleRules`: `fn style_rules(css: &[u16], include_outer: bool) -> Vec<StyleRule>`
+- `MAX_NESTED_SELECTORS`: `const MAX_NESTED_SELECTORS: i64`
+- `MAX_NESTED_SELECTOR_CHARS`: `const MAX_NESTED_SELECTOR_CHARS: i64`
+- `nestedSelector`: `fn nested_selector(rule: &StyleRule) -> S`
+- `drawsFocusIndicator`: `fn draws_focus_indicator(body: &[u16], mixins: &IndexMap<S, S>) -> bool`
+- `splitCssValue`: `fn split_css_value(value: &[u16], separator: char) -> Vec<S>`
+- `cssTokens`: `fn css_tokens(value: &[u16]) -> Vec<S>`
+
+### h3.rs
+
+- `ARBITRARY_LOOP`: `fn arbitrary_loop() -> &'static [u16]`
+- `DECORATIVE_ANIMATION_NAME`: `fn decorative_animation_name_re() -> Re`
+- `LOADING_ANIMATION_NAME`: `fn loading_animation_name() -> Re`
+- `motionLoops`: `fn motion_loops(code: &[u16], file: &[u16]) -> Vec<i64>`
+- `PULSE_OWN_BG`: `fn pulse_own_bg() -> Re`
+- `PLAIN_STRING`: `fn plain_string() -> Re`
+- `skeletonCallArgs`: `fn skeleton_call_args<'c>(code: &[u16], call: &'c CallScope) -> &'c SkeletonArgs`
+- `isSkeletonPulse`: `fn is_skeleton_pulse(code: &[u16], m: &M, file: &[u16], call: Option<&CallScope>) -> bool`
+- `ownerTag`: `fn owner_tag(code: &[u16], index: i64, raw: bool) -> Option<S>`
+- `tableHeaderLookup`: `fn table_header_lookup<'a>(code: &'a [u16], header_tag: Option<&[u16]>) -> TableHeaderLookup<'a>`
+- `decorativeAnimationName`: `fn decorative_animation_name(value: &[u16]) -> Option<S>`
+- `animationShorthand`: `fn animation_shorthand(value: &[u16]) -> Vec<AnimationItem>`
+- `isLoadingCssSelector`: `fn is_loading_css_selector(selector: &[u16]) -> bool`
+- `cssAnimationNames`: `fn css_animation_names(body: &[u16]) -> Vec<S>`
+- `loadingCssMotion`: `fn loading_css_motion(code: &[u16], stack: &str) -> LoadingCssMotion`
+- `longhandAnimationPlays`: `fn longhand_animation_plays(code: &[u16], at: i64) -> bool`
+- `hasDecorativeLoop`: `fn has_decorative_loop(selector: &[u16], body: &[u16]) -> bool`
+- `textBrushes`: `fn text_brushes(code: &[u16]) -> TextBrushes<'_>`
+- `hasGradientBindingAt`: `fn has_gradient_binding_at(code: &[u16], variable: &[u16], index: i64) -> bool`
+- `STACK_LOG_CALLS`: `fn stack_log_calls(stack: &str) -> Option<Re>`
+- `logCallScan`: `thread_local! static LOG_CALL_SCAN: RefCell<Option<LogCallScan>>`
+- `cachedLineStart`: `fn cached_line_start(code: &[u16], index: i64, prev: Option<&LogCallScan>) -> i64`
+- `insideLogCall`: `fn inside_log_call(code: &[u16], index: i64, stack: &str) -> bool`
+- `insideCodeSample`: `fn inside_code_sample(code: &[u16], index: i64) -> bool`
+- `swiftModifierChain`: `fn swift_modifier_chain(text: &[u16], pos: i64) -> SwiftModifierChain`
+- `modifierArgEnd`: `fn modifier_arg_end(text: &[u16], from: i64) -> i64`
+- `flattenNested`: `fn flatten_nested(text: &[u16]) -> S`
+- `closeIndex`: `fn close_index(text: &[u16], open: i64, regexes: bool) -> i64`
+- `handlerBody`: `fn handler_body(code: &[u16], name: &[u16]) -> S`
+- `insideSupportsCondition`: `fn inside_supports_condition(code: &[u16], index: i64) -> bool`
+- `closeOf`: `fn close_of(text: &[u16], open: i64) -> i64`
+- `objectKeys`: `fn object_keys(code: &[u16], open: i64) -> Vec<S>`
+- `expressionItems`: `fn expression_items(code: &[u16], from: i64, to: i64, separator: Option<&Re>) -> Vec<S>`
+- `namedCallArgument`: `fn named_call_argument(code: &[u16], from: i64, to: i64, name: Option<&Re>) -> S`
+- `fontSizeDividedByScale`: `fn font_size_divided_by_scale(code: &[u16], stack: &str) -> Vec<i64>`
+- `fontSizeValueDivided`: `fn font_size_value_divided(text: &[u16], from: i64, scale_at: &mut Re) -> bool`
+- `enclosingDartWidth`: `fn enclosing_dart_width(dart: &[u16], index: i64, budget: &Budget) -> Option<f64>`
+- `typeArgumentsEnd`: `fn type_arguments_end(text: &[u16], open: i64) -> i64`
+- `blankEffectBlocks`: `fn blank_effect_blocks(text: &[u16]) -> S`
+- `topLevelOnly`: `fn top_level_only(text: &[u16], opener: Option<char>) -> S`
+- `callEnd`: `fn call_end(text: &[u16], open: i64, from: Option<i64>, budget: Option<&Budget>) -> i64`
+- `tailwindCallScopes`: `fn tailwind_call_scopes(code: &[u16]) -> Vec<CallScope>`
+- `callHolding`: `fn call_holding<'s>(scopes: &'s [CallScope], index: i64, state: &mut CallState) -> Option<&'s CallScope>`
+- `bindingRegion`: `fn binding_region(rest: &[u16], variable: &[u16]) -> S`
+- `declaresParameter`: `fn declares_parameter(params: &[u16], variable: &[u16]) -> bool`
+- `expressionEnd`: `fn expression_end(text: &[u16], from: i64) -> i64`
+- `continuesLine`: `fn continues_line(text: &[u16], newline: i64) -> bool`
+- `COLOR_SIGN`: `fn color_sign() -> Re`
+- `gradientScope`: `fn gradient_scope(text: &[u16], start: i64, name: &[u16]) -> S`
+- `macOnlySwift`: `fn mac_only_swift(code: &[u16]) -> bool`
+- `matchOpenBackward`: `fn match_open_backward(code: &[u16], close_idx: i64, open_ch: char, close_ch: char) -> i64`
+
+### h4.rs
+
+- `isBackgroundSafeArea`: `fn is_background_safe_area(code: &[u16], index: i64) -> bool`
+- `CSS_LENGTH_UNIT`: `fn css_length_unit() -> &'static [u16]`
+- `CSS_NUM_LENGTH`: `fn css_num_length() -> Re`
+- `CSS_TPL_LENGTH`: `fn css_tpl_length() -> Re`
+- `CSS_MATH_FN`: `fn css_math_fn() -> Re`
+- `CSS_SHADOW_KW`: `fn css_shadow_kw() -> Re`
+- `shadowTokens`: `fn shadow_tokens(layer: &[u16]) -> Vec<S>`
+- `glowLayers`: `fn glow_layers(list: &[u16], stack: &str) -> Vec<S>`
+- `isGlowValue`: `fn is_glow_value(value: &[u16], stack: &str) -> bool`
+- `SCAN_BUDGET`: `const SCAN_BUDGET: i64`
+- `lowerHtmlNames`: `fn lower_html_names(code: &[u16], file: &[u16]) -> S`
+- `budgetedTagEnd`: `fn budgeted_tag_end(code: &[u16], from: i64, budget: &Budget, on_expression: Option<&mut dyn FnMut(i64, i64)>) -> i64`
+- `mapsToList`: `fn maps_to_list(text: &[u16], regexes: bool) -> bool`
+- `ownScrollViewMaps`: `fn own_scroll_view_maps(code: &[u16], from: i64, budget: &Budget) -> bool`
+- `hasHorizontalArg`: `fn has_horizontal_arg(call: &[u16]) -> bool`
+- `eagerDartChildren`: `fn eager_dart_children(children: &[u16]) -> bool`
+- `shrinkWrapDartBuilder`: `fn shrink_wrap_dart_builder(body: &[u16]) -> bool`
+- `dartCollectionSyntax`: `fn dart_collection_syntax(text: &[u16]) -> S`
+- `eagerDartSliverItem`: `fn eager_dart_sliver_item(item: &[u16], depth: i64) -> bool`
+- `eagerDartSliverChildren`: `fn eager_dart_sliver_children(children: &[u16], depth: i64) -> bool`
+- `eagerCustomScrollSliver`: `fn eager_custom_scroll_sliver(body: &[u16]) -> bool`
+- `projectRelative`: `fn project_relative(file: &[u16]) -> S`
+- `maskStrings`: `fn mask_strings(code: &[u16], stack: &str) -> S`
+- `blankResourceMetadata`: `fn blank_resource_metadata(text: &[u16]) -> S`
+- `firstHit`: `fn first_hit(code: &[u16], attr: &Re, re: &Re) -> Option<i64>`
+- `skipSpaces`: `fn skip_spaces(text: &[u16], i: i64) -> i64`
+- `withoutLazyBodies`: `fn without_lazy_bodies(text: &[u16], budget: Option<&Budget>) -> S`
+- `blankLiterals`: `fn blank_literals(code: &[u16], stack: &str, closed_only: bool) -> S`
+- `tailwindSlopStops`: `fn tailwind_slop_stops(scope: &[u16], stack: &str) -> bool`
+- `revealTags`: `fn reveal_tags(code: &[u16]) -> Vec<(RevealTag, S)>`
+- `ownerTagName`: `fn owner_tag_name(code: &[u16], index: i64) -> Option<S>`
+- `paddedByWholeViewInsets`: `fn padded_by_whole_view_insets(code: &[u16]) -> bool`
+- `TW_HUE`: `fn tw_hue() -> &'static [u16]`
+- `TW_SIDE_WIDTH`: `fn tw_side_width() -> Re`
+- `TW_SIDE_COLOR`: `fn tw_side_color() -> Re`
+- `CHAKRA_HUE`: `fn chakra_hue() -> Re`
+- `EDGE_QUIET_TAG`: `fn edge_quiet_tag() -> Re`
+- `tailwindStripe`: `fn tailwind_stripe(tokens: &[S]) -> Option<S>`
+- `bootstrapStripe`: `fn bootstrap_stripe(tokens: &[S]) -> Option<S>`
+- `tailwindBox`: `fn tailwind_box(tokens: &[S]) -> bool`
+- `EDGE_QUIET_FILE`: `fn edge_quiet_file() -> Re`
+- `EDGE_QUIET_SELECTOR`: `fn edge_quiet_selector() -> Re`
+- `huedCssColor`: `fn hued_css_color(value: &[u16]) -> bool`
+- `cssPixels`: `fn css_pixels(value: &[u16]) -> f64`
+- `thickHuedSides`: `fn thick_hued_sides(decls: &[CssDecl]) -> Vec<S>`
+- `cssCardBox`: `fn css_card_box(decls: &[CssDecl]) -> bool`
+- `cssDeclarations`: `fn css_declarations(body: &[u16]) -> Vec<CssDecl>`
+- `jsStyleDeclarations`: `fn js_style_declarations(body: &[u16]) -> Vec<CssDecl>`
+- `TAILWIND_DEFAULT_ACCENTS`: `fn tailwind_default_accents() -> [&'static [u16]; 18]`
+- `isDefaultAccent`: `fn is_default_accent(hex: &[u16]) -> bool`
+- `flatCssColor`: `fn flat_css_color(value: &[u16]) -> Option<S>`
+- `cssCustomProperties`: `fn css_custom_properties(css: &[u16]) -> IndexMap<S, S>`
+- `resolveCssVars`: `fn resolve_css_vars(value: &[u16], props: &IndexMap<S, S>) -> S`
+- `lastDeclaration`: `fn last_declaration<'a>(decls: &'a [CssDecl], prop: &[u16]) -> Option<&'a [u16]>`
+- `eachSelectorRule`: `fn each_selector_rule(css: &[u16], on_rule: &mut dyn FnMut(&[u16], &[CssDecl], &StyleRule)) -> IndexMap<S, SelectorDecls>`
+- `paleTint`: `fn pale_tint(value: &[u16]) -> bool`
+- `cssIconTile`: `fn css_icon_tile(decls: &[CssDecl], props: &IndexMap<S, S>) -> bool`
+- `cssBlob`: `fn css_blob(body: &[u16]) -> bool`
+- `pseudoStripe`: `fn pseudo_stripe(decls: &[CssDecl]) -> bool`
+- `UI_TEXT_SETTER`: `fn ui_text_setter() -> Re`
+- `UI_TEXT_ATTRIBUTE`: `fn ui_text_attribute() -> Re`
+- `UI_TEXT_KEY`: `fn ui_text_key() -> Re`
+- `UI_TEXT_CALL`: `fn ui_text_call() -> Re`
+- `uiTextRunsCache`: `thread_local! static UI_TEXT_RUNS_CACHE: RefCell<UiTextRunsCache>`
+- `uiTextRuns`: `fn ui_text_runs(code: &[u16], stack: &str) -> Rc<Vec<UiTextRun>>`
+- `tagBefore`: `fn tag_before(markup: &[u16], idx: i64) -> Option<S>`
+- `readUiTextRuns`: `fn read_ui_text_runs(code: &[u16], stack: &str) -> Vec<UiTextRun>`
+- `androidTextRuns`: `fn android_text_runs(code: &[u16]) -> Vec<UiTextRun>`
+- `themeIconTile`: `fn theme_icon_tile(tag: &[u16]) -> bool`
+- `codeSampleCache`: `thread_local! static CODE_SAMPLE_CACHE: RefCell<CodeSampleCache>`
+- `insideCodeSampleFast`: `fn inside_code_sample_fast(code: &[u16], index: i64) -> bool`
+- `shownRun`: `fn shown_run(code: &[u16], stack: &str, index: i64) -> bool`
+- `SEQUENCE_SIGN`: `fn sequence_sign() -> Re`
+- `renderedConditionally`: `fn rendered_conditionally(code: &[u16], open: i64, own_tag: &[u16]) -> bool`
+- `skipTypeArguments`: `fn skip_type_arguments(text: &[u16], at: i64) -> i64`
