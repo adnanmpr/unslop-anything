@@ -173,6 +173,17 @@ test("a log call that opened on an earlier line still hides its message", () => 
   assert.deepStrictEqual(rulesAt("console.error(err); return <p>Oops!</p>;\n", "a.tsx", "oops-error"), [1]);
 });
 
+test("a log call is still read when the lines before it end a multi-line template literal", () => {
+  // 20 lines back lands inside the template, so its closing backtick looks like an opening one
+  const template = "const message = `Move ${a(\n" + "  b\n".repeat(19) + ")}. Continue?`;\n";
+  assert.deepStrictEqual(rulesAt(template + 'throw new Error("Something went wrong fetching the colors.");\n', "a.ts", "oops-error"), []);
+  assert.deepStrictEqual(rulesAt(template + "console.log('\u{1F680} Starting...');\n", "a.ts", "emoji-icon"), []);
+  assert.deepStrictEqual(rulesAt(template + 'toast.error("Something went wrong");\n', "a.ts", "oops-error"), [22]);
+  assert.deepStrictEqual(rulesAt(template + "const label = '\u{1F680} Launch';\n", "a.ts", "emoji-icon"), [22]);
+  // a log call written inside a template is text, not a call
+  assert.deepStrictEqual(rulesAt('const label = `\n  print("\u{1F680} Launch")\n`;\n', "a.ts", "emoji-icon"), [2]);
+});
+
 test("blankComments keeps spaced URL arguments but blanks comments after other names (issue #1665)", () => {
   for (const gap of ["  ", "\t\n", " ".repeat(5000)]) {
     const css = "a{background:URL(" + gap + "//cdn.example/a.png)}";

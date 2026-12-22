@@ -130,6 +130,17 @@ test("ignorePaths gives the same result from any directory below the config", ()
   });
 });
 
+test("qqq.lproj is left out when the scan runs inside that folder too", () => {
+  const note = '"a" = "Informs the user that an error occurred while saving.";\n';
+  withTree({ "qqq.lproj/Localizable.strings": note, "en.lproj/Localizable.strings": note }, (root) => {
+    const rulesIn = (cwd, target) => JSON.parse(detect(["--json", target], cwd).stdout).findings.map((f) => f.rule);
+    assert.deepStrictEqual(rulesIn(root, "qqq.lproj"), []);
+    assert.deepStrictEqual(rulesIn(path.join(root, "qqq.lproj"), "."), []);
+    assert.deepStrictEqual(rulesIn(path.join(root, "qqq.lproj"), "Localizable.strings"), []);
+    assert.deepStrictEqual(rulesIn(path.join(root, "en.lproj"), "."), ["oops-error"]);
+  });
+});
+
 test("a target reached through a symlink keeps its own path and ignorePaths (issue #452)", (t) => {
   // Issue #452: paths are also compared resolved, but a symlinked target is
   // still shown and matched by the path it was given.
@@ -261,7 +272,7 @@ test("Swift and Kotlin names that only contain test or preview are scanned", () 
 });
 
 test("real test and preview files are still skipped", () => {
-  const names = ["HomeTests.swift", "Tests.swift", "HomeTest.swift", "Home_Previews.swift", "HomePreviews.swift", "HomeTests.kt", "a.test.tsx", "a.stories.tsx", "home_test.dart", "a.cy.tsx", "a.cy.js"];
+  const names = ["HomeTests.swift", "Tests.swift", "HomeTest.swift", "Home_Previews.swift", "HomePreviews.swift", "HomeTests.kt", "a.test.tsx", "a.stories.tsx", "home_test.dart", "a.cy.tsx", "a.cy.js", "a.e2e.ts", "a.e2e.js"];
   const files = Object.fromEntries(names.map((n) => [n, SWIFT]));
   files["Home.swift"] = SWIFT;
   withTree(files, (root) => {
@@ -275,12 +286,12 @@ test("bare Story, Preview and Mock files are scanned, dotted test files still sk
   const scanned = [
     "Story.tsx", "Preview.tsx", "Mock.ts", "Spec.tsx", "Privacy.tsx", "Policy.tsx",
     "link-preview.tsx", "user-story.tsx", "phone-mock.tsx", "image_preview.dart",
-    "card-fixture.tsx",
+    "card-fixture.tsx", "e2e.ts", "e2e-runner.ts",
   ];
   const skipped = [
     "a.stories.tsx", "a.test.tsx", "home_test.dart", "Tests.swift", "a.cy.tsx",
     "a.story.tsx", "a.preview.tsx", "a.mock.ts", "a.fixture.tsx",
-    "a.spec.tsx", "a.tests.tsx",
+    "a.spec.tsx", "a.tests.tsx", "booking.e2e.ts",
     "CardPreviews.swift", "CardTest.kt", "CardPreviews.kt",
     "CardPreviewParameterProvider.kt",
   ];

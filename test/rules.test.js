@@ -13,10 +13,10 @@ const linesFor = (rule, src, file) => scanSource(src, file).filter((f) => f.rule
 
 test("slop-gradient skips brand asset files, not files whose name merely contains icon, logo or brand", () => {
   const src = 'const a = <LinearGradient colors={["#7c3aed", "#ec4899"]} />;\n';
-  for (const file of ["LogoutScreen.tsx", "IconButton.tsx", "BrandedHero.tsx", "src/LoginScreen.tsx", "src/Iconography.tsx", "src/IconSet.tsx"]) {
+  for (const file of ["LogoutScreen.tsx", "IconButton.tsx", "BrandedHero.tsx", "src/LoginScreen.tsx", "src/Iconography.tsx", "src/IconSet.tsx", "src/icon-picker/Hero.tsx", "src/brand/Hero.tsx", "src/iconsets/Hero.tsx", "src/icon/Hero.tsx", "src/logo/Hero.tsx"]) {
     assert.deepStrictEqual(linesFor("slop-gradient", src, file), [1], file);
   }
-  for (const file of ["AppIcon.tsx", "src/BrandLogo.tsx", "Logo.tsx", "icon.tsx", "src/brand.js", "app-icon.js", "brand_logo.jsx", "ios/Icons.tsx", "Logos.tsx"]) {
+  for (const file of ["AppIcon.tsx", "src/BrandLogo.tsx", "Logo.tsx", "icon.tsx", "src/brand.js", "app-icon.js", "brand_logo.jsx", "ios/Icons.tsx", "Logos.tsx", "src/icons/Zitadel/components/Color.tsx", "assets/logos/Acme.tsx", "src/Icons/Github.tsx"]) {
     assert.deepStrictEqual(linesFor("slop-gradient", src, file), [], file);
   }
 });
@@ -29,6 +29,12 @@ test("slop-gradient requires a direction after bg-gradient- (boundary)", () => {
   assert.deepStrictEqual(lines('<div className="bg-linear-to-r from-violet-500 to-indigo-500">a</div>\n'), [1]);
   assert.deepStrictEqual(lines('<div className="bg-radial from-violet-500">a</div>\n'), [1]);
   assert.deepStrictEqual(lines('<div className="bg-conic from-violet-500">a</div>\n'), [1]);
+  // The direction must be one of the eight: bg-gradient-to-r% and bg-gradient-to-r_ are not.
+  // bg-linear- keeps its v4 forms: an angle and a /color-space are valid (review).
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r% from-violet-500 to-indigo-500">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r_ from-violet-500 to-indigo-500">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="bg-linear-45 from-violet-500 to-indigo-500">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="bg-linear-to-r/oklch from-violet-500 to-indigo-500">a</div>\n'), [1]);
 });
 
 test("token boundaries for hover-scale, slop-gradient, glow-shadow and tracked-caps", () => {
@@ -1402,6 +1408,24 @@ test("em-dash flags an em dash between words in short interface copy", () => {
   }
 });
 
+test("em-dash leaves the dash Cyrillic grammar needs alone", () => {
+  for (const [src, file] of [
+    ['"subheading" = "Вікіпедія — це спільний проєкт";', "uk.lproj/Localizable.strings"],
+    ['"proverb" = "Время — деньги";', "ru.lproj/Localizable.strings"],
+    ["<p>Москва — столица России</p>", "About.tsx"],
+    ['"sale" = "Скидка 50% — только сегодня";', "ru.lproj/Localizable.strings"],
+    [`<p>Скидка${" ".repeat(41)}50% — только сегодня</p>`, "Sale.tsx"],
+    ["<p>Скидка&nbsp;50% — только сегодня</p>", "sale.html"],
+  ]) assert.ok(!flags("em-dash", src, file), src);
+  for (const [src, file] of [
+    ['"hero" = "Your week — sorted";', "en.lproj/Localizable.strings"],
+    ["<p>Fast deploys — no config.</p>", "Hero.tsx"],
+    ["<p>Ship fast — Быстро</p>", "Hero.tsx"],
+  ]) assert.ok(flags("em-dash", src, file), src);
+  // a Cyrillic dash first does not hide a later English one in the same text
+  assert.deepStrictEqual(scanSource("<p>\n  Время — деньги,\n  fast deploys — no config\n</p>\n", "Hero.tsx").filter((f) => f.rule === "em-dash").map((f) => f.line), [3]);
+});
+
 test("em-dash flags a dash right before an inline tag or expression (issue #1315)", () => {
   for (const [src, file] of [
     ['<p>Ship faster &mdash; <span className="text-primary">without the chaos</span></p>', "Hero.tsx"],
@@ -1756,6 +1780,21 @@ test("status-dot checks vendor badge dot classes at token boundaries", () => {
   );
 });
 
+test("icon-tile reads only the tint a box has at rest", () => {
+  const tile = (cls) => linesFor("icon-tile", `<span className="${cls}"><Icon /></span>\n`, "Row.tsx");
+  assert.deepStrictEqual(tile("flex h-8 w-8 cursor-grab items-center justify-center rounded-md hover:bg-foreground/5"), []);
+  assert.deepStrictEqual(tile("flex size-14 items-center justify-center rounded-full bg-primary text-light hover:bg-primary/90"), []);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg group-hover:bg-blue-50 focus-visible:bg-blue-50"), []);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg group-hover/item:bg-blue-50"), []);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg [&:hover]:bg-blue-50"), []);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg [@media(hover:hover)]:bg-blue-50"), [1]);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg [&:is(:hover,.selected)]:bg-blue-50"), [1]);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg not-hover:bg-blue-50"), [1]);
+  assert.deepStrictEqual(linesFor("icon-tile", '<span className={cn("flex size-10 items-center justify-center rounded-lg bg-blue-50","hover:bg-blue-100")} />\n', "Row.tsx"), [1]);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg bg-blue-50 hover:bg-blue-100"), [1]);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg dark:bg-blue-500/10"), [1]);
+});
+
 test("icon-tile ignores min-w/max-w/min-h/max-h utilities", () => {
   for (const cls of ["min-w-10", "max-w-10", "min-h-10", "max-h-12"]) {
     assert.deepStrictEqual(
@@ -1768,6 +1807,17 @@ test("icon-tile ignores min-w/max-w/min-h/max-h utilities", () => {
     linesFor("icon-tile", '<div className="rounded-lg bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
     [1],
   );
+});
+
+test("icon-tile leaves a box whose height and width differ alone", () => {
+  const tile = (cls) => linesFor("icon-tile", `<div className="flex items-center justify-center rounded-lg bg-blue-100 ${cls}"><Star /></div>`, "Card.tsx");
+  for (const cls of ["size-10", "h-10 w-10", "w-[40px] h-[40px]", "h-12", "h-10 w-[40px]", "md:h-20 h-10 w-10"]) {
+    assert.deepStrictEqual(tile(cls), [1], cls);
+  }
+
+  for (const cls of ["h-9 w-36", "h-10 w-8", "h-[40px] w-[120px]", "w-12 h-[200px]"]) {
+    assert.deepStrictEqual(tile(cls), [], cls);
+  }
 });
 
 test("icon-tile requires rounded- to start at a class token boundary", () => {
@@ -1824,6 +1874,21 @@ test("decorative-pulse checks neutral skeleton bg- classes at token boundaries",
     linesFor("decorative-pulse", '<div className="animate-pulse bg-muted" />', "Card.tsx"),
     [],
   );
+});
+
+test("decorative-pulse leaves a class being removed or looked up alone", () => {
+  const src = [
+    "mark.classList.add('animate-pulse');",
+    "setTimeout(() => mark.classList.remove('animate-pulse'), 1500);",
+    'el.classList.remove("ring-2", "animate-ping");',
+    "if (el.classList.contains('animate-bounce')) stop();",
+    "$(row).removeClass('animate-pulse');",
+    "document.querySelectorAll('.animate-pulse').forEach(stop);",
+    "document.querySelector('[class~=\"animate-pulse\"]');",
+    "el.classList.toggle('animate-pulse');",
+    "",
+  ].join("\n");
+  assert.deepStrictEqual(linesFor("decorative-pulse", src, "highlight.ts"), [1, 8]);
 });
 
 test("accent-word checks sr-only and clip/italic exemption classes at token boundaries", () => {
@@ -2015,6 +2080,16 @@ test("glow-shadow ignores zero-blur drop-shadow filters", () => {
   assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 2px 0 #6366f1); }", "app.css"), []);
   assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 4px 12px #6366f1); }", "app.css"), [1]);
 });
+
+test("glow-shadow reads a styled-components color interpolation as the color, not the blur", () => {
+  const css = (value) => `const Icon = styled.div\`\n  filter: ${value};\n\`;\n`;
+  assert.deepStrictEqual(linesFor("glow-shadow", css("drop-shadow(2px 0 ${cyan})"), "Glitch.tsx"), []);
+  assert.deepStrictEqual(linesFor("glow-shadow", css("drop-shadow(0 0 12px ${cyan})"), "Glitch.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("glow-shadow", css("drop-shadow(0 0 ${blur}px #6366f1)"), "Glitch.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("glow-shadow", css('drop-shadow(0 0 ${(p) => (p.active ? "12px cyan" : "8px blue")})'), "Glitch.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("glow-shadow", css("${purpleGlow}").replace("filter", "box-shadow"), "Glitch.tsx"), []);
+  assert.deepStrictEqual(linesFor("glow-shadow", css("drop-shadow(${theme.shadow})"), "Glitch.tsx"), []);
+});
 test("placeholder-label ignores type=hidden and id= buried inside another attribute", () => {
   assert.deepStrictEqual(
     linesFor("placeholder-label", '<input placeholder="Email" title="example type=\'hidden\'" />', "App.tsx"),
@@ -2040,6 +2115,16 @@ test("hidden-at-rest ignores [aria-*] and pseudo-class prefixes before the revea
 test("back-gesture flags Dart PopScope with canPop: false and null callback", () => {
   assert.deepStrictEqual(linesFor("back-gesture", "PopScope(canPop: false, onPopInvoked: null, child: child)", "a.dart"), [1]);
   assert.deepStrictEqual(linesFor("back-gesture", "PopScope(canPop: false, onPopInvokedWithResult: null, child: child)", "a.dart"), [1]);
+});
+
+test("count-up does not read a TypeScript type argument as a tag", () => {
+  const flags = (src) => scanSource(src, "stats.tsx", { kind: "web" }).filter((f) => f.rule === "count-up").length;
+  assert.strictEqual(flags("const updates = new Subject<CountUpdate>();\n"), 0);
+  assert.strictEqual(flags("const ref = useRef<CountUp | null>(null);\n"), 0);
+  assert.strictEqual(flags("<p><CountUp end={100} /></p>\n"), 1);
+  assert.strictEqual(flags("<p>$<CountUp end={100} /></p>\n"), 1);
+  assert.strictEqual(flags("<p>Over<CountUp end={100} /></p>\n"), 1);
+  assert.strictEqual(flags("return<CountUp end={100} />;\n"), 1);
 });
 
 test("count-up flags CountUp when preserveValue is explicitly false", () => {

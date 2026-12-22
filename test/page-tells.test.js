@@ -35,6 +35,16 @@ test("hover-no-focus flags a control styled on hover in a file with no focus sty
   assert.deepStrictEqual(linesFor("hover-no-focus", 'const css = ".btn:hover { color: red }";\n', "a.tsx"), []);
 });
 
+test("hover-no-focus counts a data-highlighted or data-focus-visible style as focus", () => {
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".menu-item {\n  &[data-highlighted],\n  &:hover {\n    background: #eee;\n  }\n}\n", "a.scss"), []);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background: #222; }\n.btn[data-focus-visible] { outline: 2px solid; }\n", "a.css"), []);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".menu-item {\n  &:hover {\n    background: #eee;\n  }\n}\n", "a.scss"), [2]);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background: #222; }\n.btn[data-highlighted-row] { color: red; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background: #222; }\n.item:not([data-highlighted]) { opacity: 0.8; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("hover-no-focus", '.btn:hover { background: #222; }\n.item[data-highlighted="false"] { opacity: 0.8; }\n', "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("hover-no-focus", '.btn:hover { background: #222; }\n.btn[data-state="open"] { color: red; }\n', "a.css"), [1]);
+});
+
 test("hover-no-focus counts opacity and background-image on a control (issue #1201)", () => {
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { opacity: 0.8; }\n", "buttons.css"), [1]);
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background-image: linear-gradient(#4f46e5, #4338ca); }\n", "buttons.css"), [1]);
@@ -42,6 +52,14 @@ test("hover-no-focus counts opacity and background-image on a control (issue #12
   assert.deepStrictEqual(linesFor("hover-no-focus", "button:hover { stroke: #4f46e5; }\n", "buttons.css"), [1]);
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { opacity: 0.8; }\n.btn:focus-visible { outline: 2px solid #4338ca; }\n", "buttons.css"), []);
   assert.deepStrictEqual(linesFor("hover-no-focus", ".card:hover { opacity: 0.8; }\n", "buttons.css"), []);
+});
+
+test("hover-no-focus leaves a scrollbar's hover alone", () => {
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".side-nav-body::-webkit-scrollbar-thumb:hover {\n  background-color: #ccc;\n}\n", "a.css"), []);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".nav-list::-webkit-scrollbar:hover { background: #eee; }\n", "a.css"), []);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".nav::-webkit-scrollbar-thumb:hover,\n.nav a:hover {\n  color: #222;\n}\n", "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".nav-link:hover { color: #222; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".menu-link:hover .scroller::-webkit-scrollbar-thumb { background: red; }\n", "a.css"), [1]);
 });
 
 test("hover-no-focus reads tab as a whole word in a class name (issue #1029)", () => {
@@ -321,6 +339,16 @@ test("placeholder-content reads literal v0 image sources but leaves fallbacks al
   assert.ok(!flagged('<img data-src="/placeholder.svg" src="/cover.jpg" />'));
 });
 
+test("template-punctuation leaves an icon-only button with a screen reader label alone", () => {
+  const rule = "template-punctuation";
+  assert.deepStrictEqual(linesFor(rule, '<Button size="icon">\n  <span className="sr-only">Go to next page</span>\n  <IconChevronRight />\n</Button>\n', "Pager.tsx"), []);
+  assert.deepStrictEqual(linesFor(rule, '<button><span class="visually-hidden">Go to next page</span><ChevronRight /></button>\n', "Pager.tsx"), []);
+  assert.deepStrictEqual(linesFor(rule, '<Button><span className="md:sr-only">See plans</span> <ChevronRight /></Button>\n', "Pager.tsx"), [1]);
+  assert.deepStrictEqual(linesFor(rule, '<Button><span className="font-medium">See plans</span> <ChevronRight /></Button>\n', "Pager.tsx"), [1]);
+  assert.deepStrictEqual(linesFor(rule, '<Button><span className="sr-only md:not-sr-only">See plans</span> <ChevronRight /></Button>\n', "Pager.tsx"), [1]);
+  assert.deepStrictEqual(linesFor(rule, '<Button><span title="sr-only" className="font-medium">See plans</span> <ChevronRight /></Button>\n', "Pager.tsx"), [1]);
+});
+
 test("template-punctuation reads an arrow in its own span at the end of a label (issue #1027)", () => {
   const flagged = [
     ['<a href="/docs">Read the docs <span aria-hidden="true">→</span></a>\n', "a.html", 1],
@@ -560,6 +588,22 @@ test("placeholder-content leaves Vue and Angular bound input placeholders alone 
   assert.deepStrictEqual(linesFor(rule, `<input [placeholder]="'Jane Doe'" aria-label="Name" /><p>Jane Doe</p>\n`, angular), [1]);
 });
 
+test("placeholder-content leaves API documentation examples alone", () => {
+  const rule = "placeholder-content";
+  assert.deepStrictEqual(linesFor(rule, '@ApiProperty({ type: String, example: "John Doe" })\nname!: string;\n', "booking.output.ts"), []);
+  assert.deepStrictEqual(linesFor(rule, '@ApiProperty({\n  description: "The attendee name",\n  example: "Jane Doe",\n})\n', "get-bookings.input.ts"), []);
+  assert.deepStrictEqual(linesFor(rule, '@ApiProperty({ example: [{ id: 1, name: "John Doe", email: "john@example.com" }] })\n', "users.output.ts"), []);
+  assert.deepStrictEqual(linesFor(rule, 'const examples = ["Acme Inc", "Globex"];\n', "docs.ts"), []);
+  // shown text next to it is still read, and a key that only ends in example is not one
+  assert.deepStrictEqual(linesFor(rule, '@ApiProperty({ example: "x", description: "Owned by John Doe" })\n', "a.ts"), [1]);
+  assert.deepStrictEqual(linesFor(rule, '<p>Signed in as John Doe</p>\n', "page.html"), [1]);
+  assert.deepStrictEqual(linesFor(rule, 'const counterexample = "John Doe";\n', "a.ts"), [1]);
+  assert.deepStrictEqual(linesFor(rule, 'const opts = { example: ["a"], label: "John Doe" };\n', "a.ts"), [1]);
+  assert.deepStrictEqual(linesFor(rule, '@ApiProperty({ example: "It\'s John Doe" })\n', "a.ts"), []);
+  assert.deepStrictEqual(linesFor(rule, 'const spec = { "example": "Jane Doe" };\n', "spec.ts"), []);
+  assert.deepStrictEqual(linesFor(rule, '<p>For example: "John Doe" signed up today.</p>\n', "page.html"), [1]);
+});
+
 test("placeholder-content leaves Flutter, SwiftUI and Compose input hints alone (issue #1151)", () => {
   const rule = "placeholder-content";
   assert.deepStrictEqual(linesFor(rule, "TextField(\n  decoration: InputDecoration(hintText: 'John Doe'),\n)\n", "signup_form.dart"), []);
@@ -571,6 +615,27 @@ test("placeholder-content leaves Flutter, SwiftUI and Compose input hints alone 
   assert.deepStrictEqual(linesFor(rule, "Text('Signed in as John Doe')\n", "profile_card.dart"), [1]);
   assert.deepStrictEqual(linesFor(rule, 'Text("Signed in as John Doe")\n', "ProfileView.swift"), [1]);
   assert.deepStrictEqual(linesFor(rule, 'Text("Signed in as Jane Doe")\n', "ProfileScreen.kt"), [1]);
+});
+
+test("placeholder-content leaves sample data in SwiftUI and Compose previews alone", () => {
+  const rule = "placeholder-content";
+  const swiftPreview = '#Preview {\n  ProfileView(name: "Jane Doe")\n}\n';
+  assert.deepStrictEqual(linesFor(rule, swiftPreview, "ProfileView.swift"), []);
+  assert.deepStrictEqual(linesFor(rule, 'struct ProfileView_Previews: PreviewProvider {\n  static var previews: some View {\n    ProfileView(name: "Jane Doe")\n  }\n}\n', "ProfileView.swift"), []);
+  assert.deepStrictEqual(linesFor(rule, '@Preview(showBackground = true)\n@Composable\nprivate fun ProfilePreview() {\n  Profile(name = "John Doe")\n}\n', "Profile.kt"), []);
+  assert.deepStrictEqual(linesFor(rule, '@PreviewLightDark\n@Composable\nfun ProfilePreview() {\n  Profile(name = "John Doe")\n}\n', "Profile.kt"), []);
+  assert.deepStrictEqual(linesFor(rule, '@DevicePreviews\n@Composable\nfun ProfilePreview() {\n  Profile(name = "John Doe")\n}\n', "Profile.kt"), []);
+  assert.deepStrictEqual(linesFor(rule, '@androidx.compose.ui.tooling.preview.Preview\n@Composable\nfun ProfilePreview() {\n  Profile(name = "John Doe")\n}\n', "Profile.kt"), []);
+  assert.deepStrictEqual(linesFor(rule, '@Preview\n@Composable\nfun ProfilePreview(@PreviewParameter(NameProvider::class) name: String) {\n  Profile(name = "John Doe")\n}\n', "Profile.kt"), []);
+  assert.deepStrictEqual(linesFor(rule, '#Preview(\n  "Dark"\n) {\n  ProfileView(name: "Jane Doe")\n}\n', "ProfileView.swift"), []);
+
+  // the screen itself still reports, before and after a preview
+  assert.deepStrictEqual(linesFor(rule, `Text("Signed in as Jane Doe")\n${swiftPreview}Text("John Doe")\n`, "ProfileView.swift"), [1, 5]);
+  assert.deepStrictEqual(linesFor(rule, '@Composable\nfun Profile() {\n  Text("John Doe")\n}\n@Preview\n@Composable\nfun ProfilePreview() {\n  Profile()\n}\n', "Profile.kt"), [3]);
+  assert.deepStrictEqual(linesFor(rule, 'fun showPreview() {\n  Text("John Doe")\n}\n', "Profile.kt"), [2]);
+  assert.deepStrictEqual(linesFor(rule, '@RequiresPreviewOptIn\n@Composable\nfun Profile() {\n  Text("John Doe")\n}\n', "Profile.kt"), [4]);
+  assert.deepStrictEqual(linesFor(rule, '@Preview\n@Composable\nfun ProfilePreview() {\n  Profile()\n}\n@Composable\nfun Profile() {\n  Text("John Doe")\n}\n', "Profile.kt"), [8]);
+  assert.deepStrictEqual(linesFor(rule, '@PreviewParameter\nval name = "John Doe"\n', "Profile.kt"), [2]);
 });
 
 test("placeholder-content stays fast on a long line with many placeholder names (issue #1418)", () => {
@@ -676,6 +741,13 @@ test("animate-layout reads inset, gap and grid-template transitions", () => {
   // Colour and transform are the fix, not the tell.
   assert.deepStrictEqual(rulesFor('<div className="transition-[color]" />\n'), []);
   assert.deepStrictEqual(rulesFor('<div className="transition-transform" />\n'), []);
+});
+
+test("animate-layout reads CSS transition property names in any case", () => {
+  const rulesFor = (src) => scanSource(src, "a.css", { kind: "web" }).filter((f) => f.rule === "animate-layout").map((f) => f.line);
+  assert.deepStrictEqual(rulesFor(".a { Transition: width 200ms; }\n"), [1]);
+  assert.deepStrictEqual(rulesFor(".a { TRANSITION-PROPERTY: height; }\n"), [1]);
+  assert.deepStrictEqual(rulesFor(".a { Transition: opacity 200ms; }\n"), []);
 });
 
 test("animate-layout reads a layout property in Motion's animation props", () => {
@@ -884,4 +956,13 @@ test("rtl-physical flags left, right and the corner radii in CSS on a right-to-l
   assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="ltr">\n<style>\n.close { left: 0; }\n</style>\n', "index.html"), []);
   assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<style>\n.close { left: 0; }\n[dir="rtl"] .close { left: auto; right: 0; }\n</style>\n', "index.html"), []);
   assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<style>\n.close { left: 0; }\n.close:dir(rtl) { right: 0; }\n</style>\n', "index.html"), []);
+  // An rtl class on the root is the same override: html.rtl { direction: rtl; .avatar { float: right; } }
+  assert.deepStrictEqual(linesFor("rtl-physical", "html.rtl {\n  direction: rtl;\n\n  .avatar {\n    float: right;\n  }\n}\n", "rtl.scss"), []);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<style>\nbody.rtl .close { right: 0; }\n</style>\n', "index.html"), []);
+  assert.deepStrictEqual(linesFor("rtl-physical", ".page {\n  direction: rtl;\n}\n\n.avatar {\n  float: right;\n}\n", "page.scss"), [6]);
+  assert.deepStrictEqual(linesFor("rtl-physical", ".page {\n  direction: rtl;\n}\n\n.rtl-list {\n  float: right;\n}\n", "page.scss"), [6]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<div dir="rtl" className="rtl ml-4">x</div>\n', "Card.tsx"), [1]);
+  // .rtl in a value or an import is not a selector
+  assert.deepStrictEqual(linesFor("rtl-physical", 'body {\n  direction: rtl;\n  margin-left: 8px;\n  background: url("layout.rtl.png");\n}\n', "page.css"), [3]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '@import "theme.rtl.css";\nbody {\n  direction: rtl;\n  float: right;\n}\n', "page.css"), [4]);
 });

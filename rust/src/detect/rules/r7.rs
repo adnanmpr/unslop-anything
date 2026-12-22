@@ -20,8 +20,9 @@ fn sort_hits(hits: &mut [i64]) {
 }
 
 pub fn animate_layout(ctx: &Ctx) -> Vec<i64> {
-    let code = ctx.code;
     let stack = ctx.stack;
+    let uncommented = blank_comments(ctx.code, stack, None);
+    let code = &uncommented[..];
     let mut hits = Vec::new();
     let layout = re!(
         r"(?<![\w-])(?:width|height|block-size|inline-size|top|left|right|bottom|margin(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|padding(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|inset(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|gap|grid-template-(?:rows|columns))(?![\w-])"
@@ -55,7 +56,7 @@ pub fn animate_layout(ctx: &Ctx) -> Vec<i64> {
             layout.is_match(list)
         }
     };
-    for m in matches(&re!(r#"(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\n]*)"#), code) {
+    for m in matches(&re!(r#"(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\n]*)"#, "i"), code) {
         if moves(g(&m, 1)) {
             hits.push(m.idx());
         }
@@ -1439,6 +1440,29 @@ mod tests {
         assert_eq!(
             read_literals(&s("{cn(\"badge\", 'x\\'y', `a${b}c`, // \"no\"\n /* 'no' */ \"😀\")}")),
             vec![s("badge"), s("x'y"), s("a c"), s("😀")]
+        );
+    }
+
+    #[test]
+    fn animate_layout_ignores_comments_and_matches_case() {
+        let safe = s("/* transition: width 200ms; */\n.a { transition: opacity 200ms; }");
+        let file = s("a.css");
+        assert_eq!(
+            animate_layout(&Ctx {
+                code: &safe,
+                stack: "css",
+                file: &file,
+            }),
+            Vec::<i64>::new()
+        );
+        let flagged = s(".a { Transition: width 200ms; }");
+        assert_eq!(
+            animate_layout(&Ctx {
+                code: &flagged,
+                stack: "css",
+                file: &file,
+            }),
+            vec![5]
         );
     }
 }

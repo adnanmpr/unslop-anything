@@ -63,6 +63,17 @@ test("files named .min.css are not scanned in a folder but are read when named d
   });
 });
 
+test("compiled Tailwind CSS is not scanned", () => {
+  const rules = (css) => scanSource(css, "globals.css").map((f) => f.rule);
+  const utilities = ".backdrop-blur-lg {\n  --tw-backdrop-blur: blur(16px);\n  backdrop-filter: blur(16px);\n}\n.transition-all {\n  transition: all .3s;\n}\n";
+  assert.deepStrictEqual(rules(`/*! tailwindcss v4.1.15 | MIT License | https://tailwindcss.com */\n${utilities}`), []);
+  assert.deepStrictEqual(rules(`/*\n! tailwindcss v3.4.1 | MIT License | https://tailwindcss.com\n*/\n${utilities}`), []);
+  // a source stylesheet that imports Tailwind or mentions it later is still read
+  assert.ok(rules(`@import "tailwindcss";\n${utilities}`).length > 0);
+  assert.ok(rules(`${utilities}/*! tailwindcss v4.1.15 | MIT License */\n`).length > 0);
+  assert.ok(rules(`/*! tailwindcss v4 migration notes */\n${utilities}`).length > 0);
+});
+
 test("test files and test folders are skipped unless --include-tests is given", () => {
   const files = {
     "src/App.ts": OOPS,
@@ -380,7 +391,7 @@ const GOLDEN = {
   "web/index.html": ["zoom-disabled:4"],
   "web/Story.html": ["hover-no-focus:6", "hidden-at-rest:7", "animate-layout:9", "tracked-caps-label:14", "rtl-physical:14", "accent-word:15", "template-punctuation:16", "template-punctuation:17", "placeholder-content:18", "rtl-physical:19"],
   "web/tokens.css": ["default-accent:2", "token-sprawl:14"],
-  "web/styles.css": ["focus-removed:12", "gradient-text:22", "gradient-text:23", "tracked-caps-label:6", "transition-all:13", "hover-scale:16", "reduced-motion:28", "slop-gradient:21", "decorative-pulse:27", "default-font:2"],
+  "web/styles.css": ["focus-removed:12", "gradient-text:22", "tracked-caps-label:6", "transition-all:13", "hover-scale:16", "reduced-motion:28", "slop-gradient:21", "decorative-pulse:27", "default-font:2"],
 };
 
 test("every slop fixture file is in the golden list", () => {
