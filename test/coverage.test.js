@@ -111,6 +111,27 @@ test("SwiftPM Tests/ and Xcode's *Tests/ and *UITests/ folders are test folders 
   });
 });
 
+test("RSpec's spec/ and a specs/ folder are test folders", () => {
+  const files = {
+    "app/javascript/App.ts": OOPS,
+    "spec/javascript/App.ts": OOPS,
+    "app/javascript/helper/specs/fixtures.js": OOPS,
+    // only the whole folder name counts
+    "app/specsheet/Sheet.ts": OOPS,
+    "app/inspect/Inspect.ts": OOPS,
+  };
+  withTree(files, (root) => {
+    assert.deepStrictEqual(scanned(root), ["app/inspect/Inspect.ts", "app/javascript/App.ts", "app/specsheet/Sheet.ts"]);
+    assert.deepStrictEqual(scanned(root, { platform: "universal", includeTests: true }), [
+      "app/inspect/Inspect.ts",
+      "app/javascript/App.ts",
+      "app/javascript/helper/specs/fixtures.js",
+      "app/specsheet/Sheet.ts",
+      "spec/javascript/App.ts",
+    ]);
+  });
+});
+
 test("dependency, build and hidden folders are not scanned", () => {
   const skipped = [
     "node_modules", ".git", "Pods", "build", "dist", ".expo", ".dart_tool", "DerivedData", ".gradle",

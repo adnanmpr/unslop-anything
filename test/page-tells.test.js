@@ -604,6 +604,24 @@ test("placeholder-content leaves API documentation examples alone", () => {
   assert.deepStrictEqual(linesFor(rule, '<p>For example: "John Doe" signed up today.</p>\n', "page.html"), [1]);
 });
 
+test("placeholder-content leaves an API example spread over lines alone", () => {
+  const rule = "placeholder-content";
+  const guests = '@ApiProperty({\n  type: [Guest],\n  example: [\n    {\n      email: "john.doe@example.com",\n      name: "John Doe",\n    },\n  ],\n})\nguests!: Guest[];\n';
+  assert.deepStrictEqual(linesFor(rule, guests, "add-guests.input.ts"), []);
+  assert.deepStrictEqual(linesFor(rule, 'const spec = {\n  examples: {\n    owner: "Acme Inc",\n  },\n};\n', "spec.ts"), []);
+  // once the example closes, what follows is read again
+  assert.deepStrictEqual(linesFor(rule, 'const opts = {\n  example: [\n    "a",\n  ],\n  label: "John Doe",\n};\n', "a.ts"), [5]);
+  assert.deepStrictEqual(linesFor(rule, 'const opts = {\n  example: ["a]"],\n  label: "John Doe",\n};\n', "a.ts"), [3]);
+  assert.deepStrictEqual(linesFor(rule, 'const counterexample = [\n  "John Doe",\n];\n', "a.ts"), [2]);
+  // a brace in a regex literal does not keep the example open
+  assert.deepStrictEqual(linesFor(rule, 'const spec = {\n  example: { pattern: /\\{/ },\n  label: "John Doe",\n};\n', "a.ts"), [3]);
+  // an example key in a string or in JSX text opens nothing
+  assert.deepStrictEqual(linesFor(rule, 'const labels = [\n  "Options, example: [",\n  "John Doe",\n];\n', "a.ts"), [3]);
+  assert.deepStrictEqual(linesFor(rule, 'const items = [\n  <li>\n    example: [\n  </li>,\n  <li>John Doe</li>,\n];\n', "a.tsx"), [5]);
+  // examples nested in examples, and many of them, are read once
+  assert.deepStrictEqual(linesFor(rule, 'const spec = {\n  examples: {\n    one: { example: ["a"] },\n    two: "Jane Doe",\n  },\n};\nconst owner = "Jane Doe";\n', "a.ts"), [7]);
+});
+
 test("placeholder-content leaves Flutter, SwiftUI and Compose input hints alone (issue #1151)", () => {
   const rule = "placeholder-content";
   assert.deepStrictEqual(linesFor(rule, "TextField(\n  decoration: InputDecoration(hintText: 'John Doe'),\n)\n", "signup_form.dart"), []);
@@ -933,6 +951,50 @@ test("rtl-physical reads an inline style attribute and Vue's bound :style", () =
   ]) {
     assert.strictEqual(physical(src, file), 0, src);
   }
+});
+
+test("rtl-physical leaves a box centered with left: 50% and a translate back alone", () => {
+  const count = (src, file = "Card.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "rtl-physical").length;
+  for(const [src, file] of [
+    ['<html dir="rtl"><div class="absolute left-1/2 -translate-x-1/2">مرحبا</div></html>\n', "index.html"],
+    ['<html dir="rtl"><div className="absolute top-2 md:left-[50%] md:-translate-x-[50%]">مرحبا</div></html>\n', "Card.tsx"],
+    ['<html dir="rtl"><div class="absolute right-1/2 translate-x-1/2">مرحبا</div></html>\n', "index.html"],
+    ["<html dir=\"rtl\"><div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>مرحبا</div></html>\n", "Card.tsx"],
+    ['<html dir="rtl"><div style="position: absolute; left: 50%; transform: translateX(-50%)">مرحبا</div></html>\n', "index.html"],
+    ['<html dir="rtl">\n<style>\n.tip { position: absolute; left: 50%; translate: -50% 0; }\n</style>\n', "index.html"],
+    ['<html dir="rtl">\n<style>\n.tip { left: 50%; transform: translateX(-50%); translate: none; }\n</style>\n', "index.html"],
+    ["<html dir=\"rtl\"><div style={{ position: 'absolute', left: '50%', transform: null, translate: '-50% 0' }}>مرحبا</div></html>\n", "Card.tsx"],
+    ["const Tip = styled.div`\n  position: absolute;\n  left: 50%;\n  transform: translateX(-50%);\n`;\nconst dir = isArabic ? 'rtl' : 'ltr';\n", "Tip.tsx"],
+  ]) {
+    assert.strictEqual(count(src, file), 0, src);
+  }
+
+  // without the translate back, or with one that pushes the wrong way, it is still a side
+  for(const [src, file] of [
+    ['<html dir="rtl"><div class="absolute left-1/2">مرحبا</div></html>\n', "index.html"],
+    ['<html dir="rtl"><div class="absolute left-1/2 translate-x-1/2">مرحبا</div></html>\n', "index.html"],
+    ['<html dir="rtl"><div class="absolute left-1/2"></div><div class="-translate-x-1/2">مرحبا</div></html>\n', "index.html"],
+    ["<html dir=\"rtl\"><div style={{ position: 'absolute', left: '50%' }} /><div style={{ transform: 'translateX(-50%)' }}>مرحبا</div></html>\n", "Card.tsx"],
+    ['<html dir="rtl">\n<style>\n.tip { left: 50%; }\n.other { transform: translateX(-50%); }\n</style>\n', "index.html"],
+    // the translate only applies on hover or from md up
+    ['<html dir="rtl"><div class="absolute left-1/2 hover:-translate-x-1/2">مرحبا</div></html>\n', "index.html"],
+    ['<html dir="rtl"><div class="absolute left-1/2 md:-translate-x-1/2">مرحبا</div></html>\n', "index.html"],
+    // text that only looks like a translate: a string, a custom property, another attribute
+    ['<html dir="rtl">\n<style>\n.tip { left: 50%; content: "translateX(-50%)"; }\n</style>\n', "index.html"],
+    ['<html dir="rtl">\n<style>\n.tip { left: 50%; --shift: translateX(-50%); }\n</style>\n', "index.html"],
+    ['<html dir="rtl"><div style="position: absolute; left: 50%" title="transform: translateX(-50%)">مرحبا</div></html>\n', "index.html"],
+    ["<html dir=\"rtl\"><div style={{ position: 'absolute', left: '50%', title: 'transform: translateX(-50%)' }}>مرحبا</div></html>\n", "Card.tsx"],
+    // two translations add up
+    ['<html dir="rtl">\n<style>\n.tip { left: 50%; transform: translateX(-50%); translate: 50% 0; }\n</style>\n', "index.html"],
+    // a later transform wins
+    ['<html dir="rtl">\n<style>\n.tip { left: 50%; transform: translateX(-50%); transform: none; }\n</style>\n', "index.html"],
+  ]) {
+    assert.strictEqual(count(src, file), 1, src);
+  }
+
+  // a centered box does not hide another side further down, and lines stay where they were
+  const mixed = '<html dir="rtl">\n<div style={{ position: "absolute", left:\n"50%", transform: "translateX(-50%)" }} />\n<div className="ml-4">مرحبا</div>\n</html>\n';
+  assert.deepStrictEqual(linesFor("rtl-physical", mixed, "Card.tsx"), [4]);
 });
 
 test("rtl-physical flags left, right and the corner radii in CSS on a right-to-left screen (issue #1033)", () => {

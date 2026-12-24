@@ -75,6 +75,28 @@ test("native files do not inherit a website's platform (issue #1039)", () => {
   });
 });
 
+test("server-rendered templates are web pages with no package.json above them", () => {
+  const hover = '<button onmouseenter="showPlans()">Choose a plan</button>\n';
+  withTree({
+    "assets/package.json": '{"dependencies":{"react":"18.0.0"}}',
+    "lib/app_web/templates/billing.html.heex": hover,
+    "app/views/billing/show.html.erb": hover,
+    "resources/views/billing.blade.php": hover,
+    "templates/billing.html.twig": hover,
+    "public/plain.html": hover,
+  }, (root) => {
+    // a plain .html file may be an app's web view, so it keeps the unknown kind
+    assert.deepStrictEqual(scan([root]).findings.filter((f) => f.rule === "hover-only").map((f) => path.basename(f.file)), ["plain.html"]);
+    assert.strictEqual(scan([root], { platform: "mobile" }).findings.filter((f) => f.rule === "hover-only").length, 5);
+  });
+  withTree({
+    "package.json": '{"dependencies":{"@capacitor/core":"5"}}',
+    "app/views/billing/show.html.erb": hover,
+  }, (root) => {
+    assert.strictEqual(hoverCount(root), 1);
+  });
+});
+
 test("native files keep mobile and universal package platforms (issue #1039)", () => {
   for (const [deps, expected] of [
     [{ expo: "1" }, 1],

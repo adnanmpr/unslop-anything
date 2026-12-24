@@ -1426,6 +1426,23 @@ test("em-dash leaves the dash Cyrillic grammar needs alone", () => {
   assert.deepStrictEqual(scanSource("<p>\n  Время — деньги,\n  fast deploys — no config\n</p>\n", "Hero.tsx").filter((f) => f.rule === "em-dash").map((f) => f.line), [3]);
 });
 
+test("em-dash leaves the dash Chinese and Japanese punctuation uses alone", () => {
+  for (const [src, file] of [
+    ['"report-subject" = "問題報告 — 捐款提醒";', "zh-hant.lproj/Localizable.strings"],
+    ['"subtitle" = "ウィキペディアは人間による構築を継続します—世界中のボランティアが参加します";', "ja.lproj/Localizable.strings"],
+    ["<p>カタログ — 新着</p>", "About.tsx"],
+    ['<resources>\n  <string name="title">设置 — 通知</string>\n</resources>\n', "res/values-zh/strings.xml"],
+    ["<p>スーパー — 新着</p>", "About.tsx"],
+    ["<p>人々 — 世界</p>", "About.tsx"],
+    ["<p>𠮷 — 世界</p>", "About.tsx"],
+  ]) assert.ok(!flags("em-dash", src, file), src);
+  for (const [src, file] of [
+    ['<resources>\n  <string name="title">Settings — notifications</string>\n</resources>\n', "res/values/strings.xml"],
+    ["<p>Ship fast — 快速</p>", "Hero.tsx"],
+    ['"hero" = "Your week — sorted";', "en.lproj/Localizable.strings"],
+  ]) assert.ok(flags("em-dash", src, file), src);
+});
+
 test("em-dash flags a dash right before an inline tag or expression (issue #1315)", () => {
   for (const [src, file] of [
     ['<p>Ship faster &mdash; <span className="text-primary">without the chaos</span></p>', "Hero.tsx"],

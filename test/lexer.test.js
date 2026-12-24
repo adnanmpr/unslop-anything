@@ -184,6 +184,19 @@ test("a log call is still read when the lines before it end a multi-line templat
   assert.deepStrictEqual(rulesAt('const label = `\n  print("\u{1F680} Launch")\n`;\n', "a.ts", "emoji-icon"), [2]);
 });
 
+test("a log call is still read when 20 lines back lands inside a template's ${...}", () => {
+  // the window then reads the nested templates' backticks the wrong way round
+  const template = "console.info(\n  `${\n" + "    v +\n".repeat(22) + "    (ok ? `mean ${a} ms` : `ready`)\n  }`,\n);\n";
+  assert.deepStrictEqual(rulesAt(template + "console.warn(`\u23F1\uFE0F ${label} failed: ${message}`);\n", "perf.mjs", "emoji-icon"), []);
+  assert.deepStrictEqual(rulesAt(template + "throw new Error(`Something went wrong in ${label}`);\n", "perf.mjs", "oops-error"), []);
+  assert.deepStrictEqual(rulesAt(template + "const label = `\u23F1\uFE0F ${name} failed`;\n", "perf.mjs", "emoji-icon"), [28]);
+  assert.deepStrictEqual(rulesAt(template + "toast.error(`Something went wrong in ${label}`);\n", "perf.mjs", "oops-error"), [28]);
+  // a template earlier on the line does not send a correct short window to a longer one that
+  // starts inside another template and reads its text as a call
+  const sample = "const example = `\n" + "\n".repeat(210) + "console.log(\n`;\n" + "\n".repeat(21);
+  assert.deepStrictEqual(rulesAt(sample + 'const marker = `ready`; const label = "\u{1F680} Launch";\n', "a.ts", "emoji-icon"), [235]);
+});
+
 test("blankComments keeps spaced URL arguments but blanks comments after other names (issue #1665)", () => {
   for (const gap of ["  ", "\t\n", " ".repeat(5000)]) {
     const css = "a{background:URL(" + gap + "//cdn.example/a.png)}";
