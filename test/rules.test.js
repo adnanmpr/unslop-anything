@@ -133,6 +133,15 @@ test("unvirtualized-list matches nested ScrollViews by depth and skips nested ho
   assert.deepStrictEqual(rule("<ScrollView><ScrollView>{a.map(c => <Row/>)}</ScrollView></ScrollView>"), [1]);
 });
 
+test("glass-everywhere reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "panels.component.html", { kind: "web" }).filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  const three = (cls) => [1, 2, 3].map((n) => `<div class="${cls}">${n}</div>`).join("\n") + "\n";
+  assert.deepStrictEqual(lines(three("tw-backdrop-blur-xl tw-bg-white/10")), [1]);
+  // backdrop-blur-none removes the blur, prefixed or not
+  assert.deepStrictEqual(lines(three("tw-backdrop-blur-none")), []);
+  assert.deepStrictEqual(lines(three("x-tw-backdrop-blur-xl")), []);
+});
+
 test("glass-everywhere counts a prefixed and standard pair once inside an inline style and ignores support queries", () => {
   const rule = (src, file = "a.tsx") => linesFor("glass-everywhere", src, file);
   const pair = '<div style="-webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px)"></div>\n';
@@ -146,6 +155,14 @@ test("glass-everywhere counts a prefixed and standard pair once inside an inline
   assert.deepStrictEqual(rule(css + ".c { backdrop-filter: blur(8px) }\n", "a.css"), [3]);
   const rules = "a{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}b{backdrop-filter:blur(4px)}c{backdrop-filter:blur(4px)}";
   assert.deepStrictEqual(rule(rules, "a.css"), [1]);
+});
+
+test("glow-shadow reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "card.component.html", { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-shadow-lg tw-shadow-purple-500/50"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-shadow-[0_0_20px_#8b5cf6]"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-shadow-gray-500/50"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="x-tw-shadow-purple-500"></div>\n'), []);
 });
 
 test("glow-shadow does not read a percent sign after an arbitrary shadow", () => {
@@ -578,6 +595,18 @@ test("drawer-nav ignores form fields and slots named menu", () => {
   assert.deepStrictEqual(rule('<button icon="menu"></button>'), []);
 });
 
+test("transition-all reads a timing-only shorthand marked !important", () => {
+  const lines = (src) => scanSource(src, "overrides.css", { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+  assert.deepStrictEqual(lines(".a { transition: .3s ease !important; }\n"), [1]);
+  assert.deepStrictEqual(lines(".a { transition: 300ms ease-in-out!important; }\n"), [1]);
+  assert.deepStrictEqual(lines(".a {\n  transition: .3s ease !\n    important;\n}\n"), [2]);
+  // a named property still keeps it quiet
+  assert.deepStrictEqual(lines(".a { transition: opacity .3s !important; }\n"), []);
+  assert.deepStrictEqual(lines(".a { transition: .2s opacity !important; }\n"), []);
+  // a zero duration switches transitions off
+  assert.deepStrictEqual(lines(".a { transition: 0s !important; }\n.b { transition: 0s; }\n.c { transition: 0ms ease; }\n"), []);
+});
+
 test("transition-all does not read a Svelte transition directive as transition: all", () => {
   const rule = (src) => linesFor("transition-all", src, "a.svelte");
   assert.deepStrictEqual(rule("<div transition:fade>\n  <p>Show all items</p>\n</div>"), []);
@@ -585,6 +614,12 @@ test("transition-all does not read a Svelte transition directive as transition: 
   assert.deepStrictEqual(rule("<div transition:slide>\n  <p>Clear all filters</p>\n</div>"), []);
   assert.deepStrictEqual(rule("<style>\n.a { transition: all .3s }\n</style>"), [2]);
   assert.deepStrictEqual(rule("<style>\n.a { transition: color .3s,\n    all .3s }\n</style>"), [2]);
+});
+
+test("nested-cards reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "settings.component.html", { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-rounded-xl tw-border tw-p-6 tw-shadow">\n  <div class="tw-rounded-xl tw-border tw-p-6 tw-shadow">x</div>\n</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-rounded-xl tw-border tw-p-6 tw-shadow-none">\n  <div class="tw-rounded-xl tw-border tw-shadow-none">x</div>\n</div>\n'), []);
 });
 
 test("nested-cards does not read card names inside strings as cards", () => {
@@ -685,6 +720,14 @@ test("nested-cards reads a GroupBox inside a GroupBox in SwiftUI (#1159)", () =>
   assert.deepStrictEqual(rule('GroupBox(content: { Text("x") })\n'), []);
 });
 
+test("entrance-everywhere reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "landing.component.html", { kind: "web" }).filter((f) => f.rule === "entrance-everywhere").map((f) => f.line);
+  const four = (cls) => [1, 2, 3, 4].map((n) => `<section class="${cls}">${n}</section>`).join("\n") + "\n";
+  assert.deepStrictEqual(lines(four("tw-animate-in tw-fade-in tw-slide-in-from-bottom-4")).length > 0, true);
+  // a variant still keeps dialog and menu parts quiet
+  assert.deepStrictEqual(lines(four("data-[state=open]:tw-animate-in tw-fade-in tw-slide-in-from-bottom-4")), []);
+});
+
 test("entrance-everywhere reads Moti's from and translateY (#1160)", () => {
   const three = (t) => [1, 2, 3].map((n) => t.replace("N", n)).join("\n") + "\n";
   const rule = (src) => linesFor("entrance-everywhere", src, "HomeScreen.tsx");
@@ -703,6 +746,15 @@ test("entrance-everywhere reads Moti's from and translateY (#1160)", () => {
     linesFor("entrance-everywhere", three('<motion.section initial={{ opacity: 0, translateX: -24 }} whileInView={{ opacity: 1, translateX: 0 }}>N</motion.section>'), "Landing.tsx"),
     [1],
   );
+});
+
+test("unverified-claim reads an apostrophe written as an HTML entity", () => {
+  const lines = (src) => scanSource(src, "hero.tsx", { kind: "web" }).filter((f) => f.rule === "unverified-claim").map((f) => f.line);
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&apos;s best teams</p>;\n"), [1]);
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&#39;s leading companies</p>;\n"), [1]);
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&amp;s best teams</p>;\n"), []);
+  // entity names are case-sensitive
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&aPoS;s best teams</p>;\n"), []);
 });
 
 test("unverified-claim reads each of many star runs in one file the same as on its own (#617)", () => {
@@ -746,6 +798,15 @@ test("unverified-claim reads deeply nested elements around star runs the same (#
 
 // linesFor runs without a project kind; these rules apply to every platform anyway.
 const flags = (rule, src, file) => linesFor(rule, src, file).length > 0;
+
+test("edge-stripe reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "plan-card.component.html", { kind: "web" }).filter((f) => f.rule === "edge-stripe").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-rounded-lg tw-border-l-4 tw-border-blue-500 tw-bg-blue-50 tw-p-4">Note</div>\n'), [1]);
+  // a hairline side border is not a stripe
+  assert.deepStrictEqual(lines('<div class="tw-rounded-lg tw-border-l tw-p-4">Note</div>\n'), []);
+  const sheet = scanSource(".plan-card { @apply tw-rounded-xl tw-border-l-4 tw-border-violet-500; }\n", "plan.css", { kind: "web" }).filter((f) => f.rule === "edge-stripe");
+  assert.strictEqual(sheet.length, 1);
+});
 
 test("edge-stripe flags a thick colored border on one side of a rounded or filled box", () => {
   const yes = [
@@ -869,6 +930,15 @@ test("edge-stripe stays quiet on quotes, cells, focus and active states, rails, 
   for (const [src, file] of no) assert.ok(!flags("edge-stripe", src, file), src);
 });
 
+test("narrated-ui reads an escaped apostrophe or one written as an HTML entity", () => {
+  const lines = (src, file = "pricing.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "narrated-ui").map((f) => f.line);
+  assert.deepStrictEqual(lines("<p>Below, you&apos;ll find our pricing.</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Above, you&#39;ll see the options.</p>\n", "pricing.html"), [1]);
+  // Android string resources and single-quoted Dart or JS strings escape the apostrophe
+  assert.deepStrictEqual(lines('<resources>\n  <string name="plans_intro">Below, you\\\'ll find our plans.</string>\n</resources>\n', "res/values/strings.xml"), [2]);
+  assert.deepStrictEqual(lines("Text('Below, you\\'ll find our plans.')\n", "pricing.dart"), [1]);
+});
+
 test("narrated-ui flags copy that describes the control next to it", () => {
   const yes = [
     ["<p>Click the button below to get started.</p>", "Hero.tsx"],
@@ -924,6 +994,17 @@ test("narrated-ui reads a control placed on the left or right", () => {
   }
 });
 
+test("reassurance-note reads an escaped apostrophe or one written as an HTML entity", () => {
+  const lines = (src, file = "signup.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reassurance-note").map((f) => f.line);
+  assert.deepStrictEqual(lines('<small className="form-text text-muted">We&apos;ll never share your email with anyone else.</small>\n'), [1]);
+  assert.deepStrictEqual(lines("<small>We&#39;ll never share your email with anyone else.</small>\n", "signup.html"), [1]);
+  assert.deepStrictEqual(lines("<small>We&rsquo;ll never share your email with anyone else.</small>\n", "signup.html"), [1]);
+  // Android string resources and single-quoted Dart or JS strings escape the apostrophe
+  assert.deepStrictEqual(lines('<resources>\n  <string name="email_note">We\\\'ll never share your email with anyone else.</string>\n</resources>\n', "res/values/strings.xml"), [2]);
+  assert.deepStrictEqual(lines("Text('We\\'ll never share your email with anyone else.')\n", "signup.dart"), [1]);
+  assert.deepStrictEqual(lines("<small>We&APOS;ll never share your email with anyone else.</small>\n", "signup.html"), []);
+});
+
 test("reassurance-note flags a line made only of boilerplate reassurance", () => {
   assert.deepStrictEqual(linesFor("reassurance-note", '<button>Start trial</button>\n<p className="text-xs">No credit card required.</p>\n', "Hero.tsx"), [2]);
   for (const src of [
@@ -949,6 +1030,15 @@ test("reassurance-note flags a line made only of boilerplate reassurance", () =>
     "<p>We'll never share your email, but we may use it to send receipts for your orders.</p>",
     "<p>Never share your password</p>",
   ]) assert.ok(!flags("reassurance-note", src, "Pricing.tsx"), src);
+});
+
+test("reassurance-note reads a non-breaking space entity between its words", () => {
+  const lines = (src, file = "pricing.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reassurance-note").map((f) => f.line);
+  assert.deepStrictEqual(lines("<p>No credit card&nbsp;required.</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>No credit&#160;card&nbsp;required</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Cancel&nbsp;anytime</p>\n", "pricing.tsx"), [1]);
+  // the entity is not a word, but the other words still count
+  assert.deepStrictEqual(lines("<p>No credit card required for the&nbsp;trial.</p>\n"), []);
 });
 
 test("staccato-slogan flags one-word sentences in a row and leaves real sentences alone", () => {
@@ -981,6 +1071,16 @@ test("staccato-slogan catches a slogan split by inline tags (issue #1314)", () =
   ]) {
     assert.ok(!flags("staccato-slogan", src, "Hero.tsx"), src);
   }
+});
+
+test("staccato-slogan reads an escaped apostrophe or one written as an HTML entity", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "staccato-slogan").map((f) => f.line);
+  assert.deepStrictEqual(lines("<h1>Don&apos;t. Stop. Building.</h1>\n", "Hero.tsx"), [1]);
+  assert.deepStrictEqual(lines("<h1>Don&#39;t. Stop. Shipping.</h1>\n", "index.html"), [1]);
+  assert.deepStrictEqual(lines('<resources>\n  <string name="tagline">Don\\\'t. Stop. Building.</string>\n</resources>\n', "res/values/strings.xml"), [2]);
+  assert.deepStrictEqual(lines("Text('Don\\'t. Stop. Building.')\n", "hero.dart"), [1]);
+  // &amp; is not an apostrophe
+  assert.deepStrictEqual(lines("<h1>Don&amp;t. Stop. Now.</h1>\n", "index.html"), []);
 });
 
 test("static-badge flags a New, Beta or Hot badge that renders whatever the state", () => {
@@ -1069,6 +1169,24 @@ test("decorative-numbering flags 01 and 02 labels on feature cards, not real ste
   ]) assert.ok(!flags("decorative-numbering", src, file), src);
 });
 
+test("the copy rules read a form field's helperText, labelText and errorText", () => {
+  for (const [rule, src, file] of [
+    ["reassurance-note", "InputDecoration(labelText: 'Email', helperText: \"We'll never share your email.\")", "signup_page.dart"],
+    ["narrated-ui", "InputDecoration(errorText: 'Use the button below to try again')", "signup_page.dart"],
+    ["staccato-slogan", "InputDecoration(labelText: 'Plan. Track. Ship.')", "plan_page.dart"],
+    ["reassurance-note", 'const field = { name: "email", helperText: "No spam, ever." };', "fields.ts"],
+  ]) {
+    assert.ok(flags(rule, src, file), src);
+  }
+
+  for (const [rule, src] of [
+    ["reassurance-note", "InputDecoration(helperText: l10n.emailHelper)"],
+    ["reassurance-note", "const styles = { helperTextColor: 'No spam, ever.' };"],
+  ]) {
+    assert.ok(!flags(rule, src, "signup_page.dart"), src);
+  }
+});
+
 test("android:text in a layout reaches the copy rules (issue #1352)", () => {
   const layout = [
     '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"',
@@ -1093,6 +1211,27 @@ test("android:text in a layout reaches the copy rules (issue #1352)", () => {
   assert.deepStrictEqual(linesFor("staccato-slogan", uikit, "PlanViewController.swift"), [1, 2]);
   const views = 'binding.title.text = "No credit card required"\nbinding.upgrade.setText("No credit card required")\nbinding.a.setText(R.string.title)\nbinding.b.setText(name)\n';
   assert.deepStrictEqual(linesFor("reassurance-note", views, "PlanActivity.kt"), [1, 2]);
+});
+
+test("the copy rules read Android toast and snackbar messages", () => {
+  const src = [
+    'Toast.makeText(requireContext(), "No credit card required", Toast.LENGTH_SHORT).show()',
+    'Snackbar.make(binding.root, "Plan. Track. Ship.", Snackbar.LENGTH_LONG).show()',
+    'scope.launch { snackbarHostState.showSnackbar("Saved \u2014 you can close this screen") }',
+    'Toast.makeText(context, "Tap the button below to retry", Toast.LENGTH_LONG).show()',
+    'Toast.makeText(this@MainActivity, R.string.saved, Toast.LENGTH_SHORT).show()',
+    'Toast.makeText(ContextThemeWrapper(requireContext(), R.style.AppTheme), "Cancel anytime", Toast.LENGTH_SHORT).show()',
+    'Snackbar.make(view, message, Snackbar.LENGTH_SHORT).show()',
+    'Snackbar.make(',
+    '    findViewWithTag("No spam, ever."),',
+    '    "No spam, ever.",',
+    '    Snackbar.LENGTH_SHORT,',
+    ').show()',
+    'scope.launch { snackbarHostState.showSnackbar(getString(R.string.saved)) }',
+    "",
+  ].join("\n");
+  const found = scanSource(src, "PlanActivity.kt").map((f) => `${f.rule}:${f.line}`).sort();
+  assert.deepStrictEqual(found, ["em-dash:3", "narrated-ui:4", "reassurance-note:1", "reassurance-note:10", "reassurance-note:6", "staccato-slogan:2"]);
 });
 
 test("the copy rules read a string literal written as a child", () => {
@@ -1134,6 +1273,38 @@ test("the copy rules read a string literal written as a child", () => {
   }
 });
 
+test("the copy rules read toast and dialog messages", () => {
+  for (const [rule, src, file] of [
+    ["em-dash", 'toast.success("Saved \u2014 you can close this tab");', "Settings.tsx"],
+    ["reassurance-note", 'toast("No credit card required");', "Pricing.tsx"],
+    ["staccato-slogan", 'this.$toast.info("Plan. Track. Ship.");', "Hero.vue"],
+    ["narrated-ui", 'message.warning("Fill in the form below to continue");', "Signup.tsx"],
+    ["em-dash", 'Alert.alert("Saved", "Your notes are synced \u2014 even offline");', "Notes.tsx"],
+    ["reassurance-note", 'window.alert("Cancel anytime");', "Billing.js"],
+    ["em-dash", '.alert("Sync failed \u2014 try again", isPresented: $failed) {}', "NotesView.swift"],
+    ["reassurance-note", '.confirmationDialog("Cancel anytime", isPresented: $show) {}', "BillingView.swift"],
+    ["narrated-ui", 'Alert.alert(title, "Tap the button below to retry");', "Notes.tsx"],
+    ["reassurance-note", 'Alert.alert(t("billing.title"), "No credit card required");', "Billing.tsx"],
+    ["reassurance-note", 'Alert.alert(isError ? "Error" : "Done", "No credit card required");', "Billing.tsx"],
+    ["reassurance-note", 'Alert.alert(getTitle(user()), "No credit card required");', "Billing.tsx"],
+    ["em-dash", "toast(`Use \\${name} here \u2014 then retry`);", "Notes.tsx"],
+    ["em-dash", 'toast.success("Use ${name} here \u2014 then retry");', "Notes.tsx"],
+  ]) {
+    assert.ok(flags(rule, src, file), src);
+  }
+
+  for (const [rule, src] of [
+    ["em-dash", "toast.success(`Saved ${count} notes \u2014 nice`);"],
+    ["em-dash", "toast.error(t(\"saved\"));"],
+    ["reassurance-note", "Alert.alert(title, message);"],
+    ["reassurance-note", 'showAlert("No credit card required");'],
+    ["reassurance-note", 'toast("No credit card required".replace("No", "Some"));'],
+    ["em-dash", 'toast(status === "Saved \u2014 done" ? "Saved" : "Failed");'],
+  ]) {
+    assert.ok(!flags(rule, src, "Notes.tsx"), src);
+  }
+});
+
 test("heavy-weight reads a 900 weight in a styled-components, emotion or styled-jsx template", () => {
   for(const src of [
     "const Title = styled.h1`\n  font-size: 48px;\n  font-weight: 900;\n`;\n",
@@ -1145,6 +1316,32 @@ test("heavy-weight reads a 900 weight in a styled-components, emotion or styled-
 
   assert.ok(!flags("heavy-weight", "const Title = styled.h1`font-weight: 700;`;\n", "Hero.tsx"));
   assert.ok(!flags("heavy-weight", "const Mark = styled.h1`font-weight: 900;`;\n", "Logo.tsx"));
+});
+
+test("the copy rules read a string set as textContent or innerText", () => {
+  for (const [rule, src, file] of [
+    ["em-dash", 'status.textContent = "Saved \u2014 you can close this tab";', "settings.js"],
+    ["reassurance-note", "note.innerText = 'No credit card required';", "pricing.ts"],
+    ["staccato-slogan", "hero.textContent = `Plan. Track. Ship.`;", "hero.js"],
+    ["narrated-ui", '<script>\n  hint.textContent = "Tap the button below to retry";\n</script>', "index.html"],
+    ["reassurance-note", 'note.innerText = "No credit card required"\n// plans load later\nloadPlans()', "pricing.js"],
+    ["reassurance-note", '<script>note.innerText = "No credit card required"</script>', "index.html"],
+    ["reassurance-note", 'note.innerText = "No credit card required" // under the price', "pricing.js"],
+  ]) {
+    assert.ok(flags(rule, src, file), src);
+  }
+
+  for (const [rule, src] of [
+    ["em-dash", 'if (status.textContent === "Saved \u2014 you can close this tab") done();'],
+    ["em-dash", "status.textContent = `${saved} \u2014 ${total}`;"],
+    ["reassurance-note", "note.innerText = copy.noCard;"],
+    ["reassurance-note", 'const innerText = "No credit card required";'],
+    ["reassurance-note", 'note.innerText = "No credit card required".replace(/.+/, "");'],
+    ["reassurance-note", 'note.innerText = "No credit card required"\n  + suffix;'],
+    ["reassurance-note", 'note.innerText = "No credit card required"\n[0]'],
+  ]) {
+    assert.ok(!flags(rule, src, "settings.js"), src);
+  }
 });
 
 test("heavy-weight flags the first black weight in a file, on every stack", () => {
@@ -1179,6 +1376,29 @@ test("heavy-weight flags the first black weight in a file, on every stack", () =
     ['<resources>\n  <style name="Title"><item name="android:textFontWeight">700</item></style>\n</resources>', "styles.xml"],
     ['<resources>\n  <style name="Title"><item name="android:textStyle">bold</item><item name="fontWeight">900</item></style>\n</resources>', "styles.xml"],
   ]) assert.ok(!flags("heavy-weight", src, file), src);
+});
+
+test("a JSX {\" \"} space before a wrapped child does not end the label", () => {
+  for (const [rule, src] of [
+    ["vague-button", '<Button>\n  Submit{" "}\n  <ArrowRight />\n</Button>'],
+    ["vague-button", '<Button>\n  <SendIcon />{" "}\n  Submit\n</Button>'],
+    ["staccato-slogan", '<h1>\n  Plan. Track.{" "}\n  <span className="text-primary">Ship.</span>\n</h1>'],
+    ["staccato-slogan", "<h1>\n  Plan. Track.{' '}\n  <em>Ship.</em>\n</h1>"],
+    ["template-punctuation", '<Link href="/docs">\n  Read the docs{" "}\n  <ArrowRight className="ml-2 h-4 w-4" />\n</Link>'],
+    ["template-punctuation", '<a href="/docs">\n  Read the docs{" "}&rarr;\n</a>'],
+    ["template-punctuation", '<p>\n  {author}{" "}·{" "}{readTime}{" "}·{" "}{date}\n</p>'],
+  ]) {
+    assert.ok(flags(rule, src, "Hero.tsx"), src);
+  }
+
+  for (const [rule, src] of [
+    ["vague-button", '<Button>\n  Submit order{" "}\n  <ArrowRight />\n</Button>'],
+    ["staccato-slogan", '<p>\n  Ready? Set.{" "}\n  <b>Go.</b>\n</p>'],
+    ["template-punctuation", '<Link href="/docs">\n  Next{" "}\n  <ArrowRight className="ml-2 h-4 w-4" />\n</Link>'],
+    ["template-punctuation", '<p>\n  {count}{" "}\n  <span>items</span>\n</p>'],
+  ]) {
+    assert.ok(!flags(rule, src, "Hero.tsx"), src);
+  }
 });
 
 test("heavy-weight reads a 900 weight in the font shorthand", () => {
@@ -1243,6 +1463,15 @@ test("heavy-weight flags a 900 weight passed as a component prop or arbitrary cl
     ['<h1 className="font-[700]">Orders</h1>', "Orders.tsx"],
     ['<Heading fontWeight="black">Acme</Heading>', "Logo.tsx"],
   ]) assert.ok(!flags("heavy-weight", src, file), src);
+});
+
+test("off-grid-spacing reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "bulk-actions-bar.component.html", { kind: "web" }).filter((f) => f.rule === "off-grid-spacing").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-flex tw-gap-[17px] tw-p-2"></div>\n'), [1]);
+  // Tailwind puts the minus before the prefix
+  assert.deepStrictEqual(lines('<div class="-tw-mt-[13px]"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-p-[16px]"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="x-tw-p-[13px]"></div>\n'), []);
 });
 
 test("off-grid-spacing flags odd arbitrary pixel spacing once per file", () => {
@@ -1367,6 +1596,17 @@ test("template-punctuation reads an arrow icon component after a link or button 
   ]) assert.deepStrictEqual(linesFor("template-punctuation", src, "Hero.tsx"), [], src);
 });
 
+test("em-dash reads a non-breaking space entity next to the dash", () => {
+  const lines = (src) => scanSource(src, "tagline.html", { kind: "web" }).filter((f) => f.rule === "em-dash").map((f) => f.line);
+  assert.deepStrictEqual(lines("<p>Your week —&nbsp;sorted</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Your week&#160;&mdash;&#160;sorted</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Your week&#xA0;—&#xa0;sorted</p>\n"), [1]);
+  // the word after the dash in its own element
+  assert.deepStrictEqual(lines("<p>Ship faster —&nbsp;<strong>no config</strong></p>\n"), [1]);
+  // an en dash range stays quiet
+  assert.deepStrictEqual(lines("<p>Pages 10&nbsp;–&nbsp;20</p>\n"), []);
+});
+
 test("em-dash flags an em dash between words in short interface copy", () => {
   for (const [src, file] of [
     ["<p>Fast deploys — no config.</p>", "Hero.tsx"],
@@ -1426,6 +1666,16 @@ test("em-dash leaves the dash Cyrillic grammar needs alone", () => {
   assert.deepStrictEqual(scanSource("<p>\n  Время — деньги,\n  fast deploys — no config\n</p>\n", "Hero.tsx").filter((f) => f.rule === "em-dash").map((f) => f.line), [3]);
 });
 
+test("em-dash reads the \\u2014 escape in Android string resources", () => {
+  const lines = (src, file = "res/values/strings.xml") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "em-dash").map((f) => f.line);
+  assert.deepStrictEqual(lines('<resources>\n  <string name="tagline">Fast \\u2014 and free</string>\n</resources>\n'), [2]);
+  assert.deepStrictEqual(lines('<resources>\n  <string-array name="steps">\n    <item>Sync \\u2014 then share</item>\n  </string-array>\n</resources>\n'), [3]);
+  assert.deepStrictEqual(lines('<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:text="Fast \\u2014 and free" />\n', "res/layout/main.xml"), [1]);
+  // Cyrillic grammar and other XML files stay quiet
+  assert.deepStrictEqual(lines('<resources>\n  <string name="sale">Скидка 50% \\u2014 только</string>\n</resources>\n'), []);
+  assert.deepStrictEqual(lines("<config><note>Fast \\u2014 and free</note></config>\n", "res/xml/config.xml"), []);
+});
+
 test("em-dash leaves the dash Chinese and Japanese punctuation uses alone", () => {
   for (const [src, file] of [
     ['"report-subject" = "問題報告 — 捐款提醒";', "zh-hant.lproj/Localizable.strings"],
@@ -1443,6 +1693,16 @@ test("em-dash leaves the dash Chinese and Japanese punctuation uses alone", () =
   ]) assert.ok(flags("em-dash", src, file), src);
 });
 
+test("em-dash reads the \\u2014 escape in Flutter, Xcode and iOS string resources", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "em-dash").map((f) => f.line);
+  assert.deepStrictEqual(lines('{\n  "tagline": "Fast \\u2014 and free"\n}\n', "lib/l10n/app_en.arb"), [2]);
+  assert.deepStrictEqual(lines('"tagline" = "Fast \\u2014 and free";\n', "en.lproj/Localizable.strings"), [1]);
+  assert.deepStrictEqual(lines('{\n  "strings": {\n    "tagline": { "localizations": { "en": { "stringUnit": { "value": "Fast \\u2014 and free" } } } }\n  }\n}\n', "Localizable.xcstrings"), [3]);
+  // Cyrillic grammar and an en dash range stay quiet
+  assert.deepStrictEqual(lines('{\n  "sale": "\\u0421\\u043a\\u0438\\u0434\\u043a\\u0430 50% \\u2014 \\u0442\\u043e\\u043b\\u044c\\u043a\\u043e"\n}\n', "lib/l10n/app_ru.arb"), []);
+  assert.deepStrictEqual(lines('{\n  "sale": "Скидка 50% \\u2014 только",\n  "pages": "Pages 1\\u20132"\n}\n', "lib/l10n/app_ru.arb"), []);
+});
+
 test("em-dash flags a dash right before an inline tag or expression (issue #1315)", () => {
   for (const [src, file] of [
     ['<p>Ship faster &mdash; <span className="text-primary">without the chaos</span></p>', "Hero.tsx"],
@@ -1453,6 +1713,15 @@ test("em-dash flags a dash right before an inline tag or expression (issue #1315
     ["<td>&mdash;</td>", "Table.tsx"],
     ["<p>Ship faster &mdash;</p>", "Hero.tsx"],
   ]) assert.ok(!flags("em-dash", src, file), src);
+});
+
+test("default-accent reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "button.component.html", { kind: "web" }).filter((f) => f.rule === "default-accent").map((f) => f.line);
+  assert.deepStrictEqual(lines('<button class="tw-bg-indigo-600 tw-text-white">Save</button>\n'), [1]);
+  assert.deepStrictEqual(lines('<button class="hover:tw-bg-indigo-600">Save</button>\n'), [1]);
+  // a prefixed gradient keeps its exemption, and another hue stays quiet
+  assert.deepStrictEqual(lines('<button class="tw-bg-indigo-600 tw-bg-gradient-to-r tw-from-indigo-500">Save</button>\n'), []);
+  assert.deepStrictEqual(lines('<button class="tw-bg-blue-600">Save</button>\n'), []);
 });
 
 test("default-accent flags Tailwind's indigo or violet as the accent, once per file", () => {
@@ -1503,6 +1772,14 @@ test("default-accent flags Tailwind's indigo or violet as the accent, once per f
   for (const [src, file, line = 1] of yes) assert.deepStrictEqual(linesFor("default-accent", src, file), [line], src);
   const page = '<meta name="theme-color" content="#4b3ff0">\n<style>\n:root { --primary: #4b3ff0; }\n.btn { background: var(--primary); }\n</style>\n<button class="btn bg-indigo-600">Go</button>\n';
   assert.deepStrictEqual(linesFor("default-accent", page, "index.html"), [1]);
+});
+
+test("default-accent reads a button whose long onClick handler comes before its class", () => {
+  const handler = "onClick={() => {\n" + "  const value = parseInt(customValue, 10);\n  if (value > 0) {\n    handleSelectDelay(value);\n    setCustomValue('');\n    setOpen(false);\n    track('delay_custom', { value });\n  }\n".split("\n").map((l) => " ".repeat(18) + l).join("\n") + "}}";
+  const src = `<button\n  ${handler}\n  className="h-8 rounded bg-[#612BD3] text-white"\n>\n  Set\n</button>\n`;
+  assert.deepStrictEqual(linesFor("default-accent", src, "Delay.tsx"), [src.split("\n").findIndex((l) => l.includes("className")) + 1]);
+  // the class of a tag after a closed button is not the button's
+  assert.deepStrictEqual(linesFor("default-accent", `<button\n  ${handler}\n>\n  Set\n</button>\n<div className="h-8 bg-[#612BD3]" />\n`, "Delay.tsx"), []);
 });
 
 test("default-accent reads a button in a js file's style block (issue #621)", () => {
@@ -1908,6 +2185,13 @@ test("decorative-pulse leaves a class being removed or looked up alone", () => {
   assert.deepStrictEqual(linesFor("decorative-pulse", src, "highlight.ts"), [1, 8]);
 });
 
+test("accent-word reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "hero.component.html", { kind: "web" }).filter((f) => f.rule === "accent-word").map((f) => f.line);
+  assert.deepStrictEqual(lines('<h1 class="tw-text-5xl">Plan <span class="tw-text-indigo-600">less</span> today</h1>\n'), [1]);
+  // a size class is not an accent
+  assert.deepStrictEqual(lines('<h1 class="tw-text-5xl">Plan <span class="tw-text-xl">less</span> today</h1>\n'), []);
+});
+
 test("accent-word checks sr-only and clip/italic exemption classes at token boundaries", () => {
   assert.deepStrictEqual(
     linesFor("accent-word", '<h1>Ship <span className="not-sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
@@ -1917,6 +2201,17 @@ test("accent-word checks sr-only and clip/italic exemption classes at token boun
     linesFor("accent-word", '<h1>Ship <span className="sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
     [],
   );
+});
+
+test("focus-removed reads the tw- class prefix", () => {
+  const lines = (src, file = "field.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  assert.deepStrictEqual(lines('<input className="focus:tw-outline-none" />\n'), [1]);
+  // a prefixed ring reset is still a removal, a prefixed ring is the replacement
+  assert.deepStrictEqual(lines('<input className="focus:tw-outline-none focus:tw-ring-0" />\n'), [1]);
+  assert.deepStrictEqual(lines('<input className="focus:tw-outline-none focus:tw-ring-2" />\n'), []);
+  assert.deepStrictEqual(lines('<input className="btn-tw-outline-none" />\n'), []);
+  assert.deepStrictEqual(lines(".btn {\n  @apply tw-rounded-md focus:tw-outline-none;\n}\n", "button.css"), [2]);
+  assert.deepStrictEqual(lines(".btn:focus {\n  @apply tw-outline-none tw-ring-2;\n}\n", "button.css"), []);
 });
 
 test("focus-removed does not treat custom properties like --outline or --outline-style as restoring the outline", () => {
@@ -1967,6 +2262,17 @@ test("default-accent does not treat custom element selectors like button-group a
   );
 });
 
+test("default-accent reads Sass and Less accent variables", () => {
+  assert.deepStrictEqual(linesFor("default-accent", "$primary: #6366f1 !default;\n@import \"bootstrap/scss/bootstrap\";\n", "custom.scss"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", "$font-size-base: 1rem;\n$brand-color: #7c3aed;\n", "_variables.scss"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", "@primary: #4f46e5;\n", "theme.less"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", "$brand_color: #7c3aed;\n", "_variables.scss"), [1]);
+  // Bootstrap's own blue, a variable pointing elsewhere, Sass text in a js string and a custom property with a Sass flag stay quiet
+  assert.deepStrictEqual(linesFor("default-accent", "$primary: #0d6efd;\n$accent: $indigo;\n", "custom.scss"), []);
+  assert.deepStrictEqual(linesFor("default-accent", 'const help = "Set $primary: #4f46e5; in your theme";\n', "help.ts"), []);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --primary: #4f46e5 !default; }\n", "app.css"), []);
+});
+
 test("sparkle-icon checks MDI name/icon attributes at attribute boundaries", () => {
   assert.deepStrictEqual(
     linesFor("sparkle-icon", '<Icon data-name="creation" custom-icon="creation" />', "Card.tsx"),
@@ -2008,6 +2314,13 @@ export function Badge() {
 }
 `;
   assert.deepStrictEqual(linesFor("sparkle-icon", pos, "Badge.tsx"), [2, 4]);
+});
+
+test("tracked-caps-label reads an arbitrary letter-spacing with the tw- prefix", () => {
+  const lines = (src) => scanSource(src, "section.tsx", { kind: "web" }).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  assert.deepStrictEqual(lines('<p className="tw-uppercase tw-[letter-spacing:0.2em]">Features</p>\n'), [1]);
+  assert.deepStrictEqual(lines('<p className="tw-uppercase md:tw-[letter-spacing:.2em]">Features</p>\n'), [1]);
+  assert.deepStrictEqual(lines('<p className="tw-uppercase">Features</p>\n'), []);
 });
 
 test("tracked-caps-label checks text-xl and text-[...px] size exemptions at token boundaries", () => {
@@ -2164,6 +2477,31 @@ test("nested-cards reads braced className and class string literals", () => {
   assert.deepStrictEqual(rule('<div title={"<Card>"}><Card /></div>'), []);
 });
 
+test("nested-cards reads card classes from cn() calls and class bindings", () => {
+  const lines = (src, file = "plans.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <Card>\n    <div className={cn("rounded-xl border bg-card p-4 shadow-sm", active && "ring-2")}>Pro</div>\n  </Card>\n);\n'), [2]);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow", className)}>\n    <div className="rounded-lg border p-4 shadow-sm">x</div>\n  </div>\n);\n'), [2]);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={`rounded-xl border p-6 shadow ${active ? "ring" : ""}`}>\n    <div className="rounded-lg border p-4 shadow-sm">x</div>\n  </div>\n);\n'), [2]);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"rounded-xl border p-6 shadow\">\n    <div :class=\"['rounded-lg border p-4 shadow-sm', active && 'ring']\">x</div>\n  </div>\n</template>\n", "Plans.vue"), [2]);
+  assert.deepStrictEqual(lines("<div class=\"rounded-xl border p-6 shadow\">\n  <div [ngClass]=\"'rounded-lg border p-4 shadow-sm'\">x</div>\n</div>\n", "plans.component.html"), [1]);
+  assert.deepStrictEqual(lines("export const A = () => (\n  <div className={cn({ 'flex': row }, 'rounded-xl border p-6 shadow')}>\n    <div className=\"rounded-lg border p-4 shadow-sm\">x</div>\n  </div>\n);\n"), [2]);
+  assert.deepStrictEqual(lines("export const A = () => (\n  <div className={`rounded-xl border\n    p-6 shadow`}>\n    <div className=\"rounded-lg border p-4 shadow-sm\">x</div>\n  </div>\n);\n"), [2]);
+  // a module class, a plain flex row or classes only added in an error state are not a card
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow")}>\n    <div className={cn("rounded-lg", open && "border", !open && "shadow")}>x</div>\n  </div>\n);\n'), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"mode === 'card' && 'p-4'\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow")}>\n    <div className={cn("rounded-lg", (open && "border"), (!open && "shadow"))}>x</div>\n  </div>\n);\n'), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"`card${'-header'}`\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"enabled && ['card']\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"enabled &amp;&amp; ['card']\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  // a module lookup, a computed key and a class built around a placeholder are not classes that apply
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className="card">\n    <div className={styles["card"]}>x</div>\n    <div className={cn({ ["card"]: false })}>y</div>\n  </div>\n);\n'), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"`rounded-lg border shadow-${size}`\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  // an escaped quote inside the literal does not end it
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className="card">\n    <div className={cn("rounded border shadow before:content-[\\"x\\"]")}>x</div>\n  </div>\n);\n'), [2]);
+  assert.deepStrictEqual(lines("export const A = () => (\n  <div className={cn('relative flex rounded-sm px-2', { 'border shadow-md': hasErrors })}>\n    <div className=\"rounded-md border p-2 shadow-sm\">x</div>\n  </div>\n);\n"), []);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow")}>\n    <div className={styles.card}>x</div>\n    <div className={cn("flex gap-2")}>y</div>\n  </div>\n);\n'), []);
+});
+
 test("ownerTag recognizes tags starting with Angular bindings, events, directives and refs", () => {
   assert.deepStrictEqual(linesFor("vague-button", '<button [disabled]="busy" title="Submit">Save</button>', "a.html"), []);
   assert.deepStrictEqual(linesFor("vague-button", '<button (click)="save()" title="Submit">Save</button>', "a.html"), []);
@@ -2172,11 +2510,31 @@ test("ownerTag recognizes tags starting with Angular bindings, events, directive
   assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th #hdr class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
 });
 
+test("clickable-div reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "row.tsx", { kind: "web" }).filter((f) => f.rule === "clickable-div").map((f) => f.line);
+  // a handler that only stops the event is not a click target, unless the pointer cursor says it is
+  assert.deepStrictEqual(lines('<span className="tw-cursor-pointer" onClick={(e) => e.stopPropagation()}>x</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="tw-text-sm" onClick={(e) => e.stopPropagation()}>x</span>\n'), []);
+  assert.deepStrictEqual(lines('<span className="x-tw-cursor-pointer" onClick={(e) => e.stopPropagation()}>x</span>\n'), []);
+});
+
 test("clickable-div accepts Angular [tabindex] and [attr.tabindex] bindings", () => {
   const lines = (src) => linesFor("clickable-div", src, "a.html");
   assert.deepStrictEqual(lines('<div (click)="open()" role="button" [tabindex]="0">Open</div>'), []);
   assert.deepStrictEqual(lines('<div (click)="open()" role="button" [attr.tabindex]="0">Open</div>'), []);
   assert.deepStrictEqual(lines('<div (click)="open()" role="button" data-tabindex="0">Open</div>'), [1]);
+});
+
+test("rtl-physical reads the tw- class prefix", () => {
+  const lines = (src, file = "page.component.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "rtl-physical").map((f) => f.line);
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-ml-4 tw-p-2">x</div>\n'), [2]);
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<p class="tw-text-left">x</p>\n'), [2]);
+  // logical classes are the fix
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-ms-4 tw-text-start">x</div>\n'), []);
+  assert.deepStrictEqual(lines('<p className="tw-tracking-wide">مرحبا بكم</p>\n', "a.tsx"), [1]);
+  // a prefixed half offset pulled back by its own translate is centered in either direction
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-absolute tw-left-1/2 -tw-translate-x-1/2">x</div>\n'), []);
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-absolute tw-left-1/2">x</div>\n'), [2]);
 });
 
 test("rtl-physical flags CSS border-left/right width, color and style longhands", () => {
@@ -2195,4 +2553,31 @@ test("em-dash flags a multi-line dash before an inline tag and uppercase hex ent
   assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster —\n  <strong>no config</strong>\n</p>", "Hero.tsx"), [2]);
   assert.deepStrictEqual(linesFor("em-dash", "<p>Ship faster &#X2014; no config</p>", "Hero.tsx"), [1]);
   assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster &mdash;\n</p>", "Hero.tsx"), []);
+});
+
+test("em-dash measures wrapped copy as shown, not with its indentation", () => {
+  const pad = " ".repeat(14);
+  const copy = ["Groups are for organizing your team. They work best when centered", "around a function or a responsibility — Support or Engineering, for", "example."];
+  assert.deepStrictEqual(linesFor("em-dash", `<Trans>\n${copy.map((l) => pad + l).join("\n")}\n</Trans>`, "GroupDialogs.tsx"), [3]);
+  // long prose stays long however it wraps
+  const prose = ["Long article prose that runs on and on, ".repeat(3), "Long article prose that runs on and on, ".repeat(2), "and then — at last — it ends."];
+  assert.deepStrictEqual(linesFor("em-dash", `<p>\n${prose.map((l) => "  " + l).join("\n")}\n</p>`, "Post.tsx"), []);
+  // literal non-breaking spaces are shown one by one, so they still count
+  assert.deepStrictEqual(linesFor("em-dash", `<p>${"words\u00a0\u00a0".repeat(23)}and — then</p>`, "Post.tsx"), []);
+});
+
+test("long lists, class strings, comments and nested templates stay fast", () => {
+  const inputs = [
+    [".panel {\n  transition:\n    opacity 0.2s,\n" + " ".repeat(40000) + "\n}\n", "panel.css"],
+    ['export const A = () => (\n  <div className="card">\n    <div className={cn("' + '\\"'.repeat(20000) + ')}>x</div>\n  </div>\n);\n', "plans.tsx"],
+    ["const tpl = " + "html`${".repeat(3000) + "x" + "}`".repeat(3000) + ";\n", "tpl.ts"],
+    ["toast(/* " + "a ".repeat(750) + "*/ message);\n", "save.ts"],
+    ["toast(" + " ".repeat(40000) + "message);\n", "save.ts"],
+  ];
+  for (const [src, file] of inputs) {
+    const from = performance.now();
+    scanSource(src, file, { kind: "web" });
+    const took = performance.now() - from;
+    assert.ok(took < 3000, `${file}: ${Math.round(took)} ms`);
+  }
 });

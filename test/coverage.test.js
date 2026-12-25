@@ -74,6 +74,23 @@ test("compiled Tailwind CSS is not scanned", () => {
   assert.ok(rules(`/*! tailwindcss v4 migration notes */\n${utilities}`).length > 0);
 });
 
+test("a file saved with a UTF-8 BOM is read like the same file without it", () => {
+  const rules = (src, file) => scanSource(src, file, { kind: "mobile" }).map((f) => `${f.rule}:${f.line}`);
+  for(const [src, file] of [
+    ["import AppKit\nlabel.font = .systemFont(ofSize: 13)\n", "ProfileHeader.swift"],
+    ["import { Text } from '@react-email/components';\nexport const Welcome = ({ name }) => <Text>Hi {name}!</Text>;\n", "src/templates/Welcome.tsx"],
+    ["import UIKit\nlabel.font = .systemFont(ofSize: 13)\n", "ProfileHeader.swift"],
+  ]) {
+    assert.deepStrictEqual(rules("\uFEFF" + src, file), rules(src, file));
+  }
+  // and the parity is the right answer, not two empty scans
+  assert.deepStrictEqual(rules("\uFEFFimport UIKit\nlabel.font = .systemFont(ofSize: 13)\n", "ProfileHeader.swift"), ["fixed-text-size:2"]);
+  assert.deepStrictEqual(rules("\uFEFFimport AppKit\nlabel.font = .systemFont(ofSize: 13)\n", "ProfileHeader.swift"), []);
+  const greeting = "export const Welcome = ({ name }) => <Text>Hi {name}!</Text>;\n";
+  assert.ok(rules("\uFEFF" + greeting, "src/templates/Welcome.tsx").includes("welcome-back:1"));
+  assert.ok(!rules("\uFEFFimport { Text } from '@react-email/components';\n" + greeting, "src/templates/Welcome.tsx").some((r) => r.startsWith("welcome-back")));
+});
+
 test("test files and test folders are skipped unless --include-tests is given", () => {
   const files = {
     "src/App.ts": OOPS,

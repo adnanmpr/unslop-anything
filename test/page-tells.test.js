@@ -468,6 +468,19 @@ test("template-punctuation reads an arrow in its own span at the end of a label 
   }
 });
 
+test("template-punctuation reads an arrow span in a Lit or Angular inline template", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "template-punctuation").map((f) => f.line);
+  const link = '<a href="/blog">Read more <span aria-hidden="true">&rarr;</span></a>';
+  assert.deepStrictEqual(lines(`import { html } from "lit";\nexport const tpl = () => html\`\n  ${link}\n\`;\n`, "post-card.ts"), [3]);
+  assert.deepStrictEqual(lines(`@Component({\n  selector: "app-post",\n  template: \`\n    ${link}\n  \`,\n})\nexport class PostComponent {}\n`, "post.component.ts"), [4]);
+  // a nested template in an interpolation does not end the outer one
+  assert.deepStrictEqual(lines(`export const tpl = (on) => html\`\${on ? \`on\` : \`off\`} ${link}\`;\n`, "post-card.ts"), [1]);
+  assert.deepStrictEqual(lines(`export const tpl = (on) => html\`\${on ? html\`${link}\` : ""}\`;\n`, "post-card.ts"), [1]);
+  assert.deepStrictEqual(lines(`@Component({\n  styles: [".card-class a { color: red; }"],\n  template: \`${link}\`,\n})\nexport class PostComponent {}\n`, "post.component.ts"), [3]);
+  // a plain template string, or a template: key outside @Component, is not markup
+  assert.deepStrictEqual(lines(`const sample = \`${link}\`;\nconst docs = { template: \`${link}\` };\n`, "sample.ts"), []);
+});
+
 test("template-punctuation reads a middle dot in its own span between meta pieces (issue #1195)", () => {
   const flagged = [
     '<p>Design <span aria-hidden="true">&middot;</span> 5 min read <span aria-hidden="true">&middot;</span> Mar 16</p>\n',
@@ -525,6 +538,21 @@ test("placeholder-content reads the random avatar services", () => {
   assert.deepStrictEqual(rulesFor('<img src="https://fakestoreapi.com/img/1.jpg" alt="" />\n'), ["placeholder-content"]);
   // A real photo stays quiet.
   assert.deepStrictEqual(rulesFor('<img src="/team/ada.jpg" alt="Ada" />\n'), []);
+});
+
+test("placeholder-content leaves a service host in a CSP or image host allowlist alone", () => {
+  const lines = (src, file = "csp.ts") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-content").map((f) => f.line);
+  assert.deepStrictEqual(lines("const csp = `\n  img-src 'self' https://eu.ui-avatars.com/api/ data:;\n`;\n"), []);
+  assert.deepStrictEqual(lines('<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src \'self\' https://picsum.photos">\n', "index.html"), []);
+  assert.deepStrictEqual(lines('module.exports = { images: { remotePatterns: [{ protocol: "https", hostname: "picsum.photos" }] } };\n', "next.config.js"), []);
+  assert.deepStrictEqual(lines('module.exports = { images: { domains: ["i.pravatar.cc", "example.com"] } };\n', "next.config.js"), []);
+  assert.deepStrictEqual(lines('module.exports = {\n  images: {\n    domains: [\n      "picsum.photos",\n    ],\n  },\n};\n', "next.config.js"), []);
+  // the image itself, or one after a CSP on the same line, still reports
+  assert.deepStrictEqual(lines('const avatar = "https://i.pravatar.cc/150?img=3";\n'), [1]);
+  assert.deepStrictEqual(lines('const image = { $hostname: "https://picsum.photos/200" };\n'), [1]);
+  assert.deepStrictEqual(lines('const page = `img-src x; <img src="https://picsum.photos/200" alt="">`;\n'), [1]);
+  assert.deepStrictEqual(lines('<meta http-equiv="Content-Security-Policy" content="img-src https:"><img src="https://picsum.photos/200" alt="">\n', "index.html"), [1]);
+  assert.deepStrictEqual(lines('const site = { domains: [{ avatar: "https://picsum.photos/200" }] };\n'), [1]);
 });
 
 test("placeholder-content reads Tailwind UI's sample logos (issue #1191)", () => {
@@ -751,6 +779,18 @@ test("hidden-at-rest skips an overlay that fades in when it opens (issue #1099)"
   assert.deepStrictEqual(check(".section.fade { opacity: 0; }\n.section.fade.show { opacity: 1; }\n"), [1]);
 });
 
+test("animate-layout reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "vault-items.component.html", { kind: "web" }).filter((f) => f.rule === "animate-layout").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-transition-[padding-bottom] tw-duration-300"></div>\n'), [1]);
+  // motion-safe: keeps its exemption, and a paint-only property stays quiet
+  assert.deepStrictEqual(lines('<div class="tw-transition-[grid-template-rows,border-color]"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="motion-safe:tw-transition-[grid-template-rows,border-color]"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="tw-transition-[opacity]"></div>\n'), []);
+  // the prefixed 0fr to 1fr accordion keeps its exemption
+  assert.deepStrictEqual(lines('<div class="tw-grid tw-transition-[grid-template-rows]"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-grid tw-grid-rows-[0fr] tw-transition-[grid-template-rows] data-open:tw-grid-rows-[1fr]"></div>\n'), []);
+});
+
 test("animate-layout reads inset, gap and grid-template transitions", () => {
   const rulesFor = (src) => scanSource(src, "Panel.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<div className="transition-[inset]" />\n'), ["animate-layout"]);
@@ -766,6 +806,20 @@ test("animate-layout reads CSS transition property names in any case", () => {
   assert.deepStrictEqual(rulesFor(".a { Transition: width 200ms; }\n"), [1]);
   assert.deepStrictEqual(rulesFor(".a { TRANSITION-PROPERTY: height; }\n"), [1]);
   assert.deepStrictEqual(rulesFor(".a { Transition: opacity 200ms; }\n"), []);
+});
+
+test("animate-layout reads a transition list Prettier puts on several lines", () => {
+  const lines = (src, file = "panel.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "animate-layout").map((f) => f.line);
+  assert.deepStrictEqual(lines(".panel {\n  transition:\n    opacity 0.2s ease,\n    height 0.3s ease;\n}\n"), [2]);
+  // a Windows checkout ends each line with \r\n
+  assert.deepStrictEqual(lines(".panel {\r\n  transition:\r\n    opacity 0.2s ease,\r\n    height 0.3s ease;\r\n}\r\n"), [2]);
+  // a wrapped CRLF list that never reaches a semicolon is given up on without backtracking over every line
+  assert.deepStrictEqual(lines(".panel {\r\n  transition:\r\n    opacity 0.2s,\r\n" + "    transform 0.3s,\r\n".repeat(40) + "    height 0.3s\r\n}\r\n"), []);
+  assert.deepStrictEqual(lines(".panel {\n  transition-property:\n    opacity,\n    width;\n  transition-duration: 0.3s;\n}\n"), [2]);
+  // the value ends at its semicolon, so a later rule's height is not read
+  assert.deepStrictEqual(lines(".panel {\n  transition:\n    opacity 0.2s,\n    transform 0.2s;\n}\n.bar { height: 4px; }\n"), []);
+  assert.deepStrictEqual(lines("const style = {\n  transition: fast,\n  height: 40,\n};\n", "panel.ts"), []);
+  assert.deepStrictEqual(lines("const style = {\n  transition: fast,\n  height,\n};\n", "panel.ts"), []);
 });
 
 test("animate-layout reads a layout property in Motion's animation props", () => {
