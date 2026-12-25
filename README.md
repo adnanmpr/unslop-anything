@@ -18,6 +18,8 @@ A skill for your coding agent that finds what makes an app look generated and fi
   <a href="https://github.com/erkamyaman/unslop-anything"><img src="https://img.shields.io/github/stars/erkamyaman/unslop-anything?style=social" alt="GitHub stars"></a>
 </p>
 
+<p align="center"><a href="https://unslop-anything.dev">unslop-anything.dev</a> has the docs, every rule with an example, and a playground for your own code.</p>
+
 ```bash
 npx unslop-anything
 ```
