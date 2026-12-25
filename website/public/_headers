@@ -1,0 +1,8 @@
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+/img/*
+  Cache-Control: public, max-age=86400
+  X-Content-Type-Options: nosniff
+/assets/*
+  X-Content-Type-Options: nosniff
