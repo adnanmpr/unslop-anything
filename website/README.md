@@ -31,4 +31,4 @@ The rules, the study numbers and the scanner in the playground are read from thi
 
 ## Deploy
 
-`npx wrangler deploy` in this folder builds the site and publishes it to unslop-anything.dev. It needs the Cloudflare account that holds the domain.
+A push to `main` publishes the site: Cloudflare builds this folder and puts it on unslop-anything.dev. If the build fails, the last version stays online.

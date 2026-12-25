@@ -90,6 +90,15 @@ test('a missing page answers 404 and is not indexed', async () => {
   assert.doesNotMatch(read('index.html'), /noindex/)
 })
 
+test('http and www lead to the one address', async () => {
+  for (const start of ['http://unslop-anything.dev', 'https://www.unslop-anything.dev']) {
+    const response = await worker.fetch(new Request(`${start}/pricing/?from=x`), { ASSETS: assets })
+    assert.equal(response.status, 308)
+    assert.equal(response.headers.get('location'), `${origin}/pricing/?from=x`)
+  }
+  assert.equal((await worker.fetch(new Request('http://localhost:4310/pricing/'), { ASSETS: assets })).status, 200)
+})
+
 test('pages are limited to reading', async () => {
   assert.equal((await get('/docs/', {}, { method: 'POST', body: 'x' })).status, 405)
   const head = await get('/docs/', {}, { method: 'HEAD' })

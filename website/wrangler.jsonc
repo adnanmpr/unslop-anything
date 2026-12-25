@@ -11,7 +11,10 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/*", "!/assets/*", "!/img/*", "!/fonts/*"]
   },
-  "routes": [{ "pattern": "unslop-anything.dev", "custom_domain": true }],
+  "routes": [
+    { "pattern": "unslop-anything.dev", "custom_domain": true },
+    { "pattern": "www.unslop-anything.dev", "custom_domain": true }
+  ],
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": false }

@@ -1,5 +1,6 @@
 import { origin, signal, tools } from './site.mjs'
 
+const { host } = new URL(origin)
 const versions = ['2025-11-25', '2025-06-18', '2025-03-26']
 const security = {
   'strict-transport-security': 'max-age=31536000',
@@ -175,7 +176,8 @@ async function find(request, env) {
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url)
+    const { origin: here, hostname, pathname, search: query } = new URL(request.url)
+    if (hostname.endsWith(host) && here !== origin) return Response.redirect(`${origin}${pathname}${query}`, 308)
     const reading = request.method === 'GET' || request.method === 'HEAD'
     let response
     if (pathname === '/mcp') response = await mcp(request, env)
