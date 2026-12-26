@@ -1,0 +1,36 @@
+<title>Dashboard</title>
+<style>
+  body { margin: 0; padding: 22px 18px; min-height: 100vh; box-sizing: border-box;
+    font: 15px/1.4 Inter, sans-serif; color: #3b0764; text-align: center;
+    background: linear-gradient(160deg, #ede9fe, #fbcfe8); }
+  h1 { margin: 0 0 16px; font-size: 26px; color: transparent;
+    background: linear-gradient(90deg, #7c3aed, #db2777); -webkit-background-clip: text; }
+  .hero { padding: 20px 16px; border-radius: 24px; color: white;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    box-shadow: 0 16px 40px rgba(124, 58, 237, .5); }
+  h2 { margin: 10px 0 4px; font-size: 20px } p { margin: 0 0 14px }
+  .stats { display: flex; gap: 8px }
+  .stat { flex: 1; padding: 10px 2px; font-size: 12px; border-radius: 14px;
+    border: 1px solid #ffffff66; background: #ffffff2b }
+  .stat b { display: block; font-size: 21px }
+  .card { margin-top: 16px; padding: 18px 16px; border-radius: 22px; background: white }
+  .pill { padding: 3px 12px; border-radius: 99px; font-size: 12px; color: white; background: #db2777 }
+  .btn { padding: 12px; border-radius: 99px; color: white; font-weight: 700; background: #7c3aed }
+</style>
+<h1>✨ Dashboard</h1>
+<div class="hero">
+  <h2>Welcome back, Alex!</h2>
+  <p>Unlock your potential with seamless zone management</p>
+  <div class="stats">
+    <div class="stat"><b>17</b>Zones</div>
+    <div class="stat"><b>99.9%</b>Seamless</div>
+    <div class="stat"><b>10x</b>Faster</div>
+  </div>
+</div>
+<div class="card">
+  <span class="pill">🚀 New</span>
+  <h2>AI Insights</h2>
+  <p>Supercharge your zones. Effortlessly.</p>
+  <div class="btn" onclick="start()">Get Started 🚀</div>
+</div>
+<div class="card">⚡ Quick Actions</div>

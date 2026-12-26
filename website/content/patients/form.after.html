@@ -1,0 +1,21 @@
+<title>Reserve a loaf</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 26px 20px; font: 17px/1.45 Georgia, serif; color: #33200f; background: #fbe9c8 }
+  h1 { margin: 0 0 16px; font-size: 30px; line-height: 1.1 }
+  label { display: block; margin-bottom: 14px; font-weight: 700 }
+  input { box-sizing: border-box; width: 100%; margin-top: 5px; padding: 13px 14px; font: inherit; font-weight: 400;
+    color: inherit; border: 1px solid #8a5a25; border-radius: 4px; background: white }
+  .error { margin: 0 0 14px; padding: 12px 14px; border-radius: 4px; color: #7a1c08; background: #ffd9c7 }
+  button { width: 100%; padding: 15px; font: inherit; font-weight: 700; color: #fff6e6;
+    border: 0; border-radius: 4px; background: #7a3410 }
+  button:hover { background: #5f270a }
+  :focus-visible { outline: 3px solid #1f55ad; outline-offset: 2px }
+</style>
+<h1>One sourdough, Sunday from 8:00</h1>
+<p class="error" role="alert">Saturday's 40 loaves are all taken. Sunday still has 6, so we moved you there.</p>
+<form action="/reserve" method="post">
+  <label>Your name <input name="name" autocomplete="name" required></label>
+  <label>Email, for the pickup reminder <input name="email" type="email" autocomplete="email" required></label>
+  <button>Reserve my loaf</button>
+</form>
