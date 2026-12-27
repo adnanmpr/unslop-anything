@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<meta name="description" content="Try the Relay dispatch dashboard before Deep Clean. Find the driver running furthest behind in this simulation.">
+<title>Relay before Deep Clean | Unslop Anything</title>
+<link rel="stylesheet" href="../demo.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px -apple-system,BlinkMacSystemFont,sans-serif;background:#f4f1ff;color:#302454}
+button,input,a{font:inherit;border:0;border-radius:15px;background:white;padding:12px 18px;cursor:pointer;color:#7444dc;text-decoration:none;font-weight:650}
+header,nav,.stats,article,.filters,.top{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:17px 5%;background:white;border-bottom:1px solid #ddd}header b,h1{background:linear-gradient(100deg,#7122ff,#ed34bc);-webkit-background-clip:text;color:transparent;font-size:27px}header span{background:#f5eaff;padding:10px;border-radius:20px}
+main{width:min(1190px,93%);margin:26px auto}section,.hero,.stat,article{background:white;border:1px solid #e8dfff;padding:24px;border-radius:24px;box-shadow:0 10px 25px #904ff61c;margin-bottom:18px}
+.hero,button[aria-pressed=true],.action{background:linear-gradient(120deg,#5444fa,#aa42ee,#f249bc);color:white;box-shadow:0 7px 23px #8649f639}.hero{padding:34px;position:relative;overflow:hidden}.hero:after{content:'🚚';position:absolute;font-size:115px;right:8%;top:12%;transform:rotate(-12deg)}h1,h2,p{margin:0 0 12px}.hero h1{color:white;font-size:35px}.hero p{font-size:18px;margin-bottom:20px}.stat{flex:1;text-align:center;font-weight:bold;border-top:4px solid var(--accent);padding:18px 6px}.stat strong{display:block;font-size:34px;color:var(--accent);margin:6px}.stat i{font-size:25px}.plots{display:grid;grid-template-columns:3fr 2fr;gap:16px}.bars{height:143px;display:flex;gap:7%;align-items:end;padding:0 4%;background:repeating-linear-gradient(#fff,#fff 34px,#ece9fb 35px)}.bars span{flex:1;text-align:center;background:linear-gradient(#fd7fde,#734afa);border-radius:10px 10px 0 0;color:white;padding:7px;font-weight:bold}.ring{height:140px;aspect-ratio:1;background:conic-gradient(#10cfa8 0 37.5%,#aa58fa 37.5% 75%,#ff649a 75%);border-radius:50%;border:5px solid #f9f8ff;margin:auto;display:grid;place-items:center}.ring b{background:white;border-radius:50%;padding:30px}.filters{flex-wrap:wrap;justify-content:start;margin-bottom:18px}.filters input{border:1px solid #bba9f1}article{padding:16px;margin-bottom:10px;flex-wrap:wrap}small{display:block;margin-top:6px;color:#766696}em{color:#b5115b;font-weight:bold}#info section{text-align:center;padding:36px}#info p{margin:22px}svg{width:100%;max-width:500px;display:block;margin:auto}a{display:inline-block}
+@media(max-width:700px){header span,.hero:after{display:none}header{padding:12px}header b{font-size:20px}nav button{padding:10px;font-size:13px}.stats{display:grid;grid-template-columns:1fr 1fr}.plots{display:block}.hero h1{font-size:27px}.hero{padding:22px}.stat{margin:0}.stats{margin-bottom:20px}section{padding:14px}}
+</style>
+<body>
+<aside id="task">
+  <a href="/examples/#relay">← Examples</a>
+  <strong>Before</strong>
+  <a href="../after/">Try after →</a>
+  <span>Call the driver furthest behind. Calls are simulated.</span>
+</aside>
+<dialog aria-labelledby="answer">
+  <h2 id="answer"></h2>
+  <p id="why"></p>
+  <a href="../after/">Try after</a>
+  <button id="closeDemo">Back</button>
+</dialog>
+<header><b>⚡ Relay AI</b><nav><button id="dash" aria-pressed="true">🏠 Dashboard</button><button id="loads">📦 Shipments</button></nav><span>✨ Pro Plan • Alex</span></header>
+<main>
+<div id="board">
+<div class="hero"><h1>Welcome back, Alex! 👋</h1><p>Unlock the full potential of your logistics with AI-powered insights.</p><button id="go">🚀 Get Started →</button></div>
+<div class="stats"></div>
+<div class="plots"><section><h2>📊 Shipment Analytics</h2><p>Stops by delivery window</p><div class="bars"></div></section><section><h2>🎯 Delivery Breakdown</h2><div class="ring"><b>8 total</b></div></section></div>
+<section id="queue"><h1>📦 Your Shipments</h1><div class="filters"><input id="query" type="search" placeholder="🔍 Search shipments..." aria-label="Search shipments"><button data-filter="All" aria-pressed="true">All</button><button data-filter="Late">Late</button><button data-filter="On time">On time</button><button data-filter="Delivered">Delivered</button></div>
+<div id="rows" aria-live="polite"></div></section></div>
+<div id="info" hidden></div>
+</main>
+<script src="/assets/relay/jobs.js"></script>
+<script src="/assets/relay/before.js"></script>
+<script src="/assets/relay/demo.js"></script>
+</body></html>

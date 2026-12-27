@@ -886,6 +886,18 @@ test("oops-error skips messages that give a cause or a next step (issue #536)", 
   assert.deepStrictEqual(oops('const title = "Oops!"; const hint = "Check your connection.";\n', "a.ts"), [1]);
 });
 
+test("oops-error reads a dead end that wraps onto the next line", () => {
+  const oops = (src, file = "ErrorState.tsx") => scanSource(src, file).filter((f) => f.rule === "oops-error").map((f) => f.line);
+  // Prettier breaks long JSX text at any space
+  assert.deepStrictEqual(oops("<p>\n  We tried to load your dashboard, but something went\n  wrong.\n</p>\n"), [2]);
+  assert.deepStrictEqual(oops("<p>\n  Something has gone terribly\n  wrong.\n</p>\n"), [2]);
+  assert.deepStrictEqual(oops("<p>\n  Sorry, an unexpected error\n  occurred.\n</p>\n"), [2]);
+  assert.deepStrictEqual(oops("<p>\n  Lo sentimos, algo ha salido\n  mal.\n</p>\n"), [2]);
+  // a next step that wraps still answers it
+  assert.deepStrictEqual(oops("<p>\n  Something went wrong. Please sign\n  back in.\n</p>\n"), []);
+  assert.deepStrictEqual(oops("<p>\n  Something went wrong. If it keeps happening, reach\n  out to us.\n</p>\n"), []);
+});
+
 test("oops-error flags visible copy after a log call on the same line", () => {
   // CodeRabbit on #131: the old guard skipped every match after a log call
   // earlier on the line, so visible copy after the call went unflagged.
@@ -1108,6 +1120,36 @@ test("buzzword-copy flags unlock the power of in every form (issue #1106)", () =
   // JSX that wraps the phrase across source lines still renders it, and still reports.
   assert.deepStrictEqual(buzz("<h1>\n  Unlock the\n  power of AI\n</h1>\n"), [2]);
   assert.deepStrictEqual(buzz("<h1>\n  Unlock the\n  power button\n</h1>\n"), []);
+});
+
+test("buzzword-copy reads the other phrases when JSX wraps them across lines", () => {
+  const buzz = (src, file = "Hero.tsx") => scanSource(src, file).filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
+  for(const text of [
+    "Say goodbye\n  to spreadsheets",
+    "Harness the\n  power of AI",
+    "Boost your\n  productivity with one click",
+    "Take your team to the next\n  level",
+    "Built for a fast-paced\n  world",
+    "Everything you need, all in one\n  place",
+    "Our state of the\n  art editor",
+  ]) {
+    assert.deepStrictEqual(buzz(`<p>\n  ${text}\n</p>\n`), [2], text);
+  }
+
+  // all in one still names a category when the noun wraps onto the next line
+  assert.deepStrictEqual(buzz("<p>\n  Unlike all in one\n  apps, it only does invoices.\n</p>\n"), []);
+  assert.deepStrictEqual(buzz("<p>\n  Unlike all in\n  one apps, it only does invoices.\n</p>\n"), []);
+  assert.deepStrictEqual(buzz("<p>\n    Unlike all in\n    one\n    platforms, it only does invoices.\n</p>\n"), []);
+  // a wrapped phrase still needs whole words
+  assert.deepStrictEqual(buzz("<p>\n  We empower\n  young people to code\n</p>\n"), []);
+  assert.deepStrictEqual(buzz("<p>\n  Empowering\n  your AI dreams\n</p>\n"), [2]);
+  assert.deepStrictEqual(buzz("<p>\n  Install in one\n  place and go\n</p>\n"), []);
+  // two elements are not one phrase
+  assert.deepStrictEqual(buzz("<p>Say goodbye</p>\n<p>to spreadsheets</p>\n"), []);
+  // and neither are two statements
+  assert.deepStrictEqual(buzz("fun step() {\n  queue = next\n  level++\n}\n", "Level.kt"), []);
+  assert.deepStrictEqual(buzz("package com.game.world\n\nclass Tile\n", "Tile.kt"), []);
+  assert.deepStrictEqual(buzz("<p>Empower yourself</p>\n<p>Empower yourselves</p>\n"), [1, 2]);
 });
 
 test("buzzword-copy skips all-in-one inside identifiers, not copy (issue #475)", () => {
@@ -2342,6 +2384,17 @@ test("transition-all flags el.style.transition = \"all ...\" with spaces around 
   }
 });
 
+test("decorative-pulse reads the tw- class prefix", () => {
+  const lines = (src, file = "status.component.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  assert.deepStrictEqual(lines('<span class="tw-size-2 tw-rounded-full tw-bg-green-500 tw-animate-pulse"></span>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-animate-bounce"><i class="bwi bwi-angle-down"></i></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<span [class.tw-animate-ping]="online" class="tw-size-2 tw-bg-green-500"></span>\n'), [1]);
+  assert.deepStrictEqual(lines(".live { @apply tw-animate-ping; }\n", "a.css"), [1]);
+  // prefixed skeletons keep their exemption, cal.com's bg-emphasis token too
+  assert.deepStrictEqual(lines('<div class="tw-h-4 tw-bg-gray-200 tw-animate-pulse"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="tw-bg-emphasis tw-h-4 tw-w-32 tw-animate-pulse tw-rounded-md" />\n', "row.tsx"), []);
+});
+
 test("reduced-motion reads the tw- class prefix", () => {
   const lines = (src, file = "dialog.component.ts") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reduced-motion").map((f) => f.line);
   assert.deepStrictEqual(lines('const classes = ["tw-animate-slide-up", "md:tw-animate-slide-down"];\n'), [1]);
@@ -2355,6 +2408,154 @@ test("reduced-motion reads the tw- class prefix", () => {
   assert.deepStrictEqual(lines('const deps = ["tw-animate-css", "shadcn"];\n', "registry.ts"), []);
   // a prefixed pulse with its own color is not a skeleton, even beside a gray string
   assert.deepStrictEqual(lines('const c = cn("tw-bg-gray-300", "tw-animate-pulse tw-bg-green-500");\n', "Dot.tsx"), [1]);
+});
+
+test("transition-all ignores zero-duration transition shorthands", () => {
+  const lines = (src, file = "a.css") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+
+  // Zero-duration shorthands snap instantaneously and animate nothing.
+  for (const [src, file] of [
+    [".a { transition: 0s; }\n", "a.css"],
+    [".a { transition: 0ms; }\n", "a.css"],
+    [".a { transition: 0.0s ease; }\n", "a.css"],
+    [".a { transition: .0s; }\n", "a.css"],
+    [".a { transition: ease 0s 200ms; }\n", "a.css"],
+    [".a { transition: 0s !important; }\n", "a.css"],
+    [".a { transition: all 0s; }\n", "a.css"],
+    [".a { transition: all 0ms; }\n", "a.css"],
+    [".a { transition: all 0.0s; }\n", "a.css"],
+    [".a { transition: all .0s; }\n", "a.css"],
+    [".a { transition: all 0S; }\n", "a.css"],
+    [".a { transition: all 0MS; }\n", "a.css"],
+    [".a { transition: 0s all; }\n", "a.css"],
+    [".a { transition: ease all 0s; }\n", "a.css"],
+    [".a { transition: all 0s ease 200ms; }\n", "a.css"],
+    [".a { transition: all 0s cubic-bezier(0.4, 0, 0.2, 1); }\n", "a.css"],
+    [".a { transition: all 0s !important; }\n", "a.css"],
+    [".a { transition: all 0s!important; }\n", "a.css"],
+    [".a { -webkit-transition: all 0s; }\n", "a.css"],
+    [".a { transition: opacity 0.2s, all 0s; }\n", "a.css"],
+    [".a { transition: all 0s, opacity 0.2s; }\n", "a.css"],
+    [".a { transition: 0s, 0ms; }\n", "a.css"],
+    [".a { transition: all 0s, opacity var(--dur); }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: 0ms; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition-property: opacity; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition-property: none; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition: opacity .3s; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition-duration: 0s; }\n", "a.css"],
+    [".a { transition: all 0s !important; transition-duration: .3s; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s !important; transition-property: opacity; }\n", "a.css"],
+    [".a { transition: opacity .2s, all 0s; transition-duration: .2s, 0s; }\n", "a.css"],
+    [".a { transition: all 0s; .child { transition-duration: .3s; } }\n", "a.css"],
+    ['const s = { transition: "0s" };\n', "a.tsx"],
+    ['const s = { transition: "all 0s" };\n', "a.tsx"],
+    ['const s = { transition: "all 0ms ease" };\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: "0s" };\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: 0 };\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: ".3s", transitionProperty: "opacity" };\n', "a.tsx"],
+    ['const s = { transition: "opacity .2s, all 0s", transitionDuration: ".2s, 0s" };\n', "a.tsx"],
+    ["const s = { transition: `all 0s` };\n", "a.tsx"],
+    ["const C = styled.div`transition: all 0s; color: ${fg};`;\n", "a.tsx"],
+    ['el.style.transition = "all 0s";\n', "a.js"],
+    ['<Box transition="all 0s">x</Box>\n', "a.tsx"],
+    ['<Box transition="all\n0s">x</Box>\n', "a.tsx"],
+    ['<Box transition={"all 0ms"}>x</Box>\n', "a.tsx"],
+    ['<Box transition="all 0s" transitionDuration="0s">x</Box>\n', "a.tsx"],
+    ['<Box transition="all 0s" transitionDuration={0}>x</Box>\n', "a.tsx"],
+    ['<Box transition="all 0s" transitionDuration=".3s" transitionProperty="opacity">x</Box>\n', "a.tsx"],
+    ['<Box transition="all 0s" transitionDuration=".3s" transitionProperty={"opacity"}>x</Box>\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: ".3s", transitionDuration: 0 };\n', "a.tsx"],
+    ['<div style="transition: all 0s">x</div>\n', "a.html"],
+    ['<div style="transition: all 0s">x</div><div style="transition-duration: .3s">y</div>\n', "a.html"],
+    [".a { transition: all 0s; transition-duration: 0; }\n", "a.css"],
+    [".a { transition-duration: .3s !important; transition-property: opacity !important; transition: all 0s; }\n", "a.css"],
+    [".a { transition-duration: .3s !important; transition: all 0s !important; }\n", "a.css"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  // Non-zero durations, zero delays with non-zero durations, bare `all`,
+  // dynamic durations, later non-zero layers, template interpolations,
+  // multiline JSX attributes, duration overrides, and longhand `transition-property: all` still report.
+  for (const [src, file] of [
+    [".a { transition: 0.2s 0s; }\n", "a.css"],
+    [".a { transition: 200ms ease 0s; }\n", "a.css"],
+    [".a { transition: 0.01ms; }\n", "a.css"],
+    [".a { transition: all 0.2s 0s; }\n", "a.css"],
+    [".a { transition: all 0.01s; }\n", "a.css"],
+    [".a { transition: all; }\n", "a.css"],
+    [".a { transition: all var(--dur) 0s; }\n", "a.css"],
+    [".a { transition: var(--missing, all .3s); }\n", "a.css"],
+    [".a { transition: all calc(0s + 200ms); }\n", "a.css"],
+    [".a { transition: all 0s, all 0.3s; }\n", "a.css"],
+    [".a { transition: opacity 0s, all 0.3s; }\n", "a.css"],
+    [".a { transition: all 0s, 0.3s ease; }\n", "a.css"],
+    [".a { transition: 0s, .3s ease; }\n", "a.css"],
+    [".a { transition: 0s, var(--dur); }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition-property: initial; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition-property: unset; }\n", "a.css"],
+    [".a { transition-property: initial !important; transition: all 0s; transition-duration: .3s; }\n", "a.css"],
+    [".a { transition-property: unset !important; transition: all 0s; transition-duration: .3s; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition-duration: 0; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; transition-duration: 0 !important; }\n", "a.css"],
+    [".a { transition-duration: .3s !important; transition-duration: 0 !important; transition: all 0s; }\n", "a.css"],
+    [".a { transition-duration: 0 !important; transition: all 0s; transition-duration: .3s; }\n", "a.css"],
+    [".a { transition-duration: .3s !important; transition: all 0s; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s !important; transition-duration: 0s; }\n", "a.css"],
+    [".a { transition: all 0s !important; transition-duration: .3s !important; }\n", "a.css"],
+    [".a { transition: all 0s; transition-duration: .3s; --note: \"transition-property: opacity\"; }\n", "a.css"],
+    [`.a { transition: all 0s; ${"color: red; ".repeat(800)}transition-duration: .3s; }\n`, "a.css"],
+    [".a { transition: 0s; transition-duration: .3s; }\n", "a.css"],
+    [".a { transition: opacity .2s, all 0s; transition-duration: .3s; }\n", "a.css"],
+    [".a { transition-property: all; }\n", "a.css"],
+    ['const s = { transition: "all 0s", transitionDuration: ".3s" };\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: ".3s", transitionProperty: props };\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: ".3s", note: "transitionProperty: \'opacity\'" };\n', "a.tsx"],
+    ['const s = { transition: "all 0s, " + extra };\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: ".3s, 0s" };\n', "a.tsx"],
+    ['const s = { transition: "all 0s", transitionDuration: 300 };\n', "a.tsx"],
+    ['const s = { transition: `all ${dur}ms 0s` };\n', "a.tsx"],
+    ['const s = { transition: `all 0s ${extra}` };\n', "a.tsx"],
+    ["const C = styled.div`transition: all 0s ${extra};`;\n", "a.tsx"],
+    ['<Box transition="all 0s,\nall .3s" />\n', "a.tsx"],
+    ['<Box transition="all 0s" transitionDuration=".3s" />\n', "a.tsx"],
+    ['<Box transition={"all 0s"} transitionDuration={".3s"} />\n', "a.tsx"],
+    ['<Box transition="all 0s" transitionDuration=".3s" transitionProperty={props} />\n', "a.tsx"],
+    ['<div style="transition: all 0s; transition-duration: .3s">x</div>\n', "a.html"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+
+  // A zero-duration reset earlier in the file does not hide a real all-property transition later.
+  assert.deepStrictEqual(lines(".a { transition: 0s; }\n.b { transition: all 0.3s; }\n"), [2]);
+  assert.deepStrictEqual(lines(".a { transition: all 0s; }\n.b { transition: all 0.3s; }\n"), [2]);
+
+  assert.deepStrictEqual(lines('el.style.transition = "all 0s"', 'a.js'), []);
+  for (const durations of ["0s, .3s", "0s, 0s"]) {
+    const expected = durations.includes(".3s") ? [1] : [];
+    assert.deepStrictEqual(lines(`const s = { transition: "all 0s", transitionProperty: props, transitionDuration: "${durations}" };`, "a.tsx"), expected);
+    assert.deepStrictEqual(lines(`<Box transition="all 0s" transitionProperty={props} transitionDuration="${durations}" />`, "a.tsx"), expected);
+  }
+
+  assert.deepStrictEqual(lines(".a { transition: all 0s; transition-duration: 1s; --note: transition-property: opacity; }"), [1]);
+  assert.deepStrictEqual(lines(".a { --note: transition-duration: .3s !important; transition: all 0s; }"), []);
+  assert.deepStrictEqual(lines(".a { transition: all 0s, ALL .3s; }"), [1]);
+  assert.deepStrictEqual(lines(`.a { transition-duration: .3s !important; ${"color:red;".repeat(900)}transition: all 0s; }`), [1]);
+  assert.deepStrictEqual(lines(`const style = { ${'"transition": "all 0s", '.repeat(3000)}transitionDuration: "0s" }`, "a.tsx"), []);
+
+  assert.deepStrictEqual(lines('.a { content: "; transition-duration: 1s !important;"; transition: all 0s; }'), []);
+  assert.deepStrictEqual(lines(`.a { ${'content:"x";'.repeat(4000)}transition: all 0s; transition-duration: 1s; }`), [1]);
+
+  // Repeated !important zero-duration shorthands stay linear time.
+  const t0 = Date.now();
+  assert.deepStrictEqual(
+    lines(`.a { ${"transition: all 0s !important; ".repeat(4000)}transition-duration: 0s; }\n`, "a.css"),
+    []
+  );
+  assert.ok(Date.now() - t0 < 1500, "repeated !important shorthands must stay linear");
+  assert.deepStrictEqual(lines(".a { transition: all 0s\n  transition: all 0.3s; }\n"), [2]);
 });
 
 test("reduced-motion reads the reduced-motion hooks of Chakra UI, VueUse and Svelte (issue #1096)", () => {
@@ -2784,6 +2985,8 @@ test("slop-gradient reads Tailwind v4 bare bg-radial and bg-conic (issue #401)",
   // Variants, important (either side), negative angles, the v4 interpolation modifier and a v3 prefix keep the utility.
   assert.deepStrictEqual(lines('<div className="hover:bg-radial !bg-conic/oklch from-purple-500 to-pink-500" />\n'), [1]);
   assert.deepStrictEqual(lines('<div className="bg-radial! from-purple-500 to-pink-500" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r! from-purple-500 to-pink-500" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r!custom from-purple-500 to-pink-500" />\n'), []);
   assert.deepStrictEqual(lines('<div className="-bg-conic-180 from-purple-500 to-pink-500" />\n'), [1]);
   assert.deepStrictEqual(lines('<div className="tw-bg-gradient-to-r tw-from-purple-500 tw-to-pink-500" />\n'), [1]);
 });
@@ -3923,6 +4126,20 @@ test("hover-only reads a hover reveal written in @apply (issue #1663)", () => {
   assert.deepStrictEqual(lines('<div className="translate-y-2 group-hover/card:translate-x-0">x</div>\n'), []);
 });
 
+test("hover-only reads the tw- prefix and the ! modifier", () => {
+  const lines = (src) => scanSource(src, "item.component.html", { kind: "mobile" }).filter((f) => f.rule === "hover-only").map((f) => f.line);
+  assert.deepStrictEqual(lines('<button class="tw-opacity-0 group-hover:tw-opacity-100">Delete</button>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-translate-y-2 group-hover:tw-translate-y-0">x</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<button class="opacity-0 group-hover:!opacity-100">Delete</button>\n'), [1]);
+  assert.deepStrictEqual(lines('<button class="hidden group-hover:flex!">Delete</button>\n'), [1]);
+  // a reset on the other axis and a half alone still stay quiet
+  assert.deepStrictEqual(lines('<div class="tw-translate-y-2 group-hover:tw-translate-x-0">x</div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="!translate-y-0 group-hover:opacity-100">x</div>\n'), []);
+  const mobile = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "hover-only").length;
+  assert.strictEqual(mobile('<div className={cn("p-1", !hidden && "group-hover:flex")}>x</div>\n', "Item.tsx"), 0);
+  assert.strictEqual(mobile(`<div :class="{ 'group-hover:flex': !hidden }">x</div>\n`, "Item.vue"), 0);
+});
+
 test("hover-only reports a Tailwind hover reveal on the line of its class attribute", () => {
   const src = '<div>\n  <span\n    className="opacity-0 group-hover:opacity-100">Delete</span>\n</div>\n';
   assert.deepStrictEqual(scanSource(src, "a.tsx", { kind: "mobile" }).filter((f) => f.rule === "hover-only").map((f) => f.line), [3]);
@@ -4685,6 +4902,19 @@ test("focus-removed flags a bare focus:outline-none, not one with a ring replace
   assert.deepStrictEqual(scanSource(".btn:focus { outline: none; --focus-border-color: blue; }\n", "a.css").map((f) => f.rule), ["focus-removed"]);
 });
 
+test("focus-removed reads a template literal Prettier wrapped at its first ${", () => {
+  const lines = (src) => scanSource(src, "a.tsx").filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  assert.deepStrictEqual(lines('<button\n  className={`w-full rounded-md px-3 py-2 text-left focus:outline-none ${\n    selected ? "bg-muted" : ""\n  }`}\n>\n  Save\n</button>\n'), [2]);
+  // a ring on the same element still replaces it
+  assert.deepStrictEqual(lines('<button\n  className={`rounded-md outline-none focus-visible:ring-2 ${\n    selected ? "bg-muted" : ""\n  }`}\n>\n  Save\n</button>\n'), []);
+  // only the classes before the first ${ count, not text in the expression after it
+  assert.deepStrictEqual(lines('<button\n  className={`rounded-md ${/\\bfocus:outline-none\\b/.test(prev)} px-3 ${\n    selected ? "bg-muted" : ""\n  }`}\n>\n  Save\n</button>\n'), []);
+  assert.deepStrictEqual(lines('<button\n  className={`before:content-[\'\'] outline-none ${\n    selected ? "bg-muted" : ""\n  }`}\n/>\n'), [2]);
+  // a quoted class inside a markup template still belongs to its own element
+  const view = 'const view = html`<button class="outline-none">Save</button><button class="focus-visible:ring-2">${\n  label\n}</button>`;\n';
+  assert.deepStrictEqual(scanSource(view, "view.ts").filter((f) => f.rule === "focus-removed").map((f) => f.line), [1]);
+});
+
 test("focus-removed treats Tailwind v4 outline-hidden like outline-none", () => {
   const rulesFor = (src, file = "a.tsx") => scanSource(src, file).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<input className="rounded border px-3 focus:outline-hidden" />\n'), ["focus-removed"]);
@@ -4818,6 +5048,10 @@ test("focus-removed treats focus:ring-0 and focus:shadow-none as removals, not r
   assert.deepStrictEqual(lines('<input className="focus:outline-none focus:ring-offset-white" />\n'), [1]);
   assert.deepStrictEqual(lines('<input className="focus:outline-none focus:placeholder-gray-400" />\n'), [1]);
   assert.deepStrictEqual(lines('<input className="focus:outline-none focus-visible:z-[5] sm:focus:ring-offset-gray-100" />\n'), [1]);
+  // the ! modifier on them draws nothing either, as when a shadcn input's ring is switched off
+  assert.deepStrictEqual(lines('<input className="focus-visible:!outline-none focus-visible:!ring-0 focus-visible:!ring-offset-0" />\n'), [1]);
+  assert.deepStrictEqual(lines('<input className="focus:outline-none focus:!z-10" />\n'), [1]);
+  assert.deepStrictEqual(lines('<input className="focus-visible:outline-none focus-visible:!ring-2 focus-visible:!ring-offset-2" />\n'), []);
   // A real focus style next to them still counts.
   assert.deepStrictEqual(lines('<input className="focus:outline-none focus:ring-2 focus:z-10" />\n'), []);
   assert.deepStrictEqual(lines('<input className="focus:outline-none focus:ring-2 focus:ring-offset-2" />\n'), []);
@@ -13427,6 +13661,21 @@ test("decorative-pulse and reduced-motion leave a pulse that a loading block or 
   assert.deepStrictEqual(rules('{loading && (\n  <span className="animate-bounce bg-green-500" />\n)}\n'), dot);
 });
 
+test("decorative-pulse and reduced-motion leave a pulse in an Angular loading block alone", () => {
+  const rules = (src) => scanSource(src, "list.component.html", { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rules('@if (loading) {\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n}\n'), []);
+  assert.deepStrictEqual(rules('@if (isLoading()) {\n  @for (row of rows; track row) {\n    <p>{{ row }}</p>\n  }\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n}\n'), []);
+  assert.deepStrictEqual(rules('<div *ngIf="loading" class="h-4 w-32 animate-pulse bg-blue-300"></div>\n'), []);
+  assert.deepStrictEqual(rules('<div *ngIf="loading$ | async">\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n</div>\n'), []);
+  assert.deepStrictEqual(rules('<div *ngIf="loading$ | async as pending">\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n</div>\n'), []);
+  assert.deepStrictEqual(rules('@if (ready() && isLoading()) {\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n}\n'), []);
+  // the @else branch, an element after the block, or a flag that is not loading still reports
+  const dot = ["decorative-pulse", "reduced-motion"];
+  assert.deepStrictEqual(rules('@if (loading) {\n  <p>Loading</p>\n} @else {\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n}\n'), dot);
+  assert.deepStrictEqual(rules('@if (loading) {\n  <p>{{ msg }}</p>\n}\n<div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div *ngIf="loadingError" class="h-4 w-32 animate-pulse bg-blue-300"></div>\n'), dot);
+});
+
 test("slop-gradient catches SwiftUI's color .gradient property (issue #559)", () => {
   const lines = (src, file = "Card.swift") => scanSource(src, file).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
   assert.deepStrictEqual(lines("RoundedRectangle(cornerRadius: 16)\n  .fill(Color.purple.gradient)\n"), [2]);
@@ -14180,6 +14429,19 @@ test("decorative-blob reads the classes before a template literal's wrapped ${",
   // a gray blob stays quiet, also when an expression on the same line compares a purple class
   assert.deepStrictEqual(lines('<div\n  className={`absolute -top-24 h-72 w-72 rounded-full bg-gray-200 blur-3xl ${tone === "bg-purple-500" ? "opacity-30" : ""} ${\n    dark ? "opacity-30" : "opacity-50"\n  }`}\n/>\n'), []);
   assert.deepStrictEqual(lines('<div\n  className={`absolute -top-24 h-72 w-72 rounded-full bg-gray-200 blur-3xl ${\n    dark ? "opacity-30" : "opacity-50"\n  }`}\n/>\n'), []);
+});
+
+test("decorative-blob reads a class string longer than 300 characters", () => {
+  const lines = (src) => scanSource(src, "page.tsx").filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  // create-next-app's glow behind the logo, drawn with before: and after: variants
+  const glow = "relative flex place-items-center before:absolute before:h-[300px] before:w-[480px] before:-translate-x-1/2 before:rounded-full before:bg-gradient-radial before:from-white before:to-transparent before:blur-2xl before:content-[''] after:absolute after:-z-20 after:h-[180px] after:w-[240px] after:translate-x-1/3 after:bg-gradient-conic after:from-sky-200 after:via-blue-200 after:blur-2xl after:content-[''] before:dark:bg-gradient-to-br before:dark:from-transparent before:dark:to-blue-700 before:dark:opacity-10 after:dark:from-sky-900 after:dark:via-[#0141ff] after:dark:opacity-40 before:lg:h-[360px] z-[-1]";
+  assert.ok(glow.length > 300);
+  assert.deepStrictEqual(lines(`<main>\n  <div className="${glow}">\n    <Image src="/next.svg" alt="Next.js" />\n  </div>\n</main>\n`), [2]);
+  // the same long list without the blur stays quiet
+  assert.deepStrictEqual(lines(`<main>\n  <div className="${glow.replace(/ (?:before|after):blur-2xl/g, "")}">\n    <Image src="/next.svg" alt="Next.js" />\n  </div>\n</main>\n`), []);
+  const words = "word ".repeat(78);
+  assert.deepStrictEqual(lines(`<div><p>A 15" screen ${words}</p><div class="absolute rounded-full bg-purple-500 blur-3xl"></div></div>\n`), [1]);
+  assert.deepStrictEqual(lines(`const html = "<div class='absolute'>${words}<i class='rounded-full bg-purple-500'></i><b class='blur-3xl'></b></div>";\n`), []);
 });
 
 test("decorative-blob reads an arbitrary Tailwind background color", () => {
@@ -15425,6 +15687,10 @@ test("status-dot leaves a switch or slider thumb and a radio indicator rule alon
     ['<SliderPrimitive.Track className="relative grow h-1 w-1 rounded-full bg-input" />\n'],
     [".slider .slider-thumb {\n  @apply block h-3 w-3 cursor-pointer rounded-full bg-gray-700;\n}\n", "globals.css"],
     [".cn-radio-group-indicator-icon {\n  @apply bg-foreground absolute size-2 rounded-full;\n}\n", "style.css"],
+    // a plain switch's knob slides between two translate-x positions
+    ["<span\n  className={classNames(\n    'inline-block h-3 w-3 rounded-full bg-white shadow-sm transition-transform',\n    on ? 'translate-x-[14px]' : 'translate-x-0.5'\n  )}\n/>\n", "toggle.tsx"],
+    ['<span className={`${enabled ? "translate-x-6" : "translate-x-1"} inline-block h-3 w-3 transform rounded-full bg-white transition`} />\n', "toggle.tsx"],
+    ['<span className="block size-3 rounded-full bg-white transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />\n', "toggle.tsx"],
   ]) {
     assert.strictEqual(flags(src, file), 0, src);
   }
@@ -15432,6 +15698,18 @@ test("status-dot leaves a switch or slider thumb and a radio indicator rule alon
   for(const [src, file] of [
     ['<Switch.Root><span className="size-2 rounded-full bg-green-500" /></Switch.Root>\n'],
     ['<Slider.Thumb />\n<span className="size-2 rounded-full bg-green-500" />\n'],
+    // a dot centered with one translate is still a dot
+    ['<span className="absolute left-1/2 size-2 -translate-x-1/2 rounded-full bg-green-500" />\n'],
+    // translates on a child, at a breakpoint or on hover, or text in another attribute, do not make it a switch
+    ['<span className="size-2 rounded-full bg-green-500 [&>svg]:translate-x-0 [&>svg]:hover:translate-x-1" />\n'],
+    ['<span className="size-2 rounded-full bg-green-500 *:translate-x-1 **:translate-x-2" />\n'],
+    ['<span className="absolute size-2 rounded-full bg-green-500 -translate-x-1/2 md:translate-x-0" />\n'],
+    ['<span className="size-2 rounded-full bg-green-500 translate-x-0 hover:translate-x-1" />\n'],
+    ['<span title="translate-x-1 translate-x-2" className="size-2 rounded-full bg-green-500" />\n'],
+    ['<span className="absolute size-2 rounded-full bg-green-500 -translate-x-1/2 @md:translate-x-0" />\n'],
+    // the same offset mirrored for right-to-left, or for the side it sits on, is one place and not two
+    ['<span className="absolute right-0 size-2 rounded-full bg-green-500 translate-x-1/2 rtl:-translate-x-1/2" />\n'],
+    ['<span className={cn("absolute size-2 rounded-full bg-green-500", left ? "-translate-x-1/2" : "translate-x-1/2")} />\n'],
     [".status-dot {\n  @apply size-2 rounded-full bg-green-500;\n}\n", "style.css"],
     [".thumbnail-status {\n  @apply size-2 rounded-full bg-green-500;\n}\n", "style.css"],
     [".slider-thumb, .status-dot {\n  @apply size-2 rounded-full bg-green-500;\n}\n", "style.css"],
@@ -15472,6 +15750,19 @@ test("status-dot ignores Tailwind spinners (animate-spin), which are loading ind
   assert.strictEqual(dots('export const D = () => <span className="w-3 h-3 rounded-full my-animate-spin bg-green-500" />;'), 1);
 });
 
+test("status-dot reads the important marker on a loading dot's animation", () => {
+  const lines = (src, file = "Typing.svelte") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  // before or after the class
+  assert.deepStrictEqual(lines('<span class="size-[6px] rounded-full bg-gray-400 !animate-bounce"></span>\n'), []);
+  assert.deepStrictEqual(lines('<span class="size-[6px] rounded-full bg-gray-400 animate-bounce!"></span>\n'), []);
+  assert.deepStrictEqual(lines([
+    '<span class="size-1 rounded-full bg-gray-400 !animate-pulse"></span>',
+    '<span class="size-1 rounded-full bg-gray-400 !animate-pulse [animation-delay:150ms]"></span>',
+  ].join("\n")), []);
+  // a single important pulse is still a live dot
+  assert.deepStrictEqual(lines('<span class="size-2 rounded-full bg-green-500 !animate-pulse"></span>\n', "Live.svelte"), [1]);
+});
+
 test("status-dot ignores bouncing and staggered pulsing loading dots", () => {
   const lines = (src, file = "Loader.vue") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
   assert.deepStrictEqual(lines([
@@ -15490,7 +15781,33 @@ test("status-dot ignores bouncing and staggered pulsing loading dots", () => {
     '  <span class="size-1 rounded-full bg-base-400 animate-pulse [animation-delay:300ms]"></span>',
     "</div>",
   ].join("\n"), "Folder.svelte"), []);
+  // the delay class with the tw- prefix or a variant, as the other dots write it
+  assert.deepStrictEqual(lines([
+    '<span class="tw-size-1 tw-rounded-full tw-bg-gray-400 tw-animate-pulse"></span>',
+    '<span class="tw-size-1 tw-rounded-full tw-bg-gray-400 tw-animate-pulse tw-[animation-delay:150ms]"></span>',
+  ].join("\n"), "Typing.svelte"), []);
+  assert.deepStrictEqual(lines([
+    '<span class="size-1 rounded-full bg-gray-400 motion-safe:animate-pulse"></span>',
+    '<span class="size-1 rounded-full bg-gray-400 motion-safe:animate-pulse motion-safe:[animation-delay:150ms]"></span>',
+  ].join("\n"), "Typing.svelte"), []);
   assert.deepStrictEqual(lines('<span class="size-[6px] rounded-full bg-gray-400 animate-bounce"></span>\n', "Typing.svelte"), []);
+  // a delay on hover, at a breakpoint, on a pseudo-element or in a custom property leaves the first dot a live dot
+  assert.deepStrictEqual(lines([
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse"></span>',
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse hover:[animation-delay:150ms]"></span>',
+  ].join("\n"), "Live.svelte"), [1]);
+  assert.deepStrictEqual(lines([
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse"></span>',
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse md:[animation-delay:150ms]"></span>',
+  ].join("\n"), "Live.svelte"), [1]);
+  assert.deepStrictEqual(lines([
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse"></span>',
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse before:[animation-delay:150ms]"></span>',
+  ].join("\n"), "Live.svelte"), [1]);
+  assert.deepStrictEqual(lines([
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse"></span>',
+    '<span class="size-2 rounded-full bg-green-500 animate-pulse [--animation-delay:150ms]"></span>',
+  ].join("\n"), "Live.svelte"), [1]);
   // the delay may come before the class
   assert.deepStrictEqual(lines('<span style="animation-delay: 150ms" class="size-1 rounded-full animate-pulse"></span>\n', "Dots.svelte"), []);
   // a live dot next to an unrelated delayed element, or one that only bounces on hover, is still a dot

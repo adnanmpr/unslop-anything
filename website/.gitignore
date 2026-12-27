@@ -1,3 +1,7 @@
+node_modules/
 dist/
-art/out/
+.void/
 .wrangler/
+.cloudflare/
+.void-wrangler.jsonc
+art/out/

@@ -32,7 +32,19 @@ Then tell your agent:
 
 Works in Claude Code, Codex, Cursor, OpenCode, Gemini CLI and GitHub Copilot ([install options](#install)), on mobile apps, web apps and websites. On a phone it checks you didn't build a website. On the web it checks you didn't break one.
 
-![Before: a purple gradient dashboard with sparkles, an AI promo, invented stats and an ad in the middle of the screen. After: the same app as a native Android zone list with search, swipe actions for purge cache and DNS, a pending zone labeled in words, and one Add site button](docs/before-after.png)
+## Which driver is furthest behind?
+
+[Try the original dashboard](https://unslop-anything.dev/relay/before/) · [Try the redesign](https://unslop-anything.dev/relay/after/)
+
+We built a cluttered dispatch app called Relay and ran Deep Clean on it. Both versions use the same eight deliveries. Calls are simulated.
+
+[![Recording of Relay on two phones. On the left, scroll past two charts and open shipment 1080. On the right, the first screen shows the 47-minute delay and Call Maya.](docs/relay.gif)](https://unslop-anything.dev/examples/#relay)
+
+The original tells you **two deliveries are late**. To find out by how much, you open each shipment and compare the due time with the ETA. The redesign sorts by delay and puts **Call Maya** next to **47 min late**. Search, filters and shipment details still work.
+
+The **free MIT skill** fixes the screens you name. **[Deep Clean](https://unslop-anything.dev/pricing/#deep-clean)** is a separate paid add-on. You pick one of three designs and your coding agent carries it through the app. Three runs cost $5, plus your agent’s own usage.
+
+[See the three designs and shipment details](https://unslop-anything.dev/examples/#report) · [How a run works](https://unslop-anything.dev/docs/deep-clean/)
 
 > [!IMPORTANT]
 > **No crypto token.** This project has no coin or token, and never will. Any token using its name or mine (for example on pump.fun) is not mine: I did not create it, I don't endorse it, and I take no money from it. Don't buy it.
@@ -165,7 +177,7 @@ Flags, ignore comments, `.unslop-anything/config.json`, what it skips and a CI e
 The composite action runs the detector on a pull request without an `npx` step of your own. It fails the job with the detector's own exit code, and writes the report to the job summary:
 
 ```yaml
-- uses: erkamyaman/unslop-anything@v4.0.0
+- uses: erkamyaman/unslop-anything@v4.1.0
   with:
     path: src
     fail-on: noticeable   # critical | noticeable | minor
@@ -271,7 +283,7 @@ Sample verdicts. Yours may be worse.
   <a href="https://github.com/sponsors/erkamyaman">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/sponsors/sponsors-dark.svg">
-      <img src="docs/sponsors/sponsors-light.svg" width="800" alt="Sponsors: Santosh Yadav, Hakan Soytürk, Ali Yilmaz, Ashley Hunter, Fatih Uzuntaş, bugrcvi, starwish.ing, omerrgoren">
+      <img src="docs/sponsors/sponsors-light.svg" width="800" alt="Sponsors: Santosh Yadav, Hakan Soytürk, Ali Yilmaz, Ashley Hunter, Fatih Uzuntaş, bugrcvi, starwish.ing, omerrgoren, Azazel">
     </picture>
   </a>
 </p>

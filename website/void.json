@@ -1,0 +1,85 @@
+{
+  "$schema": "./node_modules/void/schema.json",
+  "output": "static",
+  "routing": {
+    "trailingSlash": true
+  },
+  "head": {
+    "titleTemplate": "%s | Unslop Anything",
+    "htmlAttrs": {
+      "lang": "en",
+      "data-theme": "light"
+    },
+    "meta": [
+      {
+        "charset": "utf-8"
+      },
+      {
+        "name": "viewport",
+        "content": "width=device-width, initial-scale=1"
+      },
+      {
+        "property": "og:site_name",
+        "content": "Unslop Anything"
+      },
+      {
+        "name": "twitter:card",
+        "content": "summary_large_image"
+      },
+      {
+        "name": "twitter:creator",
+        "content": "@erkamyaman_ng"
+      },
+      {
+        "name": "theme-color",
+        "content": "#ffffff"
+      },
+      {
+        "name": "color-scheme",
+        "content": "light"
+      },
+      {
+        "property": "og:image",
+        "content": "https://unslop-anything.dev/img/card.jpg"
+      },
+      {
+        "property": "og:image:width",
+        "content": "1200"
+      },
+      {
+        "property": "og:image:height",
+        "content": "630"
+      },
+      {
+        "property": "og:image:alt",
+        "content": "Van Gogh in a straw hat frowning at a phone with a purple screen, next to the words: Your app looks AI-generated."
+      }
+    ],
+    "link": [
+      {
+        "rel": "icon",
+        "href": "/img/logo-48.png",
+        "sizes": "48x48"
+      },
+      {
+        "rel": "icon",
+        "href": "/img/logo-512.png",
+        "sizes": "512x512"
+      },
+      {
+        "rel": "apple-touch-icon",
+        "href": "/img/logo-180.png"
+      },
+      {
+        "rel": "preload",
+        "href": "/fonts/archivo.woff2",
+        "as": "font",
+        "type": "font/woff2",
+        "crossorigin": ""
+      }
+    ]
+  },
+  "worker": {
+    "compatibility_date": "2026-02-24"
+  }
+}

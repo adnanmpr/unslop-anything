@@ -476,6 +476,11 @@ const hostile = [
   ["img-no-alt", "web", repeat("<img :alt=\" ", 300000), "a.vue"],
   ["rtl-physical", "web", "<html dir=\"rtl\">" + repeat(":style='{ a: 1 ", 300000), "a.vue"],
   ["transition-all", "js", "transition=" + " ".repeat(150000) + "{" + " ".repeat(150000)],
+  ["transition-all", "css", repeat("transition: all 0s; ", 300000)],
+  ["transition-all", "css", repeat("transition: all 0s ", 300000)],
+  ["transition-all", "css", repeat("transition: 0s; ", 300000)],
+  ["transition-all", "css", repeat("transition: 0s, ", 300000)],
+  ["transition-all", "css", `${repeat("transition: all 0s; ", 300000)}transition-duration: 0s;`],
   ["static-badge", "js", repeat("<Badge value=\"New ", 300000)],
   ["focus-removed", "js", "\"" + repeat("focus-visible:outline-x ", 300000)],
   ["hover-no-focus", "web", repeat("button:hover { stroke: red } ", 300000), "a.css"],
@@ -518,6 +523,7 @@ const hostile = [
   ["decorative-blob", "css", repeat("@apply ", 300000), "app.css"],
   ["decorative-blob", "css", repeat('"a" @apply x; ', 300000), "app.css"],
   ["token-sprawl", "css", "@apply " + repeat("rounded-[", 300000)],
+  ["default-accent", "css", ".btn { @apply bg-[#111] " + repeat("bg-[rgb(", 300000) + "; }", "app.css"],
 ];
 for (const [ruleId, stack, source, file] of hostile) {
   test(`${ruleId} (${stack}) stays fast on hostile input of ${source.length} characters`, () => {
@@ -620,6 +626,14 @@ test("nested-cards reads the tw- class prefix", () => {
   const lines = (src) => scanSource(src, "settings.component.html", { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
   assert.deepStrictEqual(lines('<div class="tw-rounded-xl tw-border tw-p-6 tw-shadow">\n  <div class="tw-rounded-xl tw-border tw-p-6 tw-shadow">x</div>\n</div>\n'), [1]);
   assert.deepStrictEqual(lines('<div class="tw-rounded-xl tw-border tw-p-6 tw-shadow-none">\n  <div class="tw-rounded-xl tw-border tw-shadow-none">x</div>\n</div>\n'), []);
+});
+
+test("nested-cards reads the important modifier", () => {
+  const lines = (src) => scanSource(src, "Settings.tsx").filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div className="!rounded-xl border p-6 shadow">\n  <div className="rounded-xl !border p-6 !shadow">x</div>\n</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="rounded-xl! border! p-6 shadow">\n  <div className="rounded-xl border p-6 shadow!">x</div>\n</div>\n'), [1]);
+  // a marker doesn't turn shadow-none into a shadow
+  assert.deepStrictEqual(lines('<div className="!rounded-xl border p-6 !shadow-none">\n  <div className="!rounded-xl border !shadow-none">x</div>\n</div>\n'), []);
 });
 
 test("nested-cards does not read card names inside strings as cards", () => {
@@ -757,6 +771,17 @@ test("unverified-claim reads an apostrophe written as an HTML entity", () => {
   assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&aPoS;s best teams</p>;\n"), []);
 });
 
+test("unverified-claim reads a claim that wraps onto the next line", () => {
+  const lines = (src) => scanSource(src, "hero.tsx", { kind: "web" }).filter((f) => f.rule === "unverified-claim").map((f) => f.line);
+  // Prettier breaks long JSX text at any space
+  assert.deepStrictEqual(lines("<p>\n  Our platform is trusted by over\n  10,000 teams around the world\n</p>\n"), [2]);
+  assert.deepStrictEqual(lines("<p>\n  Loved by more\n  than 500 developers\n</p>\n"), [2]);
+  assert.deepStrictEqual(lines("<p>\n  Join thousands of\n  happy customers today\n</p>\n"), [2]);
+  assert.deepStrictEqual(lines("<p>\n  Rated 4.9 out of\n  5 by our users\n</p>\n"), [2]);
+  // text in two elements is not one phrase
+  assert.deepStrictEqual(lines("<p>Trusted by</p>\n<p>10,000 teams</p>\n"), []);
+});
+
 test("unverified-claim reads each of many star runs in one file the same as on its own (#617)", () => {
   const src = [
     "<button onClick={() => setRating(5)}><span>★★★★★</span></button>",
@@ -806,6 +831,22 @@ test("edge-stripe reads the tw- class prefix", () => {
   assert.deepStrictEqual(lines('<div class="tw-rounded-lg tw-border-l tw-p-4">Note</div>\n'), []);
   const sheet = scanSource(".plan-card { @apply tw-rounded-xl tw-border-l-4 tw-border-violet-500; }\n", "plan.css", { kind: "web" }).filter((f) => f.rule === "edge-stripe");
   assert.strictEqual(sheet.length, 1);
+});
+
+test("edge-stripe reads the important modifier", () => {
+  const lines = (src) => scanSource(src, "Card.tsx").filter((f) => f.rule === "edge-stripe").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div className="rounded-lg !border-l-4 border-blue-500 bg-white px-4 py-3">Note</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="rounded-lg! border-l-4! border-blue-500! bg-white px-4 py-3">Note</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="md:!tw-border-l-4 tw-border-blue-500 tw-rounded-lg">Note</div>\n'), [1]);
+  // an important override of the width on the same side is still one stripe
+  assert.deepStrictEqual(lines('<div className="rounded-lg border-l-4 !border-l-8 border-blue-500 px-4 py-3">Note</div>\n'), [1]);
+  // in a stylesheet the finding lands on the width class as written
+  const sheet = scanSource(".note {\n@apply rounded-lg border-blue-500\nmd:!border-l-4;\n}\n", "note.css", { kind: "web" }).filter((f) => f.rule === "edge-stripe");
+  assert.deepStrictEqual(sheet.map((f) => f.line), [3]);
+  // !rounded before && is a condition, not a class
+  assert.deepStrictEqual(lines('<div className={cn("border-l-4 border-blue-500 pl-1", !rounded && "mt-2")}>Note</div>\n'), []);
+  // a hairline stays quiet with the marker too
+  assert.deepStrictEqual(lines('<div className="rounded-lg !border-l border-blue-500 px-4 py-3">Note</div>\n'), []);
 });
 
 test("edge-stripe flags a thick colored border on one side of a rounded or filled box", () => {
@@ -1041,6 +1082,19 @@ test("reassurance-note reads a non-breaking space entity between its words", () 
   assert.deepStrictEqual(lines("<p>No credit card required for the&nbsp;trial.</p>\n"), []);
 });
 
+test("reassurance-note reads a note that wraps onto the next line", () => {
+  const lines = (src, file = "signup.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reassurance-note").map((f) => f.line);
+  // Prettier breaks the long helper text at a space
+  assert.deepStrictEqual(lines('<small className="form-text text-muted">\n  We\'ll never share your email with\n  anyone else.\n</small>\n'), [2]);
+  assert.deepStrictEqual(lines("<p>\n  No credit card\n  required.\n</p>\n"), [2]);
+  assert.deepStrictEqual(lines("<p>\n  No spam, ever. Unsubscribe at\n  any time.\n</p>\n"), [2]);
+  // other words on the next line still make it a sentence
+  assert.deepStrictEqual(lines("<p>\n  No credit card required\n  for the first month of the trial.\n</p>\n"), []);
+  // the indentation of the wrapped lines does not count toward the length
+  const pad = " ".repeat(28);
+  assert.deepStrictEqual(lines(`<small>\n${pad}We'll never share\n${pad}your email with\n${pad}anyone else.\n</small>\n`), [2]);
+});
+
 test("staccato-slogan flags one-word sentences in a row and leaves real sentences alone", () => {
   for (const [src, file] of [
     ["<h1>Plan. Track. Ship.</h1>", "Hero.tsx"],
@@ -1087,6 +1141,9 @@ test("static-badge flags a New, Beta or Hot badge that renders whatever the stat
   for (const [src, file] of [
     ['<a href="/changelog">Changelog <Badge>New</Badge></a>', "Nav.tsx"],
     ['<span className="rounded-full bg-emerald-100 px-2 text-xs">Beta</span>', "Nav.tsx"],
+    // an arbitrary small size makes the same pill
+    ['<span className="rounded-full bg-emerald-100 px-2 text-[10px]">Beta</span>', "Nav.tsx"],
+    ['<span className="rounded-full bg-blue-500/15 px-1.5 py-px text-[0.625rem]">Beta</span>', "Nav.tsx"],
     ['<span class="badge">Hot</span>', "menu.html"],
     ['<v-chip size="small">NEW</v-chip>', "Nav.vue"],
     ['<Badge variant="secondary">AI</Badge>', "Nav.tsx"],
@@ -1125,6 +1182,7 @@ test("static-badge flags a New, Beta or Hot badge that renders whatever the stat
     ["<Badge>{label}</Badge>", "Nav.tsx"],
     ['<Badge>{isNew && "New"}</Badge>', "Nav.tsx"],
     ['<span className="text-xs uppercase tracking-wide">New</span>', "Nav.tsx"],
+    ['<span className="rounded-full px-2 text-[10px]-label">Beta</span>', "Nav.tsx"],
     ["<Badge>Paid</Badge>", "Orders.tsx"],
     // A prop that carries state is not a hard-coded badge.
     ["<Chip label={status} />", "Nav.tsx"],
@@ -1774,12 +1832,34 @@ test("default-accent flags Tailwind's indigo or violet as the accent, once per f
   assert.deepStrictEqual(linesFor("default-accent", page, "index.html"), [1]);
 });
 
+test("default-accent reads a button class list longer than 300 characters", () => {
+  const classes = "cursor-pointer text-white disabled:opacity-80 disabled:cursor-not-allowed h-[52px] px-[20px] items-center justify-center bg-[#612BD3] flex rounded-[10px] mobile:h-[44px] mobile:rounded-[8px] mobile:font-[600] mobile:disabled:opacity-100 mobile:disabled:bg-btnSimple mobile:disabled:text-textItemBlur";
+  const src = (list) => `<button\n  onClick={addMedia}\n  className="${list}"\n>\n  Add\n</button>\n`;
+  assert.deepStrictEqual(linesFor("default-accent", src(classes), "Media.tsx"), [3]);
+  // one more class takes it past 300 characters, with the color moved to the end
+  const longer = (color) => `${classes.replace(" bg-[#612BD3]", "")} mobile:w-full ${color}`;
+  assert.ok(longer("bg-[#612BD3]").indexOf("bg-[#612BD3]") > 300);
+  assert.deepStrictEqual(linesFor("default-accent", src(longer("bg-[#612BD3]")), "Media.tsx"), [3]);
+  assert.deepStrictEqual(linesFor("default-accent", src(longer("bg-[#111827]")), "Media.tsx"), []);
+  // only a class attribute may be that long
+  const words = "word ".repeat(84);
+  assert.deepStrictEqual(linesFor("default-accent", `<p>A 5" screen ${words}<button class="bg-indigo-600 text-white">Buy</button></p>\n`, "index.html"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", `<button title="${words}bg-indigo-600">Buy</button>\n`, "index.html"), []);
+});
+
 test("default-accent reads a button whose long onClick handler comes before its class", () => {
   const handler = "onClick={() => {\n" + "  const value = parseInt(customValue, 10);\n  if (value > 0) {\n    handleSelectDelay(value);\n    setCustomValue('');\n    setOpen(false);\n    track('delay_custom', { value });\n  }\n".split("\n").map((l) => " ".repeat(18) + l).join("\n") + "}}";
   const src = `<button\n  ${handler}\n  className="h-8 rounded bg-[#612BD3] text-white"\n>\n  Set\n</button>\n`;
   assert.deepStrictEqual(linesFor("default-accent", src, "Delay.tsx"), [src.split("\n").findIndex((l) => l.includes("className")) + 1]);
   // the class of a tag after a closed button is not the button's
   assert.deepStrictEqual(linesFor("default-accent", `<button\n  ${handler}\n>\n  Set\n</button>\n<div className="h-8 bg-[#612BD3]" />\n`, "Delay.tsx"), []);
+});
+
+test("default-accent reads an accent after a neutral arbitrary color in the same class string", () => {
+  assert.deepStrictEqual(linesFor("default-accent", '<button className="h-9 rounded hover:bg-[#5520CB] bg-[#612BD3] text-white">Set</button>\n', "Delay.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", '<button className="h-9 rounded bg-[#111827] dark:bg-[#4f46e5] text-white">Set</button>\n', "Delay.tsx"), [1]);
+  // two neutral colors stay quiet
+  assert.deepStrictEqual(linesFor("default-accent", '<button className="h-9 rounded bg-[#111827] hover:bg-[#1f2937] text-white">Set</button>\n', "Delay.tsx"), []);
 });
 
 test("default-accent reads a button in a js file's style block (issue #621)", () => {
@@ -1921,6 +2001,13 @@ test("token-sprawl stays quiet on a real scale, pills, font files and repeats", 
   const same = ".a { border-radius: 8px; }\n.b { border-radius: .5rem; }\n.c { border-radius: 0.5rem; }\n".repeat(20);
   assert.deepStrictEqual(linesFor("token-sprawl", same, "site.css"), []);
   assert.deepStrictEqual(linesFor("token-sprawl", '<div className="rounded-[9px] rounded-[10px] rounded-[11px]" />\n', "Card.tsx"), []);
+});
+
+test("icon-tile reads an arbitrary color wash with the tw- prefix", () => {
+  const lines = (src) => scanSource(src, "feature.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div className="tw-flex tw-size-10 tw-items-center tw-justify-center tw-rounded-xl tw-bg-[#6366f1]/10"><Star /></div>\n'), [1]);
+  // half opacity is the color itself, not a wash
+  assert.deepStrictEqual(lines('<div className="tw-flex tw-size-10 tw-items-center tw-justify-center tw-rounded-xl tw-bg-[#6366f1]/50"><Star /></div>\n'), []);
 });
 
 test("icon-tile reads a tinted rounded square written in plain CSS", () => {
@@ -2089,6 +2176,14 @@ test("icon-tile reads only the tint a box has at rest", () => {
   assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg dark:bg-blue-500/10"), [1]);
 });
 
+test("icon-tile reads an arbitrary color wash with commas in it", () => {
+  const lines = (src) => scanSource(src, "feature.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-[rgb(97,43,211)]/10"><Star /></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="flex size-10 items-center justify-center rounded-xl bg-[hsl(262,83%,58%)]/10"><Star /></div>\n'), [1]);
+  // a wash that only shows on hover is still not the resting tile
+  assert.deepStrictEqual(lines('<div className="flex size-10 items-center justify-center rounded-xl hover:bg-[rgb(97,43,211)]/10"><Star /></div>\n'), []);
+});
+
 test("icon-tile ignores min-w/max-w/min-h/max-h utilities", () => {
   for (const cls of ["min-w-10", "max-w-10", "min-h-10", "max-h-12"]) {
     assert.deepStrictEqual(
@@ -2190,6 +2285,16 @@ test("accent-word reads the tw- class prefix", () => {
   assert.deepStrictEqual(lines('<h1 class="tw-text-5xl">Plan <span class="tw-text-indigo-600">less</span> today</h1>\n'), [1]);
   // a size class is not an accent
   assert.deepStrictEqual(lines('<h1 class="tw-text-5xl">Plan <span class="tw-text-xl">less</span> today</h1>\n'), []);
+});
+
+test("accent-word reads the important modifier", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "accent-word").map((f) => f.line);
+  assert.deepStrictEqual(lines('<h1>Ship invoices <span className="!text-indigo-600">faster</span></h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<h1>Ship invoices <span className="md:!text-indigo-600">faster</span></h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<h1>Ship invoices <span className="!tw-text-indigo-600">faster</span></h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<h1>Ship invoices <span className="text-indigo-600!">faster</span></h1>\n'), [1]);
+  // a size is still not an accent
+  assert.deepStrictEqual(lines('<h1>Ship invoices <span className="!text-xl">faster</span></h1>\n'), []);
 });
 
 test("accent-word checks sr-only and clip/italic exemption classes at token boundaries", () => {
@@ -2564,6 +2669,15 @@ test("em-dash measures wrapped copy as shown, not with its indentation", () => {
   assert.deepStrictEqual(linesFor("em-dash", `<p>\n${prose.map((l) => "  " + l).join("\n")}\n</p>`, "Post.tsx"), []);
   // literal non-breaking spaces are shown one by one, so they still count
   assert.deepStrictEqual(linesFor("em-dash", `<p>${"words\u00a0\u00a0".repeat(23)}and — then</p>`, "Post.tsx"), []);
+});
+
+test("em-dash reads a dash where the copy wraps onto the next line", () => {
+  // Prettier breaks long JSX text at any space, also the one around the dash
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Fast\n  &mdash; and free\n</p>\n", "Hero.tsx"), [3]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Fast —\n  and free\n</p>\n", "Hero.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Our editor is fast and private\n  &mdash; and it is free for everyone.\n</p>\n", "Hero.tsx"), [3]);
+  // a dash in its own element is still not between words
+  assert.deepStrictEqual(linesFor("em-dash", "<p>Fast</p>\n<p>— and free</p>\n", "Hero.tsx"), []);
 });
 
 test("long lists, class strings, comments and nested templates stay fast", () => {

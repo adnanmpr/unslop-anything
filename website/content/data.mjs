@@ -34,26 +34,34 @@ export const builds = [
     changed: 'At 200% zoom most of the page was cut off with no way to scroll there. Now it scrolls. The delay comes before the arrival time, so a narrow column no longer hides how late a load is. Loads can be opened with the keyboard.',
     before: 'Dockline before: three columns with problem loads, a table of today’s loads and one load in detail; the delivery column cuts off how late each load is',
     after: 'Dockline after: the same three columns, with the delay first in the delivery column and section labels in normal case',
+    phone: {
+      size: [990, 1092],
+      before: 'Part of the table before: the delivery column shows “ETA 13:30 · +3h …” and cuts off how late the load is',
+      after: 'The same part after: the delivery column starts with the delay, “+3h 30m”, and cuts off the arrival time',
+    },
   },
   {
     id: 'bakery', name: 'Nine Loaves', what: 'a bakery’s website', kind: 'web', runs: [[14, 20, 4, 0], [14, 18, 5, 1], [14, 19, 5, 0]], size: [1440, 900],
     changed: 'The main column did not fit on a phone. Now there is a layout for it. If the script was slow, the page said “Open now” whatever the time was. That is gone, and so is the orange phrase in the headline.',
     before: 'Nine Loaves before: a headline with one phrase in orange italics, today’s bake as a menu with times and prices, and a form to reserve a loaf',
     after: 'Nine Loaves after: the same page with the headline in one color and each loaf’s name, price and stock on its own line',
+    phone: {
+      size: [975, 1540],
+      before: 'Nine Loaves on a phone before: the headline is broken into ten short lines and the menu runs off the screen',
+      after: 'Nine Loaves on a phone after: the headline takes three lines, and the menu and today’s bake fit the screen',
+    },
   },
 ]
 
 export const patients = [
-  { id: 'zones', label: 'Purple dashboard', plate: 'A dashboard for website zones' },
+  { id: 'zones', label: 'Purple app', plate: 'A dashboard for website zones' },
   { id: 'plants', label: 'Calm white app', plate: 'A plant care app' },
   { id: 'bakery', label: 'Landing page', plate: 'The website of a bakery' },
   { id: 'form', label: 'Form', plate: 'A form to reserve a loaf' },
 ]
 
-export const agents = 'Claude Code, Codex, Cursor, OpenCode, Gemini CLI and GitHub Copilot'
-
 export const questions = [
-  ['Does my code leave my computer?', 'Not through this. The skill is a folder of text files and a scanner, and the scanner makes no network calls. Your coding agent reads your code the way it always does, under its own terms. The playground on this page runs in your browser.'],
+  ['Does my code leave my computer?', 'Not through this. The skill is a folder of text files and a scanner, and the scanner makes no network calls. Your coding agent reads your code the way it always does, under its own terms.'],
   ['Will it break something that works?', 'Before a redesign it writes down every link, form field, handler, test id and route. Afterwards it reads the project again and lists what went missing. It asks before it moves a control people use. Your own tests are still yours to run.'],
   ['What does it cost?', 'It is free, with an MIT license and no account. The work runs on your own agent, so a review uses that agent’s tokens. Two extras cost money: <a href="/pricing/">a run over your whole app, and an hour with me</a>.'],
   ['Purple is our brand. Now what?', 'Write it in the <a href="/docs/chart/">chart</a>, a small file in your project. The skill reads it first and stops bringing it up. You can also silence one line or one rule in the scanner.'],

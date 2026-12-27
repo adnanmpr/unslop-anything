@@ -6,7 +6,7 @@ branding:
   color: purple
 inputs:
   path:
-    description: Files or folders to scan, space separated
+    description: Files or folders to scan, separated by spaces or new lines
     required: false
     default: .
   fail-on:
@@ -37,7 +37,8 @@ runs:
         INPUT_SARIF: ${{ inputs.sarif }}
       run: |
         set +e
-        read -ra args <<< "$INPUT_PATH"
+        # -d "" reads past the first line, for a path written as a YAML block
+        read -rd "" -a args <<< "$INPUT_PATH"
         args+=(--fail-on "$INPUT_FAIL_ON")
         if [ -n "$INPUT_PLATFORM" ]; then
           args+=(--platform "$INPUT_PLATFORM")

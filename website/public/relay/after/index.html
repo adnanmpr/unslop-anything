@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<meta name="description" content="Try the Relay dispatch dashboard after Deep Clean. Find the driver running furthest behind in this simulation.">
+<title>Relay after Deep Clean | Unslop Anything</title>
+<link rel="stylesheet" href="../demo.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#182b2b;background:#f6f7f3;font-variant-numeric:tabular-nums}
+button,input,a{font:inherit;font-weight:600;border:none;background:none;color:inherit;cursor:pointer;padding:0;text-decoration:none;min-height:44px}button:active,a:active{text-decoration:underline}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #0084dc;outline-offset:2px}
+header,nav,.line,article,.filters,.headline,.driver,.identity,.metric,.contact,.status{display:flex;align-items:center;gap:16px}header{background:#102929;color:white;padding:0 4%;height:68px;gap:5vw}header b{font-size:24px;letter-spacing:-1px;display:flex;gap:10px;align-items:center}header svg{width:31px}header span{margin-left:auto;color:#e4ede7}nav{gap:28px;height:100%}nav button{height:100%;font-size:14px}nav button:first-child{box-shadow:inset 0 -3px #e0fc5b}
+main{margin:auto;padding:28px 4% 60px;max-width:1470px}.headline,.line,.driver{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:36px;letter-spacing:-1.6px;line-height:1.12}h2{font-size:22px;letter-spacing:-.6px}small,.muted{font-size:14px;color:#536665;display:block}.headline{margin-bottom:22px}.headline p{margin-top:4px}.headline span{font-size:14px;font-weight:600}
+.focus{display:grid;grid-template-columns:1fr 1.18fr;background:#123d38;color:white;border-radius:14px;overflow:hidden}.brief{padding:24px 28px;display:grid;gap:14px}.flag{background:#ffcb74;color:#452c08;border-radius:5px;padding:5px 10px;font-size:14px;font-weight:700}.ref{font:14px ui-monospace,monospace;letter-spacing:1px}.brief h2{font-size:clamp(29px,3vw,42px);line-height:1.1;letter-spacing:-1.4px}.brief p{color:#d8e6df;margin-top:5px}.driver{border-top:1px solid #ffffff40;padding-top:16px}.identity{gap:10px}.avatar{font-size:15px;border-radius:50%;background:#daeee6;color:#123d38;width:40px;height:40px;display:grid;place-items:center;font-weight:700}.identity small{color:#deebe6;font-size:13px}.contact{background:#dffe68;padding:0 16px;color:#163022;border-radius:7px;justify-content:center;gap:9px}.contact svg{width:18px}.route{position:relative;min-height:240px;overflow:hidden}.route>svg{position:absolute;inset:0;width:100%;height:100%}.route small{position:absolute;bottom:10px;right:10px;color:#334942;background:#fff;padding:3px 7px;font-size:12px}
+#queue{margin-top:28px}.filters{justify-content:space-between;margin:16px 0}.filters div{display:flex;gap:6px}.filters button{min-width:44px;padding:0 14px;border-radius:7px;color:#3b5350}.filters [aria-pressed=true]{background:#123d38;color:white}input{border:1px solid #b7c6bd;background:white;border-radius:8px;padding:0 14px;width:260px;font-weight:400;cursor:text}input::placeholder{color:#52635d}
+#rows{background:white;border:1px solid #d6ded7;border-radius:12px;overflow:hidden}article{display:grid;grid-template-columns:1.6fr 1fr 1fr .8fr .8fr;padding:8px 20px;border-top:1px solid #e4e8e4;min-height:66px}article:first-child{border:none}article:focus-within{background:#f5f8f6}article button{text-align:left;font-size:16px}article a{text-align:right;display:flex;justify-content:end;align-items:center;text-decoration:underline;text-underline-offset:4px}article small{font-size:13px;font-weight:400}.status{font-weight:650;font-size:14px;color:#236044;gap:8px}.late{color:#ae3412}.done{color:#51615d}.empty{padding:28px}.empty button{text-decoration:underline}details{padding:18px 0}summary{cursor:pointer;font-weight:600;min-height:44px}.metric{flex-wrap:wrap}.metric span{background:white;padding:12px;border:1px solid #ced9d3}#info h1{margin:10px 0 22px}#info .route{min-height:440px}#info .brief{align-content:center;gap:28px}
+@media(max-width:840px){.focus{grid-template-columns:1fr}.route,#info .route{min-height:185px;order:-1}.brief{padding:18px;gap:12px}.filters{flex-direction:column;align-items:stretch;gap:8px}input{width:100%}header span,.headline span{display:none}header{height:58px;justify-content:space-between}nav{gap:16px}main{padding-top:22px}.headline{margin-bottom:16px}h1{font-size:30px}.driver{gap:4px}.contact{padding:0 12px}.filters div{justify-content:space-between;gap:0}.filters button{padding:0 6px;font-size:14px}article{grid-template-columns:1fr auto;padding:12px 14px;gap:5px}article>span:nth-child(3){grid-column:1}article a{grid-column:2;grid-row:2/4}.identity{gap:6px}.identity small{font-size:12px}.avatar{width:32px;height:32px;font-size:12px}.status{justify-self:end}#queue{margin-top:22px}}
+@media(max-width:360px){.avatar{display:none}.filters button{font-size:12px;padding:0 3px}.brief{padding:14px}.driver{flex-wrap:wrap}}
+</style>
+<body>
+<aside id="task">
+  <a href="/examples/#relay">← Examples</a>
+  <strong>After</strong>
+  <a href="../before/">Try before →</a>
+  <span>Call the driver furthest behind. Calls are simulated.</span>
+</aside>
+<dialog aria-labelledby="answer">
+  <h2 id="answer"></h2>
+  <p id="why"></p>
+  <a href="../before/">Try before</a>
+  <button id="closeDemo">Back</button>
+</dialog>
+<header><b><svg viewBox="0 0 36 30" fill="#dffe68"><path d="M0 3h17l9 12-9 12H0l9-12zM21 3h6l9 12-9 12h-6l9-12z"/></svg>Relay</b><nav><button id="dash">Dispatch</button><button id="loads">Shipments</button></nav><span>London depot &nbsp; / &nbsp; Alex</span></header>
+<main><div id="board"><div class="headline"><div><h1>Dispatch</h1><p class="muted"></p></div><span>Morning shift &nbsp; / &nbsp; Demo data</span></div>
+<div id="spot"></div>
+<section id="queue"><div class="line"><h2>Shipments</h2><button id="go">Find a shipment</button></div>
+<div class="filters"><div></div><input id="query" type="search" placeholder="Search shipment, area or driver" aria-label="Search shipments"></div>
+<div id="rows" aria-live="polite"></div>
+<details><summary>Stop count by hour</summary><div class="metric"></div></details></section></div>
+<div id="info" hidden></div></main>
+<script src="/assets/relay/jobs.js"></script>
+<script src="/assets/relay/after.js"></script>
+<script src="/assets/relay/demo.js"></script>
+</body></html>

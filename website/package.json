@@ -1,13 +1,38 @@
 {
   "name": "unslop-anything-website",
+  "version": "0.0.0",
   "private": true,
+  "description": "Website and docs of Unslop Anything",
+  "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
-    "preview": "node serve.mjs",
-    "test": "node build.mjs && node --test test/*.test.mjs"
+    "dev": "vp dev",
+    "build": "vp build",
+    "postbuild": "node scripts/finish.mjs",
+    "preview": "node scripts/serve.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@void/md": "1.21.1",
+    "@void/react": "1.21.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
+    "void": "1.21.1"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.28.0"
+    }
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

@@ -349,6 +349,15 @@ test("template-punctuation leaves an icon-only button with a screen reader label
   assert.deepStrictEqual(linesFor(rule, '<Button><span title="sr-only" className="font-medium">See plans</span> <ChevronRight /></Button>\n', "Pager.tsx"), [1]);
 });
 
+test("template-punctuation reads a screen reader label with the tw- prefix", () => {
+  const rule = "template-punctuation";
+  assert.deepStrictEqual(linesFor(rule, '<button type="button">\n  <span class="tw-sr-only">Go to next page</span>\n  <ChevronRight />\n</button>\n', "Pager.tsx"), []);
+  assert.deepStrictEqual(linesFor(rule, '<a href="/next"><span class="tw-sr-only">Next page</span><span aria-hidden="true">→</span></a>\n', "pager.component.html"), []);
+  // a visible label, or one that shows again from md: up, still reports
+  assert.deepStrictEqual(linesFor(rule, '<button type="button"><span class="md:tw-sr-only">See plans</span> <ChevronRight /></button>\n', "Pager.tsx"), [1]);
+  assert.deepStrictEqual(linesFor(rule, '<button type="button"><span class="tw-sr-only md:tw-not-sr-only">See plans</span> <ChevronRight /></button>\n', "Pager.tsx"), [1]);
+});
+
 test("template-punctuation reads an arrow in its own span at the end of a label (issue #1027)", () => {
   const flagged = [
     ['<a href="/docs">Read the docs <span aria-hidden="true">→</span></a>\n', "a.html", 1],
@@ -1049,6 +1058,24 @@ test("rtl-physical leaves a box centered with left: 50% and a translate back alo
   // a centered box does not hide another side further down, and lines stay where they were
   const mixed = '<html dir="rtl">\n<div style={{ position: "absolute", left:\n"50%", transform: "translateX(-50%)" }} />\n<div className="ml-4">مرحبا</div>\n</html>\n';
   assert.deepStrictEqual(linesFor("rtl-physical", mixed, "Card.tsx"), [4]);
+});
+
+test("rtl-physical reads the important marker on a centered box", () => {
+  const count = (cls) => scanSource(`<html dir="rtl"><div class="${cls}">مرحبا</div></html>\n`, "index.html").filter((f) => f.rule === "rtl-physical").length;
+  for(const cls of [
+    "absolute !left-1/2 -translate-x-1/2",
+    "absolute left-1/2 !-translate-x-1/2",
+    "absolute left-1/2! -translate-x-1/2!",
+    "absolute md:!left-1/2 md:!-translate-x-1/2",
+  ]) {
+    assert.strictEqual(count(cls), 0, cls);
+  }
+
+  // a left-1/2 with no translate back is still a side
+  assert.strictEqual(count("absolute !left-1/2"), 1);
+  assert.strictEqual(count("absolute !left-1/2 !translate-x-1/2"), 1);
+  // one marker per class, not one on each end
+  assert.strictEqual(count("absolute left-1/2 !-translate-x-1/2!"), 1);
 });
 
 test("rtl-physical flags left, right and the corner radii in CSS on a right-to-left screen (issue #1033)", () => {
