@@ -41,6 +41,117 @@ test("record uses the effective literal destination of object-valued router link
   );
 });
 
+test("record reads the function a React form action calls", () => {
+  const src = `export const Page = () => (
+  <form className="p-4" action={createPost}>
+    <button formAction={async (data) => { await removePost(data); }}>Remove</button>
+    <button formAction={busy ? undefined : publish}>Publish</button>
+    <Card action={menu} />
+    <Form method="post" action="/login" />
+  </form>
+);
+const example = "<form action={old}>";`;
+
+  assert.deepStrictEqual(values(src, "page.tsx"), ["handler action createPost", "handler formAction publish", "handler formAction removePost", "link /login"]);
+});
+
+test("record reads href on JSX tags but ignores examples in JavaScript strings", () => {
+  const source = `const message = 'Use href="/old docs" or href="/old" here';
+const view = <a title='href="/fake docs"' href={"/real docs"}>Docs</a>;`;
+  assert.deepStrictEqual(values(source, "a.tsx"), ["link /real docs"]);
+  assert.deepStrictEqual(values('const html = \`<a href="/old docs">Docs</a>\`;', "a.js"), []);
+});
+
+test("record reads the URL that Linking and WebBrowser open", () => {
+  const src = `const help = () => Linking.openURL("https://a.com/help");
+const mail = () => Linking.openURL('mailto:hi@a.com');
+const terms = async () => { await WebBrowser.openBrowserAsync("https://a.com/terms", { controlsColor }); };
+const user = () => Linking.openURL(\`https://a.com/\${id}\`);
+const other = () => Linking.openURL("https://a.com/" + id);
+const book = () => Linking?.openURL("https://a.com/o'reilly");
+const example = "Linking.openURL('https://a.com/example')";
+`;
+
+  assert.deepStrictEqual(values(src, "links.ts"), ["link https://a.com/help", "link https://a.com/o'reilly", "link https://a.com/terms", "link mailto:hi@a.com"]);
+});
+
+test("record reads location.href assignments in a script", () => {
+  const src = `window.location.href = "/login";
+location.href = '/orders';
+document.location.href = \`/help\`;
+if (location.href === "/same") stay();
+window.location.href = "/users/" + id;
+app.location.href = "/not-the-page";
+app. location.href = "/not-the-page";
+`;
+
+  assert.deepStrictEqual(values(src, "nav.ts"), ["link /help", "link /login", "link /orders"]);
+  assert.deepStrictEqual(values('<script>location.href = "/login"</script>', "page.html"), ["link /login"]);
+});
+
+test("record reads Compose's type-safe routes", () => {
+  const src = `NavHost(navController, startDestination = Home) {
+  composable<Home> { HomeScreen(onOpen = { navController.navigate(Route.Detail(id = it)) }) }
+  composable<Route.Detail>(deepLinks = links) { DetailScreen() }
+  dialog<Settings> { SettingsDialog() }
+}
+fun open() = navController.navigate(route = Settings, navOptions)
+fun go(id: Int) = navController?.navigate(R.id.home)
+fun old(id: Int) = navController.navigate(Screen.Detail.createRoute(id))
+`;
+
+  assert.deepStrictEqual(values(src, "Nav.kt").filter((v) => !v.startsWith("handler")), ["link R.id.home", "link Route.Detail", "link Settings", "route Home", "route Route.Detail", "route Settings"]);
+});
+
+test("record keeps JSX links yielded from generators", () => {
+  const source = `function* links() {
+    yield '<a href="/fake">Example</a>';
+    yield <a href="/docs">Docs</a>;
+  }`;
+  assert.deepStrictEqual(values(source, "a.tsx"), ["link /docs"]);
+});
+
+test("comparisons after names ending in yield or return keep later router links visible", () => {
+  for (const name of ["πyield", "𐐀return", "obj. yield", "obj. /* member */ yield", "obj2. yield", "obj?. return", "a$yield", "a\u200cyield"]) {
+    const source = `const x = ${name} <limit > 0; router.navigate({to: "/real"});`;
+    assert.deepStrictEqual(values(source, "a.tsx"), ["link /real"], name);
+  }
+});
+
+test("a comment or decimal point above return does not hide JSX links", () => {
+  for (const previous of ["// Render.", "const n = 1.", "const n = 1_000."]) {
+    const source = `function render() {\n${previous}\nreturn <a href="/docs">Docs</a>;\n}`;
+    assert.deepStrictEqual(values(source, "a.tsx"), ["link /docs"], previous);
+  }
+});
+
+test("record reads the web pages an Android app opens", () => {
+  const src = `uriHandler.openUri("https://a.com/help")
+startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://a.com/terms")))
+startActivity(Intent(Intent.ACTION_VIEW, "https://a.com/privacy".toUri()))
+uriHandler.openUri("https://a.com/$id")
+val feed = Uri.parse("https://a.com/feed")
+startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://a.com/faq")))
+startActivity(Intent(Intent.ACTION_VIEW, "https://a.com/u".toUri().buildUpon().appendPath(id).build()))
+log(Intent.ACTION_VIEW, "https://a.com/logged")
+`;
+
+  assert.deepStrictEqual(values(src, "Links.kt"), ["link https://a.com/faq", "link https://a.com/help", "link https://a.com/privacy", "link https://a.com/terms"]);
+});
+
+test("record reads an href that holds a space", () => {
+  const html = `<a href="tel:+1 555 123 4567">Call</a>
+<a href='files/My CV.pdf'>CV</a>
+<a href="/John's CV.pdf">CV</a>
+<a href="/plain">Plain</a>
+<a href="<%= root_path %>">Home</a>
+<a href="{{ url }}">Url</a>`;
+  assert.deepStrictEqual(values(html, "a.html"), ["link /John's CV.pdf", "link /plain", "link files/My CV.pdf", "link tel:+1 555 123 4567"]);
+  assert.deepStrictEqual(values('<a href={"tel:+1 555"}>Call</a>\n<a href={"tel:+1 " + number}>Call</a>\n', "a.tsx"), ["link tel:+1 555"]);
+  assert.deepStrictEqual(values('<a :href="open ? one : two">Go</a>\n', "a.vue"), []);
+  assert.deepStrictEqual(values("const html = '<a href=\"#' + id + '\">Go</a>';\n", "a.js"), []);
+});
+
 test("record does not guess destinations from competing link keys or later generator writes", () => {
   const tsx = `const view = <nav>
     <Link to={{ name: currentName, path: "/not-a-fallback" }} />
@@ -54,6 +165,26 @@ test("record does not guess destinations from competing link keys or later gener
   assert.deepStrictEqual(values(tsx, "Nav.tsx"), ["link /literal"]);
   const vue = `<RouterLink :to="{ path: '/maybe', name: activeRoute }" />`;
   assert.deepStrictEqual(values(vue, "Nav.vue"), []);
+});
+
+test("record reads the object form of router.navigate and navigation.navigate", () => {
+  const ts = `router.navigate({ pathname: "/user/[id]", params: { id } });
+router.navigate({ to: "/plans" });
+navigation.navigate({ name: "Profile", params: { id } });
+router.navigate({ to: "/users/" + id });
+router.navigate({ params: { id }, to: "/later" });
+router.navigate({ to: "/old", ...overrides });
+router.navigate({ to: "/old", to: destination });
+const sample = "router.navigate({ to: '/example' })";
+other.navigate({ to: "/not-a-router" });`;
+  assert.deepStrictEqual(values(ts, "nav.ts"), ["link /later", "link /plans", "link /user/[id]", "link Profile"]);
+});
+
+test("record reads a registered field whose name is cast", () => {
+  const src = `const A = () => <form><input {...register("email" as const)} /><input {...register("city" as Path<Values>, { required: true })} />
+<input {...register(\`items.\${i}.name\` as const)} /><input {...register("a" + b)} /></form>;`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["field city", "field email"]);
 });
 
 test("record sees real JSX in template substitutions without scanning raw template text", () => {
@@ -257,7 +388,7 @@ const routes = [{ path: "/real-route" }];`, "Nav.tsx"),
   // Alpine's x-on:click, Livewire's wire:click and Qwik's onClick$ (issue #1628); Livewire's own directives are not handlers
   assert.deepStrictEqual(
     values('<button @click="save()">Save</button>\n<button x-on:click="publish()">Publish</button>\n<form x-on:submit.prevent="send()"></form>\n<button wire:click="archive">Archive</button>\n<input wire:model="email" wire:key="row" wire:loading.attr="disabled">\n', "index.html"),
-    ["handler @click save", "handler wire:click archive", "handler x-on:click publish", "handler x-on:submit.prevent send"],
+    ["field email", "handler @click save", "handler wire:click archive", "handler x-on:click publish", "handler x-on:submit.prevent send"],
   );
   assert.deepStrictEqual(values("export const Cart = component$(() => <button onClick$={() => checkout()}>Pay</button>);\n", "Cart.tsx"), ["handler onClick$ checkout"]);
   assert.deepStrictEqual(
@@ -279,6 +410,18 @@ const routes = [{ path: "/real-route" }];`, "Nav.tsx"),
   const started = Date.now();
   for (const src of ["<Route ".repeat(100000), "<Route x ".repeat(60000) + ">", "<Stack.Screen ".repeat(100000), "<Tab.Screen x ".repeat(60000) + ">"]) extract(src, "a.tsx");
   assert.ok(Date.now() - started < 2000, "hostile Route tags should not stall record");
+});
+
+test("record reads Laravel links made with route() and url()", () => {
+  const src = `<a href="{{ route('home') }}">Home</a>
+<x-nav-link :href="route('posts.show', $post)" :active="request()->routeIs('posts.show')">Post</x-nav-link>
+<form method="POST" action='{{ url("/login") }}'></form>
+<a href="{{ url('/orders') }}/archive">Archive</a>
+<a href="{{ $url }}">More</a>
+<a href="{{ route('posts.' . $kind) }}">Kind</a>
+`;
+
+  assert.deepStrictEqual(values(src, "nav.blade.php"), ["link route('home')", "link route('posts.show')", "link url('/login')", "link url('/orders')/archive"]);
 });
 
 test("record reads htmx attributes as links (issue #1755)", () => {
@@ -312,9 +455,22 @@ test("record reads htmx attributes as links (issue #1755)", () => {
   assert.deepStrictEqual(values('<a href="/orders">x</a>\n', "a.html"), ["link /orders"]);
 });
 
+test("record names the call inside a loop", () => {
+  const handler = (body) => values(`const a = <button onClick={async () => { ${body} }}>x</button>;`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("for (const id of ids) { await remove(id); }"), ["handler onClick remove"]);
+  assert.deepStrictEqual(handler("for (let i = 0; i < n; i++) add(i);"), ["handler onClick add"]);
+  assert.deepStrictEqual(handler("while (queue.length) { if (ok) send(queue.pop()); }"), ["handler onClick send"]);
+  assert.deepStrictEqual(handler("for (const file of files) { if (!file.ok) continue; upload(file); }"), ["handler onClick upload"]);
+  assert.deepStrictEqual(handler("for (const id of ids) {} save();"), ["handler onClick for"]);
+  assert.deepStrictEqual(handler("while (queue.pop()) {}"), ["handler onClick while"]);
+  assert.deepStrictEqual(handler("for (const id of ids) { (document.getElementById(id) as HTMLInputElement).value = ''; }"), ["handler onClick for"]);
+  assert.deepStrictEqual(values("Button(onPressed: () { for (final item in items) { cart.remove(item); } });", "page.dart"), ["handler onPressed cart.remove"]);
+});
+
 test("record reads where a form posts as a link", () => {
   const forms = '<form method="post" action="/login">\n<button formAction="/drafts">Save draft</button>\n</form>\n<form action={save}></form>\n<form action={"/pay/" + id}></form>\n<form action="#"></form>\n<div data-action="open"></div>\n';
-  assert.deepStrictEqual(values(forms, "a.tsx"), ["link /drafts", "link /login"]);
+  assert.deepStrictEqual(values(forms, "a.tsx"), ["handler action save", "link /drafts", "link /login"]);
   assert.deepStrictEqual(values('<form action="/api/subscribe" method="POST"></form>\n', "a.html"), ["link /api/subscribe"]);
   assert.deepStrictEqual(values('<template><form :action="\'/login\'"></form><button v-bind:formAction="\'/save\'">Save</button></template>\n', "Login.vue"), ["link /login", "link /save"]);
   assert.deepStrictEqual(values('<form [action]="\'/login\'"></form><button [attr.formaction]=\'"/save"\'>Save</button>\n', "login.component.html"), ["link /login", "link /save"]);
@@ -322,6 +478,13 @@ test("record reads where a form posts as a link", () => {
   for (const src of ['<form action="'.repeat(100000), 'formAction={"/a'.repeat(100000)]) extract(src, "a.tsx");
   for (const src of ["<a " + "x=y ".repeat(50000), "<a x='".repeat(60000), "<a {".repeat(60000), '<a title="' + "<b ".repeat(80000), "<a x={" + "'a ".repeat(100000), "<a x={" + "'a' ".repeat(100000) + "} href=/x>"]) extract(src, "a.html");
   assert.ok(Date.now() - started < 2000, "hostile form actions should not stall record");
+});
+
+test("record reads the path of a TanStack file route", () => {
+  assert.deepStrictEqual(values('export const Route = createFileRoute("/posts/$postId")({ component: Post });', "posts.$postId.tsx"), ["route /posts/$postId"]);
+  assert.deepStrictEqual(values("export const Route = createLazyFileRoute('/_app/about')({ component: About });", "about.lazy.tsx"), ["route /_app/about"]);
+  assert.deepStrictEqual(values("const make = (path) => createFileRoute(path)({});", "make.ts"), []);
+  assert.deepStrictEqual(values("const example = 'createFileRoute(\"/example\")';", "docs.ts"), []);
 });
 
 test("record reads router calls without picking up ordinary push and replace calls (issue #1279)", () => {
@@ -486,16 +649,176 @@ test("record reads router calls without picking up ordinary push and replace cal
   assert.ok(Date.now() - started < 2000, "hostile router calls should not stall record");
 });
 
+test("record names a call through a cast or a non-null assertion", () => {
+  const handler = (body) => values(`const a = <button onClick={() => ${body}}>x</button>;`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("input.current!.click()"), ["handler onClick input.current.click"]);
+  assert.deepStrictEqual(handler("(input.current as HTMLInputElement).focus()"), ["handler onClick input.current.focus"]);
+  assert.deepStrictEqual(handler("{ (window as any).openChat() }"), ["handler onClick window.openChat"]);
+  assert.deepStrictEqual(handler("( input.current as unknown as HTMLInputElement ).focus()"), ["handler onClick input.current.focus"]);
+  assert.deepStrictEqual(handler("updateUser(data as User).unwrap()"), ["handler onClick updateUser"]);
+  assert.deepStrictEqual(values("Button(onPressed: () => form.currentState!.save(), child: x);", "page.dart"), ["handler onPressed form.currentState.save"]);
+});
+
+test("record names the call that && guards, not the flag in front of it", () => {
+  const handler = (body) => values(`<button onClick={${body}} />`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("canEdit && save"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => canEdit && save()"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler('(e) => e.key === "Enter" && submit()'), ["handler onClick submit"]);
+  assert.deepStrictEqual(handler("() => ready && items.length > 0 && (send())"), ["handler onClick send"]);
+  assert.deepStrictEqual(handler("() => canEdit &&\n    save()"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => save(a && b)"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => { save()\n  open && close() }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => (next = a && b)"), ["handler onClick next"]);
+  assert.deepStrictEqual(handler("() => save() && ready"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("async () => canEdit && await save()"), ["handler onClick save"]);
+
+  const started = Date.now();
+  handler(`() => ${"!a && ".repeat(80)}!a`);
+  handler(`() => a${" !== b".repeat(80)};`);
+  assert.ok(Date.now() - started < 1000, "a long condition should not stall record");
+  assert.deepStrictEqual(handler("() => save('x') + ' && fake()'"), ["handler onClick save"]);
+});
+
+test("record names the work of a declared async or useCallback handler", () => {
+  const src = `const onFinish = async (values: Record<string, any>): Promise<void> => {
+  await submit(values);
+};
+const onOpen = useCallback(() => {
+  setOpen(true);
+}, []);
+const onPick = React.useCallback<(id: string) => void>(async (id) => pick(id), [pick]);
+const onDrop = async function (e) { upload(e); };
+const onSend = async (e): Promise<{ ok: boolean }> => send(e);
+const onLogin = async (event) => {
+  event.preventDefault();
+  await login();
+};
+const onEmpty = async () => {};
+const onScroll = useCallback((e) => {
+  'worklet'
+  track(e);
+}, []);
+`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["handler onDrop upload", "handler onFinish submit", "handler onLogin login", "handler onOpen setOpen", "handler onPick pick", "handler onScroll track", "handler onSend send"]);
+  assert.deepStrictEqual(values("<script>\n  const onsubmit = async (event) => {\n    event.preventDefault();\n    await send();\n  };\n</script>", "Form.svelte"), ["handler onsubmit send"]);
+});
+
 test("record ignores Angular-looking text inside a regex literal (issue #1801)", () => {
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
+});
+
+test("record names the work a handler puts off", () => {
+  const handler = (body) => values(`const a = <button onClick={() => ${body}}>x</button>;`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("setTimeout(() => inputRef.current?.focus(), 100)"), ["handler onClick inputRef.current.focus"]);
+  assert.deepStrictEqual(handler("{ startTransition(async () => {\n    const res = await save(id);\n  }); }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("requestAnimationFrame(() => { open(); })"), ["handler onClick open"]);
+  assert.deepStrictEqual(handler("requestAnimationFrame((time) => draw(time))"), ["handler onClick draw"]);
+  assert.deepStrictEqual(handler("setTimeout(() => ready && (save()), 100)"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(() => ready && (save()), delay())"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(() => { return (save()); }, delay())"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(close, 100)"), ["handler onClick setTimeout"]);
+  assert.deepStrictEqual(handler("setTimeout(() => {}, 100)"), ["handler onClick setTimeout"]);
+  assert.deepStrictEqual(handler("setTimeout(() => { const next = swap(); [a.x, b.x] = next; }, 100)"), ["handler onClick setTimeout"]);
+});
+
+test("record names the handler of a Lit event binding", () => {
+  const src = "const view = html`<button @click=${this._save}>Save</button>\n" +
+    '<x-menu @item-picked="${(e) => this.pick(e.detail)}"></x-menu>\n' +
+    "<input @input=${async () => { await this.search(); }}>\n" +
+    "<a @click=${this.path ? nothing : this._edit}></a>\n" +
+    "<slot @resize=${\n  // sent once it is drawn\n  this._show\n}></slot>`;";
+
+  assert.deepStrictEqual(values(src, "view.ts"), [
+    "handler @click this._edit",
+    "handler @click this._save",
+    "handler @input this.search",
+    "handler @item-picked this.pick",
+    "handler @resize this._show",
+  ]);
+  assert.deepStrictEqual(values("<Button onClick={nothing} />", "Bar.tsx"), ["handler onClick nothing"]);
+  assert.deepStrictEqual(values('<button @click="$emit(\'close\')">x</button>', "Bar.vue"), ["handler @click $emit"]);
+});
+
+test("record names a handler that calls a #private member", () => {
+  const src = "html`<form @submit=${(e: Event) => { e.preventDefault(); this.#form.api.handleSubmit(); }}>\n" +
+    "<button @click=${this.#reset}>Reset</button></form>`;";
+
+  assert.deepStrictEqual(values(src, "view.ts"), ["handler @click this.#reset", "handler @submit this.#form.api.handleSubmit"]);
 });
 
 test("record keeps Angular redirects after a regex containing a quote (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /"/; const routes = [{ redirectTo: "/orders" }];', "app.routes.ts"), ["link /orders"]);
 });
 
+test("record names the work after preventDefault() on an inline handler's own event", () => {
+  const handlers = (src, file) => values(src, file).filter((v) => v.startsWith("handler"));
+
+  assert.deepStrictEqual(
+    handlers(`<a href="/logout" onclick="event.preventDefault(); document.getElementById('out').submit();">Log out</a>`, "nav.html"),
+    ["handler onclick document.getElementById"],
+  );
+  assert.deepStrictEqual(handlers('<button (click)="$event.stopPropagation(); open()">x</button>', "bar.component.html"), ["handler (click) open"]);
+  assert.deepStrictEqual(handlers('<template><a @click="$event.preventDefault(); $event.stopPropagation(); go()">x</a></template>', "Bar.vue"), ["handler @click go"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault()">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault();;">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault();; save()">x</a>', "nav.html"), ["handler onclick save"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault(); /* later */">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
+
+  const started = Date.now();
+  handlers(`<a onclick="event.preventDefault()${"\n".repeat(200000)}}">x</a>`, "nav.html");
+  assert.ok(Date.now() - started < 2000, "blank lines after preventDefault() should not stall record");
+});
+
+test("record names the first case of a handler that switches", () => {
+  const tsx = `<div onKeyDown={(event) => {
+  switch (event.nativeEvent.key) {
+    case "Enter":
+    case "a:b": {
+      focusNode(child.current);
+      break;
+    }
+    default:
+      close();
+  }
+}} />`;
+
+  assert.deepStrictEqual(values(tsx, "Menu.tsx"), ["handler onKeyDown focusNode"]);
+  assert.deepStrictEqual(values('<a onKeyDown={(e) => { switch (e.key) { case"Enter": { const id = e.target.id; await save(id); } } }} />', "Menu.tsx"), ["handler onKeyDown save"]);
+  assert.deepStrictEqual(values("Button(onPressed: () { switch (controller.status) { case AnimationStatus.completed: controller.reverse(); } });", "menu.dart"), ["handler onPressed controller.reverse"]);
+});
+
 test("record keeps Angular redirects after regex character classes and division (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /["/]/g; const ratio = total / count; const routes = [{ redirectTo: "/cart" }];', "app.routes.ts"), ["link /cart"]);
+});
+
+test("record reads fields bound with wire:model and x-model", () => {
+  const src = `<input type="email" wire:model.live.debounce.300ms="form.email">
+<x-text-input wire:model="password" />
+<input type="checkbox" x-model="open">
+<select x-model.number='filters[0].size'></select>
+<input wire:model="{{ $name }}">
+<input x-model=email>
+<input x-model="fields['billing-email']">
+<div wire:loading wire:target="save"></div>
+`;
+
+  assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field email", "field fields['billing-email']", "field filters[0].size", "field form.email", "field open", "field password"]);
+});
+
+test("record reads an Angular field bound with [formControl]", () => {
+  const src = `<input [formControl]="search">
+<input [formControl]="form.controls['email']">
+<input formControlName="phone">
+<input [formControl]="
+  city
+">
+<app-panel [formControlState]="state"></app-panel>`;
+
+  assert.deepStrictEqual(values(src, "search.component.html"), ["field city", "field form.controls['email']", "field phone", "field search"]);
 });
 
 test("record keeps static Angular route destinations separate from settings (issue #1801)", () => {
@@ -560,11 +883,46 @@ test("record recognizes aliased Angular Routes imports, not settings types (issu
   });
 });
 
+test("record names the call inside a Swift if and after a guard", () => {
+  const action = (body) => values(`Button("Save") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("if editing { vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if let user = vm.user, user.can(.edit) { vm.save(user) } else { vm.logIn() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("guard vm.isValid else { return }\n  vm.save()"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if busy { return }\n  Task { await vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("vm.save()\n  if done { dismiss() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("guard ok else { return }\n  let id = vm.id\n  #if os(visionOS)\n  openWindow(id)\n  #else\n  show(id)\n  #endif"), ["handler action openWindow"]);
+  assert.deepStrictEqual(action("guard let id = vm.id,\n    vm.isValid else { return }\n  vm.save(id)"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("guard let id = vm.id,\n    vm.isValid\n  else { return }\n  #if os(iOS)\n  vm.save(id)\n  #endif"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if busy { return }\n  if offline { return }\n  vm.save()"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if busy { return } else { vm.save() }"), ["handler action vm.save"]);
+});
+
+test("record names the work inside withAnimation and DispatchQueue.main.async", () => {
+  const action = (body) => values(`Button("Edit") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("withAnimation { isEditing.toggle() }"), ["handler action isEditing.toggle"]);
+  assert.deepStrictEqual(action("withAnimation(.easeIn(duration: 0.2)) { if ok { vm.open() } }"), ["handler action vm.open"]);
+  assert.deepStrictEqual(action("DispatchQueue.main.async { vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("withAnimation { _ = open.insert(id) }"), ["handler action open.insert"]);
+  assert.deepStrictEqual(action("Task { _ = try? await vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(values(".onTapGesture { withAnimation { show = true } }", "Bar.swift"), ["handler onTapGesture show"]);
+});
+
 test("record keeps Angular redirects after division following a member or a newline (issue #1801)", () => {
   const routes = 'const routes = [{ path: "", redirectTo: "/orders" }];';
   for (const ratio of ['const ratio = totals.return / count; ', 'const ratio = total\n / count; ']) {
     assert.deepStrictEqual(values(ratio + routes, "app.routes.ts"), ["link /orders"]);
   }
+});
+
+test("record reads past a Swift condition that spans lines or holds a closure", () => {
+  const action = (body) => values(`Button("Vote") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("if !poll.expired,\n  let index = poll.index\n{\n  vm.vote(index)\n}"), ["handler action vm.vote"]);
+  assert.deepStrictEqual(action("if let index = tags.firstIndex(where: { $0.name.lowercased() == tag }) { tags.remove(at: index) }"), ["handler action tags.remove"]);
+  assert.deepStrictEqual(action("if let account {\n  #if os(visionOS)\n  openWindow(account)\n  #endif\n}"), ["handler action openWindow"]);
+  assert.deepStrictEqual(action("if tags.contains(where: { $0.id == tag.id }) { return }\n tags.append(tag)"), ["handler action tags.append"]);
 });
 
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
@@ -579,6 +937,17 @@ test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const started = Date.now();
   for (const src of ["navigateTo(".repeat(100000), '"$app/navigation" ' + "goto(".repeat(100000), '"$app/navigation" goto(' + "a".repeat(500000)]) extract(src, "a.ts");
   assert.ok(Date.now() - started < 2000, "hostile navigation calls should not stall record");
+});
+
+test("record reads the action of a SwiftUI gesture given as perform", () => {
+  const src = `Text("a").onTapGesture(perform: open)
+Text("b").onTapGesture(count: 2, perform: vm.like)
+Text("c").onLongPressGesture(minimumDuration: 1, perform: { vm.remove() })
+Text("d").onTapGesture(count: 2) { zoom() }
+Text("e").onTapGesture(count: [Mode.perform: taps][mode] ?? 2, perform: share)
+`;
+
+  assert.deepStrictEqual(values(src, "Bar.swift"), ["handler onLongPressGesture vm.remove", "handler onTapGesture open", "handler onTapGesture share", "handler onTapGesture vm.like", "handler onTapGesture zoom"]);
 });
 
 test("record reads native handlers, test tags and routes", () => {
@@ -771,6 +1140,34 @@ test("record reads native handlers, test tags and routes", () => {
   assert.ok(cpuMs(swiftStarted) < 2000, "hostile Swift closures and actions should not stall record");
 });
 
+test("record keeps a Swift action that opens with a capture list", () => {
+  const action = (body) => values(`Button("Save") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("[weak self] in self?.save()"), ["handler action self.save"]);
+  assert.deepStrictEqual(action("Task { @MainActor in await vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("Task { @MainActor [weak vm] in\n  try await vm?.save()\n}"), ["handler action vm.save"]);
+});
+
+test("record names the call in a Compose lambda that names its parameter", () => {
+  const src = `Switch(checked = on, onCheckedChange = { checked -> vm.setOn(checked) })
+TextField(value = name, onValueChange = { text: String -> vm.rename(text) })
+Checkbox(checked = done, onCheckedChange = { vm.toggle(it) })
+Button(onClick = { vm.save() }) { Text("Save") }`;
+
+  assert.deepStrictEqual(values(src, "Bar.kt"), [
+    "handler onCheckedChange vm.setOn",
+    "handler onCheckedChange vm.toggle",
+    "handler onClick vm.save",
+    "handler onValueChange vm.rename",
+  ]);
+});
+
+test("record skips a mobile handler name that is only mentioned", () => {
+  assert.deepStrictEqual(values("import androidx.compose.ui.semantics.onClick\nimport androidx.compose.ui.semantics.semantics\n", "Card.kt"), []);
+  assert.deepStrictEqual(values("ForEach(Action.allCases) { action in\n  Text(action.title)\n}", "Bar.swift"), []);
+  assert.deepStrictEqual(values("Button(onClick = onSave) {}\nModifier.clickable { open() }", "Card.kt"), ["handler clickable open", "handler onClick onSave"]);
+});
+
 test("record does not rescan unclosed SwiftUI Button actions (issue #1560)", () => {
   for (const [prefix, count] of [["Button {", 100000], ['Button("a") { ', 50000]]) {
     const src = prefix.repeat(count) + "\nButton { viewModel.save { done() } }";
@@ -831,6 +1228,45 @@ test("record reads the fields form libraries name: Controller, FormField, Field 
   assert.ok(Date.now() - started < 2000, "hostile form tags should not stall record");
 });
 
+test("record reads the binding of SwiftUI's toggles, pickers and sliders", () => {
+  const src = `Toggle("Compact", isOn: $isCompact.animation())
+Toggle(isOn: $filter.showBoosts) { Text("Boosts") }
+Picker("Size", selection: $size) { Text("S") }
+DatePicker("Day", selection: $day, displayedComponents: .date)
+Slider(value: $volume, in: 0...1)
+TextField("Age", value: $age, format: .number)
+TabView(selection: $tab) { Home() }
+TextField("Use value: $example", text: $email)
+Toggle("Move", isOn: $settings.animation)
+Toggle("Fixed", isOn: .constant(true))
+`;
+
+  assert.deepStrictEqual(values(src, "Bar.swift"), ["field age", "field day", "field email", "field filter.showBoosts", "field isCompact", "field settings.animation", "field size", "field volume"]);
+});
+
+test("record reads the name of a form tag that has type arguments", () => {
+  const src = `<Form>
+  <Form.Item<FieldType> label="Username" name="username" />
+  <Controller<Values, "email"> name="email" control={control} />
+  <Field<Map<string, () => void>> name="nested" />
+  <Select<Option> onChange={pick} />
+  <Select<">" | '<'> name="compare" />
+</Form>`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["field compare", "field email", "field nested", "field username", "handler onChange pick"]);
+});
+
+test("record names the work inside Flutter's setState and unawaited", () => {
+  const handler = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
+
+  assert.deepStrictEqual(handler("() => setState(() => _open = true)"), ["handler onPressed _open"]);
+  assert.deepStrictEqual(handler("() { if (ok) { setState(() { _reset(); }); } }"), ["handler onPressed _reset"]);
+  assert.deepStrictEqual(handler("() { unawaited(context.maybePop(true)); }"), ["handler onPressed context.maybePop"]);
+  assert.deepStrictEqual(handler("() => unawaited((save()))"), ["handler onPressed save"]);
+  assert.deepStrictEqual(handler("() => setState(( ) => _open = true)"), ["handler onPressed _open"]);
+  assert.deepStrictEqual(handler("() => setState(() {})"), ["handler onPressed setState"]);
+});
+
 test("record reads Android click attributes, not examples in layout text (issue #1776)", () => {
   const file = "res/layout/activity_help.xml";
   const xml = `<layout xmlns:android="http://schemas.android.com/apk/res/android">
@@ -852,6 +1288,33 @@ test("record reads Android click attributes, not examples in layout text (issue 
     const check = run(root, ["--check", "."]);
     assert.strictEqual(check.status, 0, check.stdout + check.stderr);
   });
+});
+
+test("record reads the name of a Blade input component", () => {
+  const src = `<x-input-label for="email" />
+<x-text-input id="email" type="email" name="email" :value="old('email', $user->email)" required />
+<x-forms.select name="size"><option>S</option></x-forms.select>
+<x-checkbox :name="$name" />
+<x-input-error name="not-a-field" />
+`;
+
+  assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field email", "field size"]);
+
+  const started = Date.now();
+  values(`${"<x-text-input ".repeat(10000)}>`, "login.blade.php");
+  assert.ok(Date.now() - started < 2000, "hostile Blade components should not stall record");
+});
+
+test("record reads TanStack Form's form.Field and form.AppField", () => {
+  const src = `<form onSubmit={submit}>
+  <form.Field name="firstName" children={(field) => <Text field={field} />} />
+  <form.AppField name="email">{render}</form.AppField>
+  <form.Field name="people" children={() => <input name="nickname" />} />
+  <form.FieldGroup name="not-a-field" />
+  <form.Subscribe selector={pick} />
+</form>`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["field email", "field firstName", "field nickname", "field people", "handler onSubmit submit"]);
 });
 
 test("record skips comments and interpolated values", () => {
@@ -889,6 +1352,17 @@ test("record --check passes when the wiring is kept, even moved to another file,
   });
 });
 
+test("record names the method called after a Dart lookup", () => {
+  const handler = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
+
+  assert.deepStrictEqual(handler("() => Navigator.of(context).pop()"), ["handler onPressed Navigator.of.pop"]);
+  assert.deepStrictEqual(handler("() { Navigator.of(\n  context,\n).push<void>(_route()); }"), ["handler onPressed Navigator.of.push"]);
+  assert.deepStrictEqual(handler("() => context.read<Cart>().add(item)"), ["handler onPressed context.read.add"]);
+  assert.deepStrictEqual(handler("() { ref.read(uploadProvider)?.complete(); }"), ["handler onPressed ref.read.complete"]);
+  assert.deepStrictEqual(handler("() => ref.read(cartProvider(id(x))).save$Draft()"), ["handler onPressed ref.read.save$Draft"]);
+  assert.deepStrictEqual(handler("() => Navigator.pop(context)"), ["handler onPressed Navigator.pop"]);
+});
+
 test("record reads Phoenix templates without recording wiring inside their comments (issue #1766)", () => {
   const template = "lib/shop_web/controllers/page_html/home.html.heex";
   const src = `<section>
@@ -908,6 +1382,13 @@ test("record reads Phoenix templates without recording wiring inside their comme
     const check = run(root, ["--check"]);
     assert.strictEqual(check.status, 0, check.stderr);
   });
+});
+
+test("record reads the events of a Phoenix template", () => {
+  const src = `<.form for={@form} phx-change="validate" phx-submit="save"><.input field={@form[:email]} phx-debounce="blur" /></.form>
+<button phx-click={JS.push("inc")} phx-value-id="1">Add</button><div phx-click-away="close"></div>`;
+
+  assert.deepStrictEqual(values(src, "user.html.heex"), ["handler phx-change validate", "handler phx-click JS.push", "handler phx-click-away close", "handler phx-submit save"]);
 });
 
 test("record --check counts a deleted file and a duplicate that lost one copy", () => {
@@ -954,6 +1435,45 @@ test("record --check without a record, an unknown option, and a missing target a
   });
 });
 
+test("record keeps a handler that starts with an early return", () => {
+  const handler = (body) => values(`<button onClick={() => { ${body} }}>x</button>`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("if (busy) { return; } save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (!user) {\n return\n }\n const id = user.id;\n const name = user.name;\n try { await open(id); } catch {}"), ["handler onClick open"]);
+  assert.deepStrictEqual(handler("if (busy) { return null; }\n if (!ok) return;\n save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) { return; } else { save(); }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (ok) { return save(); }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) return; else save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) { return; } elsewhere();"), ["handler onClick elsewhere"]);
+  assert.deepStrictEqual(handler("if (busy) return; !save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) { return; }"), []);
+  assert.deepStrictEqual(values("Button(onPressed: () { if (busy) { return; } _save(); });", "page.dart"), ["handler onPressed _save"]);
+});
+
+test("record names the call in an arrow handler that declares its return type", () => {
+  const tsx = `<Button onPress={(): void => navigation.goBack()} />
+<form onSubmit={async (e: FormEvent): Promise<void> => { e.preventDefault(); login(); }} />
+<Button onPress={(id: string) => remove(id)} />
+<Button onPress={() => ({ type: "none" })} />`;
+  assert.deepStrictEqual(values(tsx, "Form.tsx"), [
+    "handler onPress navigation.goBack",
+    "handler onPress remove",
+    "handler onSubmit login",
+  ]);
+});
+
+test("record reads the URL that Flutter's launchUrl opens", () => {
+  const src = `launchUrl(Uri.parse('https://a.com/docs'), mode: LaunchMode.externalApplication);
+launchUrlString("https://a.com/help");
+launchUrl(Uri.parse('https://a.com/u/$id'));
+launchUrl(Uri.parse('https://a.com/base').resolve('/next'));
+launchUrl(url);
+final feed = Uri.parse('https://a.com/feed');
+`;
+
+  assert.deepStrictEqual(values(src, "links.dart"), ["link https://a.com/docs", "link https://a.com/help"]);
+});
+
 test("record --check reports invalid JSON without replacing it (issue #1278)", () => {
   const file = ".unslop-anything/wiring.json";
   const invalid = '{"version": 1, "items": [';
@@ -965,6 +1485,31 @@ test("record --check reports invalid JSON without replacing it (issue #1278)", (
     assert.match(result.stderr, /Fix it or restore it/);
     assert.strictEqual(fs.readFileSync(path.join(root, file), "utf8"), invalid);
   });
+});
+
+test("record names the work inside a coroutine launch", () => {
+  const handler = (body) => values(`Button(onClick = { ${body} }) {}`, "Bar.kt");
+
+  assert.deepStrictEqual(handler("scope.launch { drawer.open() }"), ["handler onClick drawer.open"]);
+  assert.deepStrictEqual(handler("viewModelScope.launch(Dispatchers.IO) { vm.save() }"), ["handler onClick vm.save"]);
+  assert.deepStrictEqual(handler("scope.launch { }"), ["handler onClick scope.launch"]);
+});
+
+test("record names the call inside a try block", () => {
+  const tsx = `<form onSubmit={async (e) => { e.preventDefault(); try { await login(); } catch (err) { fail(err); } }} />
+<Button onClick={() => { try{ save(); } finally { done(); } }} />
+<Button onClick={() => tryAgain()} />
+<Button onClick={() => { doWork(); }} />
+<Button onClick={() => { return { saved: true }; }} />`;
+  assert.deepStrictEqual(values(tsx, "Form.tsx"), [
+    "handler onClick doWork",
+    "handler onClick save",
+    "handler onClick tryAgain",
+    "handler onSubmit login",
+  ]);
+  assert.deepStrictEqual(values("ElevatedButton(onPressed: () async { try { await save(); } catch (e) {} })", "a.dart"), ["handler onPressed save"]);
+  assert.deepStrictEqual(values("Button(onClick = { try { vm.save() } catch (e: Exception) {} }) {}", "A.kt"), ["handler onClick vm.save"]);
+  assert.deepStrictEqual(values('Button("Save") { Task { do { try await vm.save() } catch {} } }', "A.swift"), ["handler action vm.save"]);
 });
 
 test("record --check rejects wrong JSON shapes without replacing the file (issue #1307)", () => {
@@ -980,6 +1525,28 @@ test("record --check rejects wrong JSON shapes without replacing the file (issue
   }
 });
 
+test("record names the call in a handler body wrapped in parentheses", () => {
+  assert.deepStrictEqual(values("<Button onClick={() => (function$())} />", "Bar.tsx"), ["handler onClick function$"]);
+  const tsx = `<Button onClick={() => (save())} />
+<Button onClick={async () => (await vm.load())} />
+<Button onClick={() => (isOpen = false)} />
+<Button onClick={() => { (close()); }} />
+<Button onClick={(a) => (b) => pick(a, b)} />
+<Button onClick={() => (function () { save(); })} />
+<Button onClick={() => (async function run() {})} />
+<Button onClick={() => (async () => { await run(); })()} />
+<Button onClick={() => ({ type: "none" })} />
+<Button onClick={() => (next => save(next))} />
+<Button onClick={() => (async () => save())} />`;
+  assert.deepStrictEqual(values(tsx, "Bar.tsx"), [
+    "handler onClick close",
+    "handler onClick isOpen",
+    "handler onClick save",
+    "handler onClick vm.load",
+  ]);
+  assert.deepStrictEqual(values('<Dialog @close="() => (open = false)" />', "Bar.vue"), ["handler @close open"]);
+});
+
 test("record runs from the CLI and honours --file", () => {
   withProject({ "a.html": '<a href="/x">x</a>\n' }, (root) => {
     const out = run(root, ["record", "--file", "w.json", "."], cliPath);
@@ -993,6 +1560,77 @@ test("record runs from the CLI and honours --file", () => {
   });
 });
 
+test("record names the call a ternary in an arrow handler picks", () => {
+  const handler = (body) => values(`<button onClick={${body}}>x</button>`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("() => (open ? close() : show())"), ["handler onClick close"]);
+  assert.deepStrictEqual(handler('() =>\n  typeof back === "string"\n    ? router.push(back)\n    : router.back()'), ["handler onClick router.push"]);
+  assert.deepStrictEqual(handler("() => { items.length > 0 ? clear(items) : null }"), ["handler onClick clear"]);
+  assert.deepStrictEqual(handler("() => {\n  save()\n  open ? close() : show()\n}"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => setOpen(open ? a : b)"), ["handler onClick setOpen"]);
+  assert.deepStrictEqual(handler("() => (open ? (close()) : show())"), ["handler onClick close"]);
+  assert.deepStrictEqual(handler("() => save() + '?'"), ["handler onClick save"]);
+  assert.deepStrictEqual(values('Button("Save") { save?() }', "Bar.swift"), ["handler action save"]);
+  assert.deepStrictEqual(handler("() => (next = open ? a : b)"), ["handler onClick next"]);
+  assert.deepStrictEqual(handler('() => (done ? "" : save())'), ["handler onClick done"]);
+  assert.deepStrictEqual(handler("() => (busy ? false : save())"), ["handler onClick busy"]);
+});
+
+test("record takes no nullable type or optional index for a ternary", () => {
+  const kotlin = (body) => values(`Button(onClick = { ${body} }) {}`, "Bar.kt");
+  const swift = (body) => values(`Button("Open") { ${body} }`, "Bar.swift");
+  const dart = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
+
+  assert.deepStrictEqual(kotlin("val uri: Uri? = result.uri\n vm.open(uri)"), ["handler onClick vm.open"]);
+  assert.deepStrictEqual(kotlin("vm.load<Item?>()"), ["handler onClick vm.load"]);
+  assert.deepStrictEqual(swift("let item: Item? = selected; vm.open(item)"), ["handler action vm.open"]);
+  assert.deepStrictEqual(swift("var item: Item?\n item = pick()\n vm.open(item)"), ["handler action vm.open"]);
+  assert.deepStrictEqual(swift("if item as? Photo != nil { vm.open() }"), ["handler action vm.open"]);
+  assert.deepStrictEqual(swift("vm.items?[0].open()"), ["handler action vm.items"]);
+  assert.deepStrictEqual(dart("() { final String? id = widget.id; save(id); }"), ["handler onPressed save"]);
+  assert.deepStrictEqual(dart("() => showDialog<bool?>(context: context, builder: build)"), ["handler onPressed showDialog"]);
+});
+
+test("record names the handler a condition picks, not the flag before it", () => {
+  const tsx = `<Button onClick={disabled ? undefined : save} />
+<Button onClick={status === "busy" ? undefined : () => send()} />
+<Button onClick={canEdit(user) ? edit : undefined} />
+<Button onClick={user?.id ? openProfile : null} />
+<Button onClick={flags[0] ? start : undefined} />
+<Button onClick={handlers[enabled ? "save" : "cancel"]} />
+<Button onClick={toggle} />`;
+  assert.deepStrictEqual(values(tsx, "Bar.tsx"), [
+    "handler onClick edit",
+    "handler onClick handlers",
+    "handler onClick openProfile",
+    "handler onClick save",
+    "handler onClick send",
+    "handler onClick start",
+    "handler onClick toggle",
+  ]);
+  assert.deepStrictEqual(values('<Item @click="label = done ? first : second" />', "Bar.vue"), ["handler @click label"]);
+  const dart = `ElevatedButton(onPressed: _loading ? null : _submit, child: x);
+TextButton(onPressed: _valid ? () => vm.save() : null, child: x);
+TextButton(onPressed: _close, child: wide ? null : icon);`;
+  assert.deepStrictEqual(values(dart, "a.dart"), [
+    "handler onPressed _close",
+    "handler onPressed _submit",
+    "handler onPressed vm.save",
+  ]);
+});
+
+test("record names the work after a declaration without a value", () => {
+  assert.deepStrictEqual(values('Button("Send") { Task { do { let status: Status\n  status = try await send() } } }', "Bar.swift"), ["handler action status"]);
+  assert.deepStrictEqual(values("<button onClick={async () => { let res; try { res = await save(); } catch {} }}>x</button>", "Bar.tsx"), ["handler onClick res"]);
+  assert.deepStrictEqual(values("<button onClick={() => { let user: { name: string; id: number } | undefined; load(user); }}>x</button>", "Bar.tsx"), ["handler onClick load"]);
+  assert.deepStrictEqual(values("<button onClick={() => { let res\r\n  save() }}>x</button>", "Bar.tsx"), ["handler onClick save"]);
+  assert.deepStrictEqual(values("<button onClick={() => { let timer: number | undefined;\n  start(timer); }}>x</button>", "Bar.tsx"), ["handler onClick start"]);
+
+  const started = Date.now();
+  values(`<button @click='${"let a\n".repeat(40000)}'>x</button>`, "Bar.vue");
+  assert.ok(Date.now() - started < 3000, "declarations without a value should not stall record");
+});
+
 test("record --check strips UTF-8 BOM when reading the wiring record", () => {
   withProject({ "a.html": '<a href="/x">x</a>\n' }, (root) => {
     assert.strictEqual(run(root, ["."]).status, 0);
@@ -1004,19 +1642,80 @@ test("record --check strips UTF-8 BOM when reading the wiring record", () => {
   });
 });
 
+test("record names the call after a declaration in a handler", () => {
+  const tsx = `<Button onClick={() => { const next = !open; setOpen(next); }} />
+<form onSubmit={(e) => { const { id } = item; const data = new FormData(e.target); await login(id, data); }} />
+<Button onClick={() => {
+  const total = items
+    .filter((i) => i.on)
+    .length
+  checkout(total)
+}} />
+<Button onClick={() => { const text = "a; b"; copy(text); }} />
+<Button onClick={() => { const saved = save(); }} />
+<Button onClick={() => { const { value = fallback } = read(); }} />
+<Button onClick={() => { const make: () => void = build(); }} />
+<Button onClick={() => { const valid = /[;/];/.test(input); check(valid); }} />
+<Button onClick={() => { if (ok) { const x = load(); send(x); } }} />
+<Button onClick={() => {
+  const left = price
+    - discount
+  pay(left)
+}} />
+<Button onClick={() => { constrain(); }} />`;
+  assert.deepStrictEqual(values(tsx, "Bar.tsx"), [
+    "handler onClick build",
+    "handler onClick check",
+    "handler onClick checkout",
+    "handler onClick constrain",
+    "handler onClick copy",
+    "handler onClick pay",
+    "handler onClick read",
+    "handler onClick save",
+    "handler onClick send",
+    "handler onClick setOpen",
+    "handler onSubmit login",
+  ]);
+  assert.deepStrictEqual(values("Button(onClick = { val id = item.id; vm.open(id) }) {}", "A.kt"), ["handler onClick vm.open"]);
+  assert.deepStrictEqual(values("TextButton(onPressed: () { final id = item.id; open(id); })", "a.dart"), ["handler onPressed open"]);
+  assert.deepStrictEqual(values("TextButton(onPressed: () { final saved = save(); }, child: x)", "a.dart"), ["handler onPressed save"]);
+  assert.deepStrictEqual(values('Button("Open") {\n  let id = item.id\n  vm.open(id)\n}', "A.swift"), ["handler action vm.open"]);
+  assert.deepStrictEqual(values('Button("Open") {\r\n  let id = item.id \r\n  vm.open(id)\r\n}', "A.swift"), ["handler action vm.open"]);
+});
+
+test("record reads the URL of a SwiftUI Link and openURL", () => {
+  const src = `Link("Docs", destination: URL(string: "https://a.com/docs")!)
+Link(destination: URL(string: "https://a.com/api")!) { Text("API") }
+Button("Terms") { openURL(URL(string: "https://a.com/terms")!) }
+func rate() { UIApplication.shared.open(URL(string: "https://a.com/rate")!) }
+let feed = URL(string: "https://a.com/feed")
+func page() { openURL(URL(string: "https://a.com/base")!.appendingPathComponent(id)) }
+func more() { openURL(URL(string: "https://\\(server)/more")!) }
+`;
+
+  assert.deepStrictEqual(values(src, "Bar.swift").filter((v) => v.startsWith("link")), ["link https://a.com/api", "link https://a.com/docs", "link https://a.com/rate", "link https://a.com/terms"]);
+  assert.deepStrictEqual(values('openURL(URL(string: "https://a.com/base")! .appending(path: id))', "Bar.swift"), []);
+
+  const started = Date.now();
+  values(`openURL(URL(string: "https://a.com")${" ".repeat(100000)}x`, "Bar.swift");
+  assert.ok(Date.now() - started < 2000, "blank space after a Swift URL should not stall record");
+});
+
 test("record keeps whole static paths next to casts, line ends and Dart arguments, and skips computed ones", () => {
   const found = (src, file) => extract(src, file).map((e) => `${e.kind} ${e.value}`).filter((e) => /^(?:link|route) /.test(e)).sort();
   const ts = [
     'router.push("/login" as Route);',
     'navigate("/home" satisfies Route);',
     'redirect({ to: "/plans" as const });',
+    'router.push({ pathname: "/people" as Route<"/people"> });',
+    'router.push({ pathname: "/prefix" as Route<string> + id });',
     'router.push({ pathname: "/team" as Route });',
     'const routes = [{ path: "/real" as const }, { path: "/users/" + id }];',
     'router.replace("/orders/".concat(id));',
     'window.location = "/users/"\n  + id;',
     'location = "/done"',
   ].join("\n");
-  assert.deepStrictEqual(found(ts, "nav.ts"), ["link /done", "link /home", "link /login", "link /plans", "link /team", "route /real"]);
+  assert.deepStrictEqual(found(ts, "nav.ts"), ["link /done", "link /home", "link /login", "link /people", "link /plans", "link /team", "route /real"]);
   assert.deepStrictEqual(found('<Link href={"/home" as Route}>Home</Link>\n<Link href={"/users/" + id}>User</Link>\n', "Nav.tsx"), ["link /home"]);
   assert.deepStrictEqual(found(`<button onclick="location='/checkout'">Pay</button>\n`, "a.html"), ["link /checkout"]);
   assert.deepStrictEqual(found("GoRoute(path: '/home');\nGoRoute(path: '/users/' + id);\n", "router.dart"), ["route /home"]);

@@ -101,7 +101,13 @@ module.exports = function hook(args) {
   // Write through a symlinked settings.json so a dotfile-managed link stays a link.
   const target = fs.existsSync(settingsPath) ? fs.realpathSync(settingsPath) : settingsPath;
   const temp = `${target}.unslop-${process.pid}`;
-  fs.writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`);
+  // the file can hold API keys under env, so a private one stays private
+  const mode = fs.existsSync(target) ? fs.statSync(target).mode & 0o777 : null;
+  fs.writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`, { mode: mode ?? 0o666 });
+  if(mode !== null) {
+    fs.chmodSync(temp, mode);
+  }
+
   fs.renameSync(temp, target);
 
   if (remove) {

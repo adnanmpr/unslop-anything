@@ -83,7 +83,7 @@ export default function Home() {
       <Relay />
       <section className="wrap section">
         <h2 className="title">Try the free skill on one screen.</h2>
-        <p className="intro">These four fictional examples illustrate design choices. Pick a screen to see what the scanner found.</p>
+        <p className="intro">Pick a sample screen to see the original, the fix and the rules that changed.</p>
         <div className="mt-8"><Screens screens={screens} next={next} /></div>
       </section>
 
@@ -165,7 +165,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
-          <p className="mt-8"><a href="/rules/" className="link tap">See all {released} rules</a></p>
+          <p className="mt-8"><a href="/rules/" className="link tap">Compare all {released} rules</a> · <a href="/rules/#vocabulary" className="link tap">Design vocabulary</a></p>
         </div>
       </section>
 

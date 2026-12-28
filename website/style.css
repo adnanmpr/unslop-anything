@@ -250,10 +250,35 @@
 .christmas-offer strong { font-size:1.25rem; text-decoration:underline; text-underline-offset:3px; }
 
 .relay-demo { display:grid; gap:2rem; align-items:center; margin-bottom:2rem; }
-.relay-demo video { display:block; width:100%; max-width:33rem; height:auto; justify-self:center; border:2px solid; border-radius:1rem; }
+.dispatch-steps,.dispatch-steps>div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; min-width:0; }
+.dispatch-steps { max-width:31rem; width:100%; justify-self:center; text-align:center; }
+.dispatch-steps label { display:grid; align-items:center; cursor:pointer; min-height:48px; border:1px solid; border-radius:.5rem; font-weight:700; padding:.4rem; line-height:1.2; }
+.dispatch-steps label:has(:checked) { background:black; color:white; }
+.dispatch-steps label:focus-within { outline:3px solid #ae5000; outline-offset:3px; }
+.dispatch-steps>div,.dispatch-steps p { grid-column:1/-1; }
+.dispatch-steps figcaption { font-weight:700; margin-bottom:.5rem; }
+.dispatch-steps img { width:100%; border:1px solid var(--color-line); border-radius:.5rem; }
+.dispatch-steps:has(label:first-of-type :checked)>div:last-of-type,
+.dispatch-steps:has(label:last-of-type :checked)>div:first-of-type { display:none; }
 .relay-links { display:flex; gap:.75rem; margin-top:1.5rem; }
 .relay-links .button { flex:1; max-width:13rem; padding-inline:.5rem; }
 .relay-links .button:first-child { background:white; color:black; border:2px solid; }
 .relay-links .button:first-child:hover { background:#fff3ce; }
 #relay-home { scroll-margin-top:6rem; }
 @media (width >= 56rem) { .relay-demo { grid-template-columns:1fr 1fr; gap:4rem; } }
+
+.recovery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; max-width:64rem; min-width:0; margin-inline:auto; }
+.recovery label { text-align:center; font-weight:700; }
+.recovery img { width:100%; height:auto; }
+@media (min-width:48rem) { .recovery input { display:none; } }
+@media (max-width:47.999rem) {
+  .recovery { max-width:24rem; gap:.5rem; }
+  .recovery label { cursor:pointer; padding:.75rem 0; border:1px solid; border-radius:.5rem; }
+  .recovery label:has(:checked) { color:white; background:black; }
+  .recovery label:focus-within { outline:3px solid #ac5019; outline-offset:2px; }
+  .recovery figure { grid-column:1/-1; }
+  .recovery:has(:checked) figure { display:none; }
+  .recovery:has(label:nth-of-type(1) :checked) figure:nth-of-type(1),
+  .recovery:has(label:nth-of-type(2) :checked) figure:nth-of-type(2),
+  .recovery:has(label:nth-of-type(3) :checked) figure:nth-of-type(3) { display:block; }
+}

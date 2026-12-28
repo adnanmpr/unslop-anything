@@ -212,6 +212,23 @@ test("hook adds one entry to the global settings, keeps other hooks, and --remov
   });
 });
 
+test("hook keeps a private settings.json private", { skip: process.platform === "win32" }, () => {
+  withDir((home) => {
+    assert.strictEqual(cli(["--agent", "claude"], { cwd: home, home }).status, 0);
+    const settingsPath = path.join(home, ".claude", "settings.json");
+    fs.writeFileSync(settingsPath, JSON.stringify({ env: { API_KEY: "secret" } }), { mode: 0o600 });
+    const mode = () => fs.statSync(settingsPath).mode & 0o777;
+    // a strict umask would hide the bug
+    const umask = process.umask(0o022);
+
+    assert.strictEqual(cli(["hook"], { cwd: home, home }).status, 0);
+    assert.strictEqual(mode(), 0o600);
+    assert.strictEqual(cli(["hook", "--remove"], { cwd: home, home }).status, 0);
+    assert.strictEqual(mode(), 0o600);
+    process.umask(umask);
+  });
+});
+
 test("hook keeps a symlinked settings.json a link and writes through to the real file", () => {
   withDir((home) => {
     assert.strictEqual(cli(["--agent", "claude"], { cwd: home, home }).status, 0);

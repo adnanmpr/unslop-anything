@@ -11,6 +11,12 @@ Use the [free skill](/docs/) for individual screens. Deep Clean is a separate pa
 
 Both versions use the same eight shipments. Search for Arc Studio, filter by late deliveries and open a shipment to check what stayed working. [Compare the three proposed designs](/examples/#report).
 
+## Read the comparison
+
+Start with a task you can repeat. In Relay, both paths should end at Maya Cole with the same 47-minute delay. Switch between **Find the delay** and **Contact the driver** in the [side-by-side example](/examples/#relay). Then open each dashboard and try the task yourself.
+
+For your own project, compare the same records at phone and desktop widths. Check the normal path, an empty result and a failed request. A change in a screenshot is a reason to look closer. Verify that the action still works before accepting the redesign.
+
 ## Start a run
 
 Install the current free skill, then follow [setup with your Polar key](/start/). You need Node 20+, Chrome and a coding agent. Run your app locally with sample data. Your agent uses its own tokens and limits.

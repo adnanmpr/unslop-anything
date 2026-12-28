@@ -227,11 +227,20 @@ const runRule = (ruleId, stack, source, ms, file = "a.x") => {
   const script = [
     `const D = require(${JSON.stringify(detectPath)});`,
     `const rule = D.rules.find((r) => r.id === ${JSON.stringify(ruleId)});`,
-    `const text = require("fs").readFileSync(0, "utf8");`,
+    `const text = require("fs").readFileSync(process.argv[1], "utf8");`,
     `const code = D.blankComments(text, ${JSON.stringify(stack)});`,
     `process.stdout.write(String(rule.find({ code, stack: ${JSON.stringify(stack)}, file: ${JSON.stringify(file)} }).length));`,
   ].join("\n");
-  return spawnSync(process.execPath, ["-e", script], { input: source, timeout: ms, encoding: "utf8", maxBuffer: 1 << 26 });
+  // Large synchronous stdin writes can stall before the rule runs on macOS.
+  // Keep the same input and process deadline, with no pipe to drain.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "unslop-rule-"));
+  try {
+    const input = path.join(dir, "source.txt");
+    fs.writeFileSync(input, source);
+    return spawnSync(process.execPath, ["-e", script, input], { timeout: ms, encoding: "utf8", maxBuffer: 1 << 26 });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 };
 const repeat = (s, chars) => s.repeat(Math.ceil(chars / s.length));
 const hostile = [

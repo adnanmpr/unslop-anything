@@ -16,6 +16,7 @@ A skill for your coding agent that finds what makes an app look generated and fi
   <a href="https://github.com/erkamyaman/unslop-anything/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/erkamyaman/unslop-anything/test.yml?branch=main&label=tests" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <a href="https://github.com/erkamyaman/unslop-anything"><img src="https://img.shields.io/github/stars/erkamyaman/unslop-anything?style=social" alt="GitHub stars"></a>
+  <a href="CONTRIBUTORS.md"><img src="https://img.shields.io/badge/contributors-thank_you-ffdb60?labelColor=111111" alt="Contributors"></a>
 </p>
 
 <p align="center"><a href="https://unslop-anything.dev">unslop-anything.dev</a> has the docs, every rule with an example, and a playground for your own code.</p>
@@ -38,7 +39,9 @@ Works in Claude Code, Codex, Cursor, OpenCode, Gemini CLI and GitHub Copilot ([i
 
 We built a cluttered dispatch app called Relay and ran Deep Clean on it. Both versions use the same eight deliveries. Calls are simulated.
 
-[![Recording of Relay on two phones. On the left, scroll past two charts and open shipment 1080. On the right, the first screen shows the 47-minute delay and Call Maya.](docs/relay.gif)](https://unslop-anything.dev/examples/#relay)
+| Before · find the late driver | After · act on the delay |
+| --- | --- |
+| [![Relay home with the first shipment below the charts](website/public/img/relay/home-before-mobile.jpg)](https://unslop-anything.dev/relay/before/) | [![Relay home with the most delayed delivery and Call Maya in the first row](website/public/img/relay/home-after-mobile.jpg)](https://unslop-anything.dev/relay/after/) |
 
 The original tells you **two deliveries are late**. To find out by how much, you open each shipment and compare the due time with the ETA. The redesign sorts by delay and puts **Call Maya** next to **47 min late**. Search, filters and shipment details still work.
 
@@ -49,7 +52,15 @@ The **free MIT skill** fixes the screens you name. **[Deep Clean](https://unslop
 > [!IMPORTANT]
 > **No crypto token.** This project has no coin or token, and never will. Any token using its name or mine (for example on pump.fun) is not mine: I did not create it, I don't endorse it, and I take no money from it. Don't buy it.
 
-## A real run
+## What happens when the topic list fails?
+
+| Original | Free skill | After retry |
+| --- | --- | --- |
+| ![An empty topic menu](website/public/img/recovery/before.jpg) | ![Load error and Try again](website/public/img/recovery/after.jpg) | ![Science and Nature selected with 15 questions](website/public/img/recovery/retry.jpg) |
+
+We made the same request fail on both screens. After the fix, we could retry and start a quiz without reloading. [See the browser test](docs/examples/quizhub/#replaying-the-failure) · [Inspect the patch](docs/examples/quizhub/treatment.diff)
+
+## QuizHub setup screen
 
 We ran it on [QuizHub](https://github.com/ramkrishnajha5/QuizHub), an open-source quiz app, and changed nothing by hand:
 
@@ -76,6 +87,8 @@ The doctor called all twelve light cases, so it didn't redesign them. Most of wh
 | Dockline, freight dispatch (web app) | 15→19, 15→18, 15→19 | 4→1, 12→0, 8→2 |
 | Nine Loaves, a bakery (website) | 14→20, 14→18, 14→19 | 4→0, 5→1, 5→0 |
 
+On a 390px phone, Nine Loaves went from 909px wide to 390px. In Dockline, all 40 load IDs became keyboard-focusable buttons. [See all four measurements](https://unslop-anything.dev/examples/#measurements) · [Run the Chrome checks](docs/examples/opus-5.5/measure.cjs)
+
 What it caught that a screenshot hides: in one Fernly run the floating Add button sat on top of a plant's Water button. In one Dockline run the page couldn't scroll below 1200px, so at 200% zoom the Call and Text buttons were cut off, the load rows couldn't be reached with Tab, and a once-a-minute clock refresh threw keyboard focus away. Across the runs: text below 4.5:1 contrast, touch targets under 44pt, no focus ring, icon buttons with no label, and closed sheets still in the focus order.
 
 <sub>No browser or simulator ran during these treatments, so the scores marked ~ in each report come from the code. Every brief, before, after and report is in [docs/examples/opus-5.5](docs/examples/opus-5.5/).</sub>
@@ -92,6 +105,17 @@ Already unslopped and want a direction? Name a style and the doctor treats the a
 ![Spine, a made-up reading app, in four styles: material-you, ios-native, monochrome, and editorial, each with the same brand teal on the Renew button](docs/styles/gallery.png)
 
 <sub>Four styles so far. [The gallery](docs/styles/), with what each one keeps and how to add one.</sub>
+
+## Try four fixes in your browser
+
+| What looks wrong? | What to check |
+| --- | --- |
+| [01 · A perfect uptime number](https://unslop-anything.dev/rules/invented-stat/) | Can you trace the value to a measurement? |
+| [02 · A green dot on every row](https://unslop-anything.dev/rules/status-dot/) | Does the indicator tell you anything the label leaves out? |
+| [03 · A card that only works with a mouse](https://unslop-anything.dev/rules/clickable-div/) | Use the arrow keys to compare the markup for the card and the button. |
+| [04 · A page that locks zoom](https://unslop-anything.dev/rules/zoom-disabled/) | Can you enlarge the text on a phone? |
+
+[Browse the illustrated rules](https://unslop-anything.dev/rules/) · [Name the problem in your next review](skills/unslop-anything/reference/vocabulary.md)
 
 ## What it looks for
 
@@ -235,6 +259,8 @@ Run `npx unslop-anything` again to update. As a plugin, `/plugin marketplace upd
 If you added the hook, run `npx unslop-anything hook --remove` first (`npx unslop-anything hook --remove --project` in each project where you added it there). Then, to remove the skill, delete the `unslop-anything` folder from your agent's skills folder (the table above says where), or `/plugin uninstall unslop-anything@unslop-anything` and `codex plugin remove unslop-anything@unslop-anything`, or `hermes plugins remove unslop-anything`. None of these removes `.unslop-anything/` from your project. That folder keeps the report each review saves in `.unslop-anything/visits/`, plus your chart and `config.json` if you made them, so delete it yourself if you don't want them.
 
 ## Prior art
+
+[Gökhan Kurt’s UI lessons](https://x.com/gkurttech/status/2136014514784989589) inspired the short, one-change comparisons. The examples here use our own fixtures.
 
 The doctor trained under good people. [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus showed that a deterministic detector and design vocabulary beat a longer prompt. [Hallmark](https://github.com/Nutlope/hallmark) by Together AI showed the value of a floor that never bends, defaults you can only waive on the record, and a fresh-eyed reviewer at the end. [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)) showed that deciding how much to change comes before changing anything, and that richness belongs in the content, not the chrome. [idnd](https://github.com/agnogad/i-dont-know-design) by agnogad lists this skill as prior art and gave something back: its linter caught emoji standing in for icons next to numbers ("🔥 0-day streak") that ours missed, and its fix-cost ladder and its list of what is Critical on sight are in the treatment now. unslop-anything is for the screens they leave to others: native mobile apps, and the parts of a web app people use every day.
 

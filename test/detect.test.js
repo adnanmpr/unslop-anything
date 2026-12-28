@@ -2558,6 +2558,30 @@ test("transition-all ignores zero-duration transition shorthands", () => {
   assert.deepStrictEqual(lines(".a { transition: all 0s\n  transition: all 0.3s; }\n"), [2]);
 });
 
+test("transition-all reads a preprocessor duration before a zero delay (#2128)", () => {
+  const lines = (src, file = "a.scss") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+
+  assert.deepStrictEqual(lines("$dur: 0.3s;\n.a { transition: all $dur 0s; }\n"), [2]);
+  assert.deepStrictEqual(lines("@dur: 0.3s;\n.a { transition: all @dur 0s; }\n", "a.less"), [2]);
+  assert.deepStrictEqual(lines(".a { transition: opacity .2s, all ease motion.speed(fast) 0s; }\n"), [1]);
+
+  assert.deepStrictEqual(lines(".a { transition: all 0s $delay; }\n"), []);
+  assert.deepStrictEqual(lines(".a { transition: all ease 0s $delay; }\n"), []);
+  assert.deepStrictEqual(lines(".a { transition: opacity $dur 0s; }\n"), []);
+});
+
+test("transition-all ignores a JS variable that holds only a duration and an easing (#2128)", () => {
+  const lines = (src) =>
+    scanSource(src, "a.tsx", { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+
+  assert.deepStrictEqual(lines('const transition = "0.2s ease";\n'), []);
+  assert.deepStrictEqual(lines("const Fade = ({ transition = '200ms' }) => <p style={{ transition: `opacity ${transition}` }} />;\n"), []);
+
+  assert.deepStrictEqual(lines('const transition = "all 0.2s ease";\n'), [1]);
+  assert.deepStrictEqual(lines('const style = { transition: "0.2s ease" };\n'), [1]);
+});
+
 test("reduced-motion reads the reduced-motion hooks of Chakra UI, VueUse and Svelte (issue #1096)", () => {
   const rm = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reduced-motion").map((f) => f.line);
   const chakra = 'import { usePrefersReducedMotion } from "@chakra-ui/react";\nexport function Hero() {\n  const reduce = usePrefersReducedMotion();\n  return <div className={reduce ? "" : "animate-bounce"} />;\n}\n';

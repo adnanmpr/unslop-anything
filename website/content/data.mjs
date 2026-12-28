@@ -60,6 +60,7 @@ export const patients = [
   { id: 'form', label: 'Form', plate: 'A form to reserve a loaf' },
 ]
 
+/** @type {Array<[string, string]>} */
 export const questions = [
   ['Does my code leave my computer?', 'Not through this. The skill is a folder of text files and a scanner, and the scanner makes no network calls. Your coding agent reads your code the way it always does, under its own terms.'],
   ['Will it break something that works?', 'Before a redesign it writes down every link, form field, handler, test id and route. Afterwards it reads the project again and lists what went missing. It asks before it moves a control people use. Your own tests are still yours to run.'],

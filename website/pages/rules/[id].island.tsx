@@ -1,3 +1,4 @@
+import RuleExample from '../../components/RuleExample'
 import Html, { inline } from '../../components/Html'
 import { ruleHeadings } from '../../lib/headings'
 import type { Props } from './[id].server'
@@ -5,11 +6,12 @@ import type { Props } from './[id].server'
 const levels = { critical: 'Critical', noticeable: 'Noticeable', minor: 'Minor' }
 const [fix, message, keep] = ruleHeadings
 
-export default function RulePage({ rule, group, version }: Props) {
+export default function RulePage({ rule, group, version, example }: Props) {
   return (
     <>
       <h1>{rule.title}</h1>
       <p className="lead">{rule.why}</p>
+      <RuleExample rule={rule} example={example} />
       <dl className="rule-facts">
         <div><dt>Level</dt><dd>{levels[rule.severity]}</dd></div>
         <div><dt>Group</dt><dd><a href={`/rules/#${group.id}`}>{group.name}</a></dd></div>

@@ -1,0 +1,6 @@
+[
+  {"id":"bakery","name":"Nine Loaves","label":"Page width on a 390px phone","before":909,"after":390,"unit":"px"},
+  {"id":"dockline","name":"Dockline","label":"Loads with a keyboard-focusable ID button, out of 40","before":0,"after":40,"unit":""},
+  {"id":"plant","name":"Fernly","label":"Height of Goldie’s Water button","before":32,"after":44,"unit":"px"},
+  {"id":"zones","name":"Zones","label":"Height of the first Purge cache button","before":40,"after":48,"unit":"px"}
+]

@@ -335,15 +335,25 @@ test('both dispatch demos share one manifest and simulate calls without dialing'
   }
 })
 
-test('the Relay player can request the first two bytes and seek to the end', async () => {
-  const url = '/relay/dispatch.mp4'
-  const clip = readFileSync(join(dist, url))
-  assert.ok(read('index.html').includes(url))
-  for (const [range, start, end] of [['0-1', 0, 1], ['-3', clip.length - 3, clip.length - 1], ['8-', 8, clip.length - 1]]) {
-    const res = await get(url, { range: 'bytes=' + range })
-    assert.equal(res.status, 206)
-    assert.equal(res.headers.get('content-range'), `bytes ${start}-${end}/${clip.length}`)
-    assert.deepEqual(Buffer.from(await res.arrayBuffer()), clip.subarray(start, end + 1))
+test('visitors can compare both tasks without video on every Relay page', () => {
+  for (const route of ['index.html', 'examples/index.html', 'pricing/index.html']) {
+    const page = read(route)
+    assert.doesNotMatch(page, /<video\b|\.(mp4|webm)\b/i)
+    assert.match(page, /Find the delay/)
+    assert.match(page, /Contact the driver/)
+    assert.equal(page.match(/name="dispatch-step"/g)?.length, 2)
   }
-  assert.equal((await get(url, { range: 'bytes=' + clip.length + '-' })).status, 416)
+})
+
+test('QuizHub shows the failed request, recovery action and result', async () => {
+  const page = read('examples/index.html')
+  assert.ok(page.includes('id="retry"'))
+  assert.ok(page.includes('replaying-the-failure'))
+  for (const stage of ['before', 'after', 'retry']) {
+    const src = '/img/recovery/' + stage + '.jpg'
+    assert.ok(page.includes(src))
+    const res = await get(src)
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-type'), /^image\/jpeg/)
+  }
 })

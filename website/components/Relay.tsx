@@ -49,7 +49,29 @@ export default function Relay({ full = false, pricing = false }: { full?: boolea
             <p className="mt-6 hidden md:block">The old dashboard makes you check each shipment’s ETA against its due time. The redesign puts the longest delay and the call button on the first screen.</p>
             <p className="mt-5"><a className="link tap" href="#relay-home">Compare full screenshots ↓</a></p>
           </div>
-          <video controls playsInline preload="none" poster="/img/relay/dispatch.jpg" src="/relay/dispatch.mp4" width="780" height="844" aria-label="Silent recording of the original dispatch task on the left and the redesign on the right" />
+          <fieldset className="dispatch-steps">
+            <legend className="sr-only">Compare the same task on two phones</legend>
+            {['Find the delay', 'Contact the driver'].map((task, i) => (
+              <label key={task}>
+                <input className="sr-only" type="radio" name="dispatch-step" defaultChecked={i === 0} />
+                {task}
+              </label>
+            ))}
+            {['home', 'detail'].map((scene, index) => (
+              <div key={scene}>
+                {['before', 'after'].map(side => (
+                  <figure key={side}>
+                    <figcaption>{side === 'before' ? 'Before' : 'After'}</figcaption>
+                    <a href={`/img/relay/${scene}-${side}-mobile.jpg`}>
+                      <img loading="lazy" width="390" height="844" src={`/img/relay/${scene}-${side}-mobile.jpg`}
+                        alt={side === 'before' ? (index ? 'Route above the driver details' : 'Charts above the list of deliveries') : '47 minutes late and Call Maya together'} />
+                    </a>
+                  </figure>
+                ))}
+                <p>{index ? 'You can call Maya without scrolling past the route.' : 'The first row now shows which shipment needs help.'}</p>
+              </div>
+            ))}
+          </fieldset>
         </div>
         <Pair scene="home" />
         <p className="mt-4 text-muted">We built Relay for this demo. The original shows two charts before the first shipment. After Deep Clean, “47 min late” and “Call Maya” appear together. The route is illustrative.</p>

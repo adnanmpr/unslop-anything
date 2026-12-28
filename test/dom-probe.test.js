@@ -47,6 +47,39 @@ test("the DOM probe leaves a link inside a sentence out of small targets (issue 
   assert.deepStrictEqual(require(probePath)().small, ["OK 30x19"]);
 });
 
+test("the DOM probe knows the default name of a submit or reset input", (t) => {
+  const control = (tagName, attrs, props) => ({
+    tagName,
+    getAttribute: (key) => attrs[key] ?? null,
+    getBoundingClientRect: () => ({ width: 90, height: 40, right: 90 }),
+    querySelectorAll: () => [],
+    outerHTML: `<${tagName.toLowerCase()} id=${attrs.id}>`,
+    textContent: "",
+    value: "",
+    ...props,
+  });
+  const controls = [
+    control("INPUT", { id: "submit", type: "submit" }),
+    control("INPUT", { id: "reset", type: "reset" }),
+    control("INPUT", { id: "empty", type: "submit", value: "" }),
+    control("INPUT", { id: "button", type: "button" }),
+  ];
+  globalThis.getComputedStyle = () => ({});
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: (selector) => selector.startsWith("button,") ? controls : [] },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.deepStrictEqual(require(probePath)().noName, ["<input id=empty>", "<input id=button>"]);
+});
+
 test("the DOM probe measures an open aria-modal dialog instead of the page behind it", (t) => {
   const area = (controls, visibility = "visible") => ({
     tagName: "DIV",
@@ -1299,6 +1332,50 @@ test("the DOM probe names a button from the aria-label of the icon inside it", (
   assert.deepStrictEqual(out.small.slice(0, 2), ["Close 20x20", "Search 20x20"]);
 });
 
+test("the DOM probe reads every label of a control", (t) => {
+  const control = (tagName, attrs, props) => ({
+    tagName,
+    getAttribute: (key) => attrs[key] ?? null,
+    getBoundingClientRect: () => ({ width: 90, height: 40, right: 90 }),
+    querySelectorAll: () => [],
+    outerHTML: `<${tagName.toLowerCase()} id=${attrs.id}>`,
+    textContent: "",
+    value: "",
+    ...props,
+  });
+  const nestedLabel = (visibility) => ({
+    getAttribute: () => null,
+    visibility,
+    textContent: "Email",
+    childNodes: [{ nodeType: 1, textContent: "Email", visibility: "hidden", getAttribute: () => null }],
+  });
+  const controls = [
+    control("INPUT", { id: "hidden-label" }, { labels: [nestedLabel("hidden")] }),
+    control("INPUT", { id: "hidden-child" }, { labels: [nestedLabel("visible")] }),
+    control("INPUT", { id: "switch", type: "checkbox" }, { labels: [{ textContent: " " }, { textContent: "Airplane mode" }] }),
+    control("INPUT", { id: "invalid", type: "constructor" }),
+    control("INPUT", { id: "icon", type: "checkbox" }, { labels: [
+      { textContent: "" },
+      { textContent: "toggle_on", childNodes: [{ nodeType: 1, textContent: "toggle_on", getAttribute: k => k === "aria-hidden" ? "true" : null }] },
+    ] }),
+    control("INPUT", { id: "bare", type: "checkbox" }, { labels: [{ textContent: "" }, { textContent: " " }] }),
+  ];
+  globalThis.getComputedStyle = (node) => ({ visibility: node.visibility });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: (selector) => selector.startsWith("button,") ? controls : [] },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.deepStrictEqual(require(probePath)().noName, ["<input id=hidden-child>", "<input id=invalid>", "<input id=icon>", "<input id=bare>"]);
+});
+
 test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt", (t) => {
   const img = (attrs) => ({
     tagName: "IMG",
@@ -1367,4 +1444,30 @@ test("dom-probe keeps running on a color with missing channels", (t) => {
   });
 
   assert.doesNotThrow(() => require(probePath)());
+});
+
+test("the DOM probe leaves images inside an aria-hidden parent out of imgNoAlt", (t) => {
+  const node = (attrs, parentElement = null) => ({
+    tagName: "IMG",
+    parentElement,
+    getAttribute: (key) => attrs[key] ?? null,
+    getBoundingClientRect: () => ({ width: 20, height: 20, right: 20 }),
+  });
+  const hidden = node({ "aria-hidden": "true" });
+  const shown = node({ "aria-hidden": "false" });
+  const images = [node({}, hidden), node({}, node({}, hidden)), node({}, shown)];
+  globalThis.getComputedStyle = n => ({ visibility: n === shown ? "hidden" : "visible" });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: (selector) => selector === "img" ? images : [] },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.strictEqual(require(probePath)().imgNoAlt, 1);
 });

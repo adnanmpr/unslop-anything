@@ -133,29 +133,6 @@ async function mcp(request, env) {
   }
 }
 
-async function relayVideo(request, env) {
-  const file = await env.ASSETS.fetch(request)
-  if (file.status !== 200) return file
-  const headers = new Headers(file.headers)
-  headers.set('accept-ranges', 'bytes')
-  const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get('range') ?? '')
-  if (request.method !== 'GET' || !range || !(range[1] || range[2]) || request.headers.has('if-range')) {
-    return new Response(file.body, { headers })
-  }
-  const clip = await file.arrayBuffer()
-  const size = clip.byteLength
-  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
-  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
-  headers.delete('content-length')
-  if (start > end || start >= size) {
-    headers.set('content-range', `bytes */${size}`)
-    return new Response(null, { status: 416, headers })
-  }
-  headers.set('content-range', `bytes ${start}-${end}/${size}`)
-  headers.set('content-length', String(end - start + 1))
-  return new Response(clip.slice(start, end + 1), { status: 206, headers })
-}
-
 async function page(request, env) {
   const url = new URL(request.url)
   const asked = url.pathname.endsWith('/index.md')
@@ -207,7 +184,6 @@ export default {
     if (pathname === '/mcp') response = await mcp(request, env)
     else if (!reading) response = new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
     else if (pathname === '/.well-known/search') response = await find(request, env)
-    else if (pathname === '/relay/dispatch.mp4') response = await relayVideo(request, env)
     else response = await page(request, env)
     response = new Response(request.method === 'HEAD' ? null : response.body, response)
     for (const [key, value] of Object.entries(security)) response.headers.set(key, value)
