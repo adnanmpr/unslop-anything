@@ -276,7 +276,7 @@ Sample verdicts. Yours may be worse.
 
 ## Sponsors
 
-<p align="center">Made in Türkiye 🇹🇷 by <a href="https://github.com/erkamyaman">erKam Yaman</a>, who also made <a href="https://github.com/erkamyaman/rust-anything">Rust Anything</a>, <a href="https://github.com/erkamyaman/safe-anything">safe-anything</a> and <a href="https://github.com/erkamyaman/blood-native">Blood Native</a>.</p>
+<p align="center">Made in Türkiye 🇹🇷 by <a href="https://github.com/erkamyaman">erKam Yaman</a>, who also made <a href="https://github.com/erkamyaman/rust-anything">Rust Anything</a>, <a href="https://github.com/erkamyaman/safe-anything">safe-anything</a>, <a href="https://github.com/erkamyaman/sleepytoken">sleepytoken</a> and <a href="https://github.com/erkamyaman/blood-native">Blood Native</a>.</p>
 
 <p align="center">
   <a href="https://github.com/erkamyaman/unslop-anything">unslop-anything</a> is free and open source. If it saved you a redesign, please consider sponsoring it.<br>

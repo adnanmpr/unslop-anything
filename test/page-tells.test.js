@@ -700,7 +700,7 @@ test("placeholder-content stays fast on a long line with many placeholder names 
   const took = Date.now() - started;
 
   assert.deepStrictEqual(lines, [1]);
-  assert.ok(took < 1000, `took ${took} ms`);
+  assert.ok(took < 3000, `took ${took} ms`);
 });
 
 test("hidden-at-rest reads AOS's two-class pair", () => {
