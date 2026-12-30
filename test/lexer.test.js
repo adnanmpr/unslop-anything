@@ -215,7 +215,7 @@ test("hostile input stays fast", () => {
     "blankComments style line comments": ['h.blankComments("<style>" + "a // c\\n".repeat(n) + "</style>", "web")', 200000],
     "containsNestedTag unclosed <a": ['h.containsNestedTag("<a ".repeat(n), 0, "x", ["y"])', 40000],
     "containsNestedTag comparisons": ['h.containsNestedTag("a < b && ".repeat(n), 0, "x", ["y"])', 20000],
-    "containsNestedTag nested expressions": ['h.containsNestedTag("{<a b={".repeat(n) + "}>".repeat(n), 0, "x", ["y"], undefined, true)', 20000],
+    "containsNestedTag nested expressions": ['h.containsNestedTag("{<a b={".repeat(n) + "}>".repeat(n), 0, "x", ["y"], undefined, undefined, true)', 20000],
     "containingTagName unclosed <a": ['h.containingTagName("<a ".repeat(n), n * 3)', 40000],
     "flutterColors unclosed": ['h.flutterColors("Color.fromARGB(".repeat(n))', 20000],
     "bindingRegion nested declarations": ['h.bindingRegion("{ const g = 2; ".repeat(n), "g")', 20000],

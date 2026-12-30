@@ -70,6 +70,20 @@ test("slop-gradient ignores a custom property named for a background (issue #188
   assert.deepStrictEqual(linesFor("slop-gradient", 'const g = "linear-gradient(90deg,#8b5cf6,#6366f1)";', "a.tsx"), [1]);
 });
 
+test("slop-gradient follows a custom property to the gradient or the stop it holds", () => {
+  const lines = (src, file = "a.css") => linesFor("slop-gradient", src, file);
+  const root = ":root { --primary: 262 83% 58%; --accent: #ec4899; --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), var(--accent)); }\n";
+  assert.deepStrictEqual(lines(root + ".btn { background: var(--gradient-primary); }\n"), [2]);
+  assert.deepStrictEqual(lines(root + ".hero {\n  background-image: var(--gradient-primary), url(noise.png);\n}\n"), [3]);
+  assert.deepStrictEqual(lines(root + ".hero { background: linear-gradient(90deg, hsl(var(--primary)), white); }\n"), [2]);
+  assert.deepStrictEqual(lines("<style>\n:root { --hero: linear-gradient(90deg, #8b5cf6, #ec4899); }\n</style>\n<div style=\"background: var(--hero)\"></div>\n", "a.html"), [4]);
+  assert.deepStrictEqual(lines(":root { --brand-fade: var(--hero); --hero: linear-gradient(90deg, #8b5cf6, #ec4899); }\n.a { border-image: var(--brand-fade) 1; }\n"), [2]);
+  assert.deepStrictEqual(lines(root), []);
+  assert.deepStrictEqual(lines(":root { --primary: 215 85% 45%; --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), #0ea5e9); }\n.btn { background: var(--gradient-primary); }\n"), []);
+  assert.deepStrictEqual(lines(":root { --primary: #7c3aed; }\n.btn { background: var(--primary); }\n"), []);
+  assert.deepStrictEqual(lines(root + ".btn { background: var(--gradient-hero); color: var(--gradient-primary); }\n"), []);
+});
+
 test("status-dot in CSS reports the width line and honours an ignore comment", () => {
   const css = ".dot {\n  color: red;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n}\n";
   assert.deepStrictEqual(linesFor("status-dot", css, "a.css"), [3]);
@@ -263,6 +277,7 @@ const hostile = [
   ["glass-everywhere", "swift", repeat('"a"', 600000) + repeat("Material.thin ", 140000)],
   ["reduced-motion", "js", repeat("'a\\", 150000)],
   ["decorative-pulse", "css", repeat("@apply ", 300000), "app.css"],
+  ["decorative-pulse", "css", ".badge { animation: rise 1s; ".repeat(5000) + "}".repeat(5000), "app.scss"],
   ["reduced-motion", "css", repeat("@apply ", 300000), "app.css"],
   ["focus-removed", "css", repeat("@apply ", 300000), "app.css"],
   ["heavy-weight", "css", repeat("@apply ", 300000), "app.css"],
@@ -300,6 +315,7 @@ const hostile = [
   ["unvirtualized-list", "kotlin", repeat("Column(Modifier.verticalScroll(s)) {", 200000)],
   ["placeholder-label", "js", repeat("<input placeholder=", 200000)],
   ["nested-cards", "js", repeat("<Card ", 200000)],
+  ["nested-cards", "js", repeat("<div className=\"absolute z-10 rounded-md border shadow-sm\">", 300000)],
   ["nested-cards", "kotlin", repeat("Card {", 200000)],
   ["nested-cards", "swift", repeat("GroupBox(", 20000)],
   ["nested-cards", "swift", repeat("GroupBox { GroupBox {} }\n", 25000)],
@@ -341,6 +357,10 @@ const hostile = [
   ["reduced-motion", "css", repeat("a ", 300000)],
   ["decorative-blob", "css", repeat("a ", 300000)],
   ["decorative-pulse", "css", repeat("a ", 100000)],
+  ["hidden-at-rest", "css", ".reveal { opacity: 0; ".repeat(5000) + "}".repeat(5000), "app.scss"],
+  ["decorative-pulse", "js", repeat("{loading && <b \"animate-pulse\" ", 300000)],
+  ["decorative-pulse", "web", repeat("<b v-if=\"loading\" \"animate-pulse\" ", 300000), "a.vue"],
+  ["decorative-pulse", "js", repeat("<A fallback={<b \"animate-pulse\" ", 300000)],
   ["placeholder-label", "web", repeat("<mat-form-field>", 200000)],
   ["placeholder-label", "js", repeat("<FormItem>", 200000)],
   ["fixed-text-size", "swift", repeat(".dynamicTypeSize((", 200000)],
@@ -387,9 +407,11 @@ const hostile = [
   ["staccato-slogan", "js", repeat("<h1>PLAN.<b>  <b> ", 300000)],
   ["count-up", "js", repeat("useCountUp(", 300000)],
   ["count-up", "js", repeat("new CountUp(", 300000)],
+  ["count-up", "js", repeat("setCount(Math.floor(a*b));setTimeout(/1000/1000/1000", 300000)],
   ["off-grid-spacing", "js", repeat(" mt-[13.", 300000)],
   ["off-grid-spacing", "js", " md:mt-[" + repeat("9", 900000) + "." + repeat("9", 900000) + "p"],
   ["glow-shadow", "js", repeat('shadow-primar shadow-destructiv ', 300000)],
+  ["glow-shadow", "css", ":root{--a: " + repeat("0 0 1px #111, ", 100000) + "}" + repeat(".a{box-shadow:" + repeat("var(--a) ", 1300) + "}", 300000)],
   ["img-no-alt", "js", repeat('<CldImageX <LazyLoadImag ', 300000)],
   ["placeholder-content", "js", repeat("robohash.or avatar.vercel.s boringavatars.co ", 300000)],
   ["em-dash", "js", repeat('>{{ "a \u2014', 300000)],
@@ -415,6 +437,8 @@ const hostile = [
   ["count-up", "js", repeat('<CountTo :start-val="', 300000)],
   ["count-up", "js", '<count-to :startVal="' + repeat(" ", 300000)],
   ["edge-stripe", "js", '"' + repeat("card border-start border-4 border-primary ", 300000)],
+  ["edge-stripe", "js", '"' + repeat("border-l-4 ", 300000)],
+  ["edge-stripe", "js", '"' + repeat("border-l-[", 300000) + '"'],
   ["edge-stripe", "js", repeat('"border-start border-4 border-primary card" ', 100000)],
   ["edge-stripe", "js", repeat('<Box borderLeft="4px solid" ', 300000)],
   ["edge-stripe", "js", "<Box " + repeat('borderLeft="4px solid" borderColor="purple.500" ', 100000)],
@@ -439,12 +463,14 @@ const hostile = [
   ["static-badge", "js", '<Badge>{"' + repeat(' ', 300000)],
   ["img-no-alt", "js", repeat('from "expo-imag <Image source={x} ', 150000)],
   ["template-punctuation", "web", repeat("a →</v-btn </el-butto ", 300000)],
+  ["template-punctuation", "js", "<ArrowRight /><a>Go" + " ".repeat(300000)],
   ["off-grid-spacing", "js", "mt-[" + "9".repeat(300000)],
   ["off-grid-spacing", "js", repeat("mt-[0.9 p-[.5r ", 300000)],
   ["drawer-nav", "js", repeat("import { HiMenu } fro ", 300000)],
   ["placeholder-label", "js", repeat("import { TextInput ", 300000)],
   ["placeholder-label", "js", repeat("import { TextInput } from \"@mantine/cor <TextInput placeholder=\"a\" ", 100000)],
   ["animate-layout", "js", repeat("animate={{ ", 300000)],
+  ["animate-layout", "css", `transition: width ${repeat("1", 300000)};`],
   ["animate-layout", "js", repeat("<motion.div initial={{ opacity: 0 }} variants={{ a: { y: 1 } }}>", 300000)],
   ["icon-tile", "js", repeat("<ThemeIcon ", 300000)],
   ["icon-tile", "js", repeat("<ThemeIcon size={ ", 300000)],
@@ -470,7 +496,10 @@ const hostile = [
   ["emoji-icon", "js", repeat("icon={", 300000)],
   ["heavy-weight", "js", repeat("fontWeight: 95", 300000)],
   ["hover-scale", "js", repeat("hover:scale-[1", 300000)],
+  ["hover-scale", "js", repeat('<motion.div whileHover="a" variants={', 300000)],
+  ["hover-scale", "js", repeat('"&:hover": { scale: 1, ', 300000)],
   ["fixed-text-size", "js", repeat("text-size-adjust: ", 300000)],
+  ["fixed-text-size", "js", repeat('{ color: "red", fontSize: "12px" },\n', 1500000)],
   ["vague-button", "js", repeat(">{\"Submit", 300000)],
   ["decorative-blob", "js", repeat("blur-[1.", 300000)],
   ["focus-removed", "js", repeat("outline=\"", 300000)],
@@ -483,12 +512,14 @@ const hostile = [
   ["zoom-disabled", "js", repeat("maximumScale: \"0.", 300000)],
   ["reduced-motion", "web", repeat("animation-name: \"", 300000), "a.css"],
   ["img-no-alt", "web", repeat("<img :alt=\" ", 300000), "a.vue"],
+  ["img-no-alt", "js", repeat('<img src="a.png" />\n', 300000)],
   ["rtl-physical", "web", "<html dir=\"rtl\">" + repeat(":style='{ a: 1 ", 300000), "a.vue"],
   ["transition-all", "js", "transition=" + " ".repeat(150000) + "{" + " ".repeat(150000)],
   ["transition-all", "css", repeat("transition: all 0s; ", 300000)],
   ["transition-all", "css", repeat("transition: all 0s ", 300000)],
   ["transition-all", "css", repeat("transition: 0s; ", 300000)],
   ["transition-all", "css", repeat("transition: 0s, ", 300000)],
+  ["transition-all", "css", repeat("@include transition(", 300000)],
   ["transition-all", "css", `${repeat("transition: all 0s; ", 300000)}transition-duration: 0s;`],
   ["static-badge", "js", repeat("<Badge value=\"New ", 300000)],
   ["focus-removed", "js", "\"" + repeat("focus-visible:outline-x ", 300000)],
@@ -498,6 +529,7 @@ const hostile = [
   ["narrated-ui", "js", "<p>" + repeat("this modal ", 300000)],
   ["heavy-weight", "web", repeat("@apply font-[9", 300000), "a.css"],
   ["animate-layout", "js", "transition=" + " ".repeat(150000) + "{" + " ".repeat(150000)],
+  ["animate-layout", "js", repeat("transition-[", 300000)],
   ["slop-gradient", "js", repeat("<Box bgGradient={\"to-r\" ", 300000)],
   ["placeholder-content", "js", repeat("<img src=\"/placeholder.webp?a\" >", 300000)],
   ["unverified-claim", "js", "<p>" + repeat("5/5 ", 300000)],
@@ -506,6 +538,7 @@ const hostile = [
   ["default-accent", "css", ":root { --a: var(--b); --b: var(--a) var(--a) var(--a); }\n" + repeat(".btn{background:var(--a)} ", 300000)],
   ["default-accent", "js", repeat("<button \"bg-indigo-600 ", 300000)],
   ["default-accent", "js", repeat("primary: \"#4f46e", 300000)],
+  ["default-accent", "web", repeat("<input class=\"bg-indigo-600\" ", 300000)],
   ["default-accent", "web", repeat("<meta name=\"theme-color\" content=\"#4f46e", 300000)],
   ["token-sprawl", "css", repeat("border-radius: 1px ", 300000)],
   ["token-sprawl", "css", repeat("@font-face { font-weight: 1; ", 300000)],
@@ -519,6 +552,9 @@ const hostile = [
   ["template-theme", "js", "src=" + " ".repeat(150000) + "{" + " ".repeat(150000)],
   ["decorative-blob", "js", repeat("<div className=\"absolute rounded-full blur-3xl bg-[oklch(", 300000)],
   ["default-lucide", "js", repeat("<svg onClick={() => a} className={\"lucide lucide-zap", 300000)],
+  ["default-lucide", "js", repeat("import { ", 300000)],
+  ["default-font", "js", repeat("import { ", 300000)],
+  ["sparkle-icon", "js", repeat("import { ", 300000)],
   ["welcome-back", "js", repeat("\"Bentornato, \" + ", 300000)],
   ["token-sprawl", "css", repeat("a { font-weight: 750 ! ", 300000)],
   ["unverified-claim", "js", "<p>" + repeat("1.1 times ", 300000)],
@@ -980,6 +1016,84 @@ test("edge-stripe stays quiet on quotes, cells, focus and active states, rails, 
   for (const [src, file] of no) assert.ok(!flags("edge-stripe", src, file), src);
 });
 
+test("edge-stripe leaves a loading spinner alone", () => {
+  for(const [src, file] of [
+    [".loader {\n  border: 16px solid #f3f3f3;\n  border-top: 16px solid #3498db;\n  border-radius: 50%;\n  width: 120px;\n  height: 120px;\n  animation: spin 2s linear infinite;\n}\n", "loader.css"],
+    ["const Loader = styled.div`\n  border: 4px solid #eee;\n  border-top: 4px solid #6366f1;\n  border-radius: 100%;\n  animation: ${spin} 1s linear infinite;\n`;\n", "Loader.tsx"],
+    ['<div style="border: 4px solid #eee; border-top: 4px solid #3498db; border-radius: 50%; width: 32px; height: 32px"></div>', "index.html"],
+    ['<div style={{ border: "4px solid #eee", borderTop: "4px solid #3498db", borderRadius: "50%", width: 32, height: 32 }} />', "Loader.tsx"],
+    ['<div className="h-12 w-12 animate-spin rounded-full border-t-4 border-blue-500" />', "Loader.tsx"],
+    [".loader { @apply h-8 w-8 animate-spin rounded-full border-b-4 border-indigo-600; }\n", "app.css"],
+    ['<Box borderTop="4px solid" borderColor="blue.500" borderRadius="full" boxSize="40px" animation="spin 1s linear infinite" />', "Loader.tsx"],
+  ]) {
+    assert.ok(!flags("edge-stripe", src, file), src);
+  }
+
+  for(const [src, file] of [
+    [".plan { border-top: 4px solid #3498db; border-radius: 50px; }\n", "plan.css"],
+    [".plan { border-left: 4px solid #3498db; border-radius: 999px; padding: 8px 16px; background: #fff; }\n", "plan.css"],
+    ['<div className="rounded-2xl border-t-4 border-blue-500">Pro</div>', "Plan.tsx"],
+    ['<div className="rounded-full border-l-4 border-blue-500 bg-blue-50 px-4">Pro</div>', "Plan.tsx"],
+  ]) {
+    assert.ok(flags("edge-stripe", src, file), src);
+  }
+});
+
+test("edge-stripe leaves a raised button and an underlined field in a stylesheet alone, as in markup", () => {
+  const raised = "border-radius: 8px; border-bottom: 4px solid #1d4ed8;";
+  for(const [src, file] of [
+    [`.btn { padding: 12px 24px; background: #3b82f6; ${raised} }\n`, "app.css"],
+    [`button { ${raised} }\n`, "app.css"],
+    [`.hero .cta-button.large { ${raised} }\n`, "app.css"],
+    [`.primaryBtn, .btn-ghost { ${raised} }\n`, "Button.module.css"],
+    [`.btn {\n  color: #fff;\n  &-primary { ${raised} }\n}\n`, "app.scss"],
+    [`input[type="email"], form textarea, .field select { padding: 12px; background: #eee; border-bottom: 3px solid #1d4ed8; }\n`, "app.css"],
+    [".btn { @apply rounded-lg border-b-4 border-blue-700 px-4; }\n", "app.css"],
+    [`const Go = styled.button\`${raised}\`;\n`, "Go.tsx"],
+    ['const s = StyleSheet.create({ button: { borderBottomWidth: 4, borderBottomColor: "#1d4ed8", borderRadius: 12 } });\n', "Go.tsx"],
+    [`.button { border-radius: 8px; position: relative; }\n.button::after { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #1d4ed8; }\n`, "app.css"],
+  ]) {
+    assert.ok(!flags("edge-stripe", src, file), src);
+  }
+
+  for(const src of [
+    `.btn-row .plan { ${raised} }\n`,
+    `.btn, .plan { ${raised} }\n`,
+    `.buttonless { ${raised} }\n`,
+    `button.open + .panel { ${raised} }\n`,
+    `.plan:not(.btn) { ${raised} }\n`,
+    `.grid a { ${raised} }\n`,
+  ]) {
+    assert.ok(flags("edge-stripe", src, "app.css"), src);
+  }
+});
+
+test("edge-stripe leaves the brand bar of a page header, a footer or the body alone", () => {
+  const bar = "border-top: 6px solid #0b6; padding: 24px; background: #111;";
+  for(const [src, file] of [
+    ['<footer className="border-t-4 border-indigo-600 bg-gray-900 px-4 py-8">Contact</footer>', "Footer.tsx"],
+    ['<body class="border-t-4 border-indigo-600 bg-white p-4">', "index.html"],
+    [`<header style="${bar.replace("top", "bottom")}">Docs</header>`, "index.html"],
+    ['<footer style={{ borderTop: "6px solid #0b6", padding: 24, background: "#111" }}>Contact</footer>', "Footer.tsx"],
+    [`footer { ${bar} }\n`, "app.css"],
+    [`.site-footer, #footer { ${bar} }\n`, "app.css"],
+    ["body { @apply border-t-4 border-indigo-600 bg-white p-4; }\n", "app.css"],
+    [`const Footer = styled.footer\`${bar}\`;\n`, "Footer.tsx"],
+  ]) {
+    assert.ok(!flags("edge-stripe", src, file), src);
+  }
+
+  for(const [src, file] of [
+    ['<header className="rounded-t-xl border-t-4 border-indigo-600 bg-white p-4">Pro</header>', "Plan.tsx"],
+    ['<main className="border-l-4 border-indigo-600 bg-white p-4">Pro</main>', "Plan.tsx"],
+    [`footer .plan { ${bar} }\n`, "app.css"],
+    [`.card-header { ${bar} }\n`, "app.css"],
+    [`.header { ${bar} border-radius: 12px; }\n`, "app.css"],
+  ]) {
+    assert.ok(flags("edge-stripe", src, file), src);
+  }
+});
+
 test("narrated-ui reads an escaped apostrophe or one written as an HTML entity", () => {
   const lines = (src, file = "pricing.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "narrated-ui").map((f) => f.line);
   assert.deepStrictEqual(lines("<p>Below, you&apos;ll find our pricing.</p>\n"), [1]);
@@ -1207,6 +1321,76 @@ test("static-badge flags a New, Beta or Hot badge that renders whatever the stat
   ]) assert.ok(!flags("static-badge", src, file), src);
 });
 
+test("static-badge knows the badge, tag and ribbon of the other component libraries", () => {
+  for (const [src, file] of [
+    ['<p-tag value="New" />', "nav.component.html"],
+    ['<p-badge value="New" />', "nav.component.html"],
+    ["<nz-tag>Beta</nz-tag>", "nav.component.html"],
+    ['<nz-ribbon nzText="Popular"><nz-card /></nz-ribbon>', "plan.component.html"],
+    ["<span hlmBadge>New</span>", "nav.component.html"],
+    ["<span tuiBadge>New</span>", "nav.component.html"],
+    ["<ElTag>New</ElTag>", "Nav.vue"],
+    ['<van-tag type="primary">Hot</van-tag>', "Nav.vue"],
+    ['<n-badge value="New" />', "Nav.vue"],
+    ['<a-badge-ribbon text="Popular"><a-card /></a-badge-ribbon>', "Plan.vue"],
+    ["<wa-badge>New</wa-badge>", "index.html"],
+    ["<wa-tag>Beta</wa-tag>", "index.html"],
+    ["<cds-tag>Beta</cds-tag>", "index.html"],
+    ["<flux:badge>New</flux:badge>", "nav.blade.php"],
+    ['<Badge.Ribbon text="Most popular"><Card /></Badge.Ribbon>', "Plan.tsx"],
+    ["<Tag.Root><Tag.Label>New</Tag.Label></Tag.Root>", "Nav.tsx"],
+  ]) assert.ok(flags("static-badge", src, file), src);
+
+  for (const [src, file] of [
+    ['<p-tag [value]="status" />', "order.component.html"],
+    ['<p-tag value="Paid" severity="success" />', "order.component.html"],
+    ['<p-tag *ngIf="feature.isNew" value="New" />', "nav.component.html"],
+    ['<Badge.Ribbon text={plan.label}><Card /></Badge.Ribbon>', "Plan.tsx"],
+    ["<MetaTag>New</MetaTag>", "Head.tsx"],
+    ['<md-filter-chip label="New"></md-filter-chip>', "filters.html"],
+  ]) assert.ok(!flags("static-badge", src, file), src);
+});
+
+test("static-badge leaves a chip alone that people tap, such as a filter or a topic link", () => {
+  for (const [src, file] of [
+    ['<Chip label="New" onClick={() => setFilter("new")} />', "Filters.tsx"],
+    ['<Chip selected={sort === "popular"} onPress={() => setSort("popular")}>Popular</Chip>', "Filters.tsx"],
+    ['<Chip.Group>\n  <Chip value="new">New</Chip>\n  <Chip value="popular">Popular</Chip>\n</Chip.Group>', "Filters.tsx"],
+    ['<v-chip @click="sort = \'popular\'">Popular</v-chip>', "Filters.vue"],
+    ['<v-chip-group v-model="sort">\n  <v-chip value="new">New</v-chip>\n</v-chip-group>', "Filters.vue"],
+    ['<ion-chip (click)="filter(\'popular\')">Popular</ion-chip>', "filters.component.html"],
+    ['<Tag href="/topics/ai">AI</Tag>', "Post.tsx"],
+    ['<Tag closable onClose={clear}>Beta</Tag>', "Filters.tsx"],
+  ]) assert.ok(!flags("static-badge", src, file), src);
+
+  for (const [src, file] of [
+    ['<Chip color="primary" size="small">Popular</Chip>', "Plan.tsx"],
+    ['<Badge href="/changelog">New</Badge>', "Nav.tsx"],
+    ['<v-badge value="New"><BellIcon /></v-badge>', "Nav.vue"],
+  ]) assert.ok(flags("static-badge", src, file), src);
+});
+
+test("static-badge leaves a badge alone that an if, a switch case or a <Show> turns off", () => {
+  for (const [src, file] of [
+    ['function StatusBadge({ status }) {\n  switch(status) {\n    case "new":\n      return <Badge>New</Badge>;\n    default:\n      return <Badge>Paid</Badge>;\n  }\n}\n', "StatusBadge.tsx"],
+    ['function StatusBadge({ status }) {\n  if (status === "new") return <Badge>New</Badge>;\n  return <Badge>Paid</Badge>;\n}\n', "StatusBadge.tsx"],
+    ['function StatusBadge({ order }) {\n  if (isFresh(order.date)) {\n    return (\n      <Badge>New</Badge>\n    );\n  }\n\n  return null;\n}\n', "StatusBadge.tsx"],
+    ["function NewBadge({ product }) {\n  if (!product.isNew) {\n    return null;\n  }\n\n  return <Badge>New</Badge>;\n}\n", "NewBadge.tsx"],
+    ["let badge = null;\nif (plan.popular) {\n  badge = <Chip label=\"Popular\" />;\n}\n", "Plan.tsx"],
+    ["if (item.isNew) badges.push(<Badge key=\"new\">New</Badge>);\n", "badges.tsx"],
+    ["<Show when={count() > 0}>\n  <Badge>New</Badge>\n</Show>\n", "Inbox.tsx"],
+    ['@switch (order.status) {\n  @case ("new") {\n    <span class="badge">New</span>\n  }\n}\n', "order.component.html"],
+    ['<div [ngSwitch]="status">\n  <span class="badge" *ngSwitchCase="\'new\'">New</span>\n</div>\n', "order.component.html"],
+  ]) assert.ok(!flags("static-badge", src, file), src);
+
+  for (const [src, line] of [
+    ["function Nav() {\n  return <Badge>New</Badge>;\n}\n", 2],
+    ["function Orders({ order }) {\n  if (!order) {\n    return null;\n  }\n\n  return (\n    <div>\n      <h3>Orders</h3>\n      <Badge>New</Badge>\n    </div>\n  );\n}\n", 9],
+    ["function Nav() {\n  const open = () => {\n    if (ready) show();\n  };\n\n  return <Badge onHover={open}>New</Badge>;\n}\n", 6],
+    ["<Show when={ready()}>\n  <p>Ready</p>\n</Show>\n<Badge>New</Badge>\n", 4],
+  ]) assert.deepStrictEqual(linesFor("static-badge", src, "Nav.tsx"), [line], src);
+});
+
 test("decorative-numbering flags 01 and 02 labels on feature cards, not real steps", () => {
   assert.deepStrictEqual(linesFor("decorative-numbering", '<div><span className="font-mono">01</span><h3>Fast</h3></div>\n<div><span className="font-mono">02.</span><h3>Private</h3></div>\n', "Features.tsx"), [1, 2]);
   // a single slash or parentheses around the number, /01 and (01)
@@ -1234,6 +1418,65 @@ test("decorative-numbering flags 01 and 02 labels on feature cards, not real ste
     ["<select><option>01</option><option>02</option></select>", "Expiry.tsx"],
     ["<p>01</p><p>02</p>", "Grid.tsx"],
   ]) assert.ok(!flags("decorative-numbering", src, file), src);
+});
+
+test("decorative-numbering reads an Angular @for loop, a Blade @foreach and 0{{ i + 1 }}", () => {
+  const card = (number) => `  <span>${number}</span>\n  <h3>{{ item.title }}</h3>\n`;
+  for(const [src, file] of [
+    [`@for (item of features; track item.id; let i = $index) {\n${card("0{{ i + 1 }}")}}\n`, "features.component.html"],
+    [`@for (item of features; track item.id) {\n${card("0{{ $index + 1 }}")}}\n`, "features.component.html"],
+    [`@for (item of features(); track item.id) {\n${card("{{ ($index + 1).toString().padStart(2, '0') }}")}}\n`, "features.component.html"],
+    [`@for (item of features; track $index) {\n${card("{{ $index + 1 | number: '2.0-0' }}")}}\n`, "features.component.html"],
+    [`<div v-for="(item, i) in features">\n${card("0{{ i + 1 }}")}</div>\n`, "Features.vue"],
+    [`@foreach ($features as $item)\n${card("0{{ $loop->iteration }}")}@endforeach\n`, "features.blade.php"],
+    [`@foreach ($page->features as $i => $item)\n${card("{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}")}@endforeach\n`, "features.blade.php"],
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, file), [2], src);
+  }
+
+  for(const [src, file] of [
+    [`@for (step of steps; track step.id) {\n${card("0{{ $index + 1 }}")}}\n`, "setup.component.html"],
+    [`@for (item of tracks; track item.id) {\n${card("0{{ $index + 1 }}")}}\n`, "album.component.html"],
+    [`@for (item of features; track item.id) {\n${card("{{ $index + 1 | number }}")}}\n`, "features.component.html"],
+    [`@foreach ($chapters as $item)\n${card("0{{ $loop->iteration }}")}@endforeach\n`, "book.blade.php"],
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, file), [], src);
+  }
+});
+
+test("decorative-numbering reads 01 and 02 kept in the data and shown above a title", () => {
+  const data = (name, key, [a, b] = ["01", "02"]) => `const ${name} = [\n  { ${key}: "${a}", title: "Fast builds" },\n  { ${key}: "${b}", title: "Small bundles" },\n];\n`;
+  for(const [src, file] of [
+    [`${data("features", "number")}export const Features = () => features.map((feature) => (\n  <div key={feature.title}>\n    <span>{feature.number}</span>\n    <h3>{feature.title}</h3>\n  </div>\n));\n`, "Features.tsx"],
+    [`${data("services", "num")}export const Services = () => services.map(({ num, title }) => (\n  <div key={title}>\n    <p className="font-mono">{num}</p>\n    <h3>{title}</h3>\n  </div>\n));\n`, "Services.tsx"],
+    [`${data("values", "index")}</script>\n<template>\n  <div v-for="value in values"><span>{{ value.index }}</span><h3>{{ value.title }}</h3></div>\n</template>\n`, "Values.vue"],
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, file), [7], src);
+  }
+
+  const list = (name) => `${name}.map((item) => (\n  <div key={item.title}>\n    <span>{item.number}</span>\n    <h3>{item.title}</h3>\n  </div>\n));\n`;
+  for(const src of [
+    data("phases", "number") + list("phases"),
+    data("months", "number") + list("months"),
+    data("players", "number", ["07", "09"]) + list("players"),
+    data("features", "id") + list("features"),
+    `const orders = [{ number: "A-17", title: "Lamp" }];\n${list("orders")}`,
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, "List.tsx"), [], src);
+  }
+});
+
+test("decorative-numbering leaves a list in a real order alone, such as tracks, days or bookingSteps", () => {
+  const list = (name) => `export const List = () => ${name}.map((item, i) => (\n  <div key={item.id}>\n    <span>{String(i + 1).padStart(2, "0")}</span>\n    <h3>{item.title}</h3>\n  </div>\n));\n`;
+  for(const name of ["album.tracks", "songs", "playlist", "queue", "days", "trip.weeks", "standings", "exercises", "bookingSteps"]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", list(name), "List.tsx"), [], name);
+  }
+
+  assert.deepStrictEqual(linesFor("decorative-numbering", '<div v-for="(track, i) in album.tracks">\n  <span>{{ String(i + 1).padStart(2, "0") }}</span>\n  <h3>{{ track.title }}</h3>\n</div>\n', "Album.vue"), []);
+
+  for(const name of ["features", "services", "trackers", "holidays"]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", list(name), "List.tsx"), [3], name);
+  }
 });
 
 test("the copy rules read a form field's helperText, labelText and errorText", () => {
@@ -1507,6 +1750,32 @@ test("heavy-weight flags SwiftUI .weight(.black), UIKit UIFont.Weight.black, and
   ]) assert.ok(!flags("heavy-weight", src, file), src);
 });
 
+test("heavy-weight reads a black weight that the font name carries", () => {
+  for(const [src, file] of [
+    ['<Text style={{ fontFamily: "Inter_900Black", fontSize: 40 }}>Orders</Text>', "Orders.tsx"],
+    ["const s = StyleSheet.create({ title: { fontFamily: 'Poppins-Black' } });", "Orders.tsx"],
+    ['const s = StyleSheet.create({ title: { fontFamily: "Inter_900Black_Italic" } });', "Orders.tsx"],
+    ['Text("Orders").font(.custom("Inter-Black", size: 40))', "Orders.swift"],
+    ['label.font = UIFont(name: "Avenir-BlackOblique", size: 34)', "Orders.swift"],
+    ['<TextView android:fontFamily="sans-serif-black" />', "title.xml"],
+    ['<TextView android:fontFamily="@font/inter_black" />', "title.xml"],
+  ]) {
+    assert.ok(flags("heavy-weight", src, file), src);
+  }
+
+  for(const [src, file] of [
+    ['<Text style={{ fontFamily: "Inter_800ExtraBold" }}>Orders</Text>', "Orders.tsx"],
+    ['const [loaded] = useFonts({ Inter_900Black, "Inter-Black": require("./assets/Inter-Black.otf") });', "App.tsx"],
+    ['<Text style={{ fontFamily: "Blackletter" }}>Orders</Text>', "Orders.tsx"],
+    ['<Text style={{ fontFamily: "Inter_900Black" }}>Acme</Text>', "Logo.tsx"],
+    ['Text("Orders").font(.custom("Inter-Bold", size: 40))', "Orders.swift"],
+    ['enum InterFont: String { case black = "Inter-Black" }', "Fonts.swift"],
+    ['<TextView android:fontFamily="sans-serif-medium" />', "title.xml"],
+  ]) {
+    assert.ok(!flags("heavy-weight", src, file), src);
+  }
+});
+
 test("heavy-weight flags a 900 weight passed as a component prop or arbitrary class (issue #1311)", () => {
   for (const [src, file] of [
     ['<Heading fontWeight="black">Orders</Heading>', "Orders.tsx"],
@@ -1609,6 +1878,48 @@ test("count-up flags numbers that tick up from zero on load, not live changes", 
   }
 });
 
+test("count-up leaves a number that moves from its last value alone", () => {
+  const shown = "const shown = useTransform(spring, (v) => Math.round(v).toLocaleString());\n";
+  for(const src of [
+    "<NumberTicker value={total} startValue={previous} />",
+    'import { AnimatedCounter } from "react-animated-counter";\n<AnimatedCounter value={balance} />;',
+    `const spring = useSpring(value, { damping: 15 });\n${shown}useEffect(() => { spring.set(value); }, [value]);`,
+    `const raw = useMotionValue<number>(props.total);\nconst spring = useSpring(raw);\n${shown}useEffect(() => raw.set(props.total));`,
+    `const spring = useMotionValue(value);\n${shown}useEffect(() => { animate(spring, value, { duration: 1 }); }, [value]);`,
+  ]) {
+    assert.ok(!flags("count-up", src, "Stats.tsx"), src);
+  }
+
+  for(const src of [
+    "<NumberTicker value={total} startValue={0} />",
+    'import { AnimatedCounter } from "./animated-counter";\n<AnimatedCounter value={balance} />;',
+    `const spring = useSpring(0);\n${shown}useEffect(() => { spring.set(value); }, [value]);`,
+    `const raw = useMotionValue(0);\nconst spring = useSpring(raw);\n${shown}useEffect(() => raw.set(value));`,
+    `const spring = useMotionValue(from);\n${shown}useEffect(() => { animate(spring, to, { duration: 1 }); }, []);`,
+  ]) {
+    assert.ok(flags("count-up", src, "Stats.tsx"), src);
+  }
+});
+
+test("count-up leaves a Motion tween that drives a progress, a style or the scroll position alone", () => {
+  for(const src of [
+    "animate(0, 1, { duration: 0.6, onUpdate: (t) => setPath(mix(t)) });",
+    "animate(0, -width, { onUpdate: (v) => setOffset(v) });",
+    "animate(0, 100, { onUpdate: (v) => { bar.style.width = `${v}%`; } });",
+    "animate(0, offset, { onUpdate: (v) => window.scrollTo(0, v) });",
+  ]) {
+    assert.ok(!flags("count-up", src, "Stats.tsx"), src);
+  }
+
+  for(const src of [
+    "animate(0, 100, { onUpdate: (v) => setPercent(Math.round(v)) });",
+    "animate(0, 1200, { onUpdate(v) { node.textContent = v.toFixed(0); node.style.opacity = 1; } });",
+    "animate(0, 10, { onUpdate: (v) => setShown(v) });\nbar.style.width = 0;",
+  ]) {
+    assert.ok(flags("count-up", src, "Stats.tsx"), src);
+  }
+});
+
 test("count-up flags a GSAP or anime.js tween of the text up from zero", () => {
   for (const src of [
     'gsap.from(".stat", { textContent: 0, duration: 2, snap: { textContent: 1 }, stagger: 0.2 });',
@@ -1628,6 +1939,42 @@ test("count-up flags a GSAP or anime.js tween of the text up from zero", () => {
     "const t = { textContent: [0, 1] };",
   ]) {
     assert.ok(!flags("count-up", src, "Stats.tsx"), src);
+  }
+});
+
+test("count-up reads a counter written by hand with requestAnimationFrame, setInterval or setTimeout", () => {
+  const frame = (write) => `const tick = (now) => {\n  const progress = Math.min((now - began) / 2000, 1);\n  ${write}\n  if (progress < 1) requestAnimationFrame(tick);\n};\nrequestAnimationFrame(tick);\n`;
+  for(const write of [
+    "setCount(Math.floor(progress * end));",
+    "setDisplayValue(Math.round(easeOut(progress) * target));",
+    "setCount(Math.floor(5000 * (1 - Math.pow(1 - progress, 3))));",
+    "el.textContent = Math.floor(progress * target).toLocaleString();",
+    "el.innerText = `${Math.ceil(progress * target)}+`;",
+  ]) {
+    assert.deepStrictEqual(linesFor("count-up", frame(write), "Stats.tsx"), [3], write);
+  }
+
+  assert.deepStrictEqual(linesFor("count-up", "let shown = 0;\nconst step = end / 60;\nconst timer = setInterval(() => {\n  shown += step;\n  setCount(Math.floor(shown));\n  if (shown >= end) clearInterval(timer);\n}, 16);\n", "Stats.tsx"), [5]);
+  assert.deepStrictEqual(linesFor("count-up", '<b class="stat" data-goal="900">0</b>\n<script>\nconst grow = () => {\n  const shown = +stat.innerText;\n  const step = stat.dataset.goal / 100;\n  stat.innerText = Math.ceil(shown + step);\n  setTimeout(grow, 10);\n};\n</script>\n', "a.html"), [6]);
+
+  for(const write of [
+    "setCount(Math.round(from + (to - from) * progress));",
+    "setValue(Math.round(progress * 100));",
+    "setShown(Math.floor(progress * text.length));",
+    "setAngle(Math.round(progress * turn));",
+    "el.textContent = Math.round(bytes / 1024);",
+  ]) {
+    assert.deepStrictEqual(linesFor("count-up", frame(write), "Stats.tsx"), [], write);
+  }
+
+  for(const src of [
+    "setCount(Math.round(price * amount));",
+    "setInterval(() => setCount(Math.floor((Date.now() - began) / 1000)), 1000);",
+    "let left = 60;\nsetInterval(() => {\n  left -= 1 / 60;\n  el.textContent = Math.ceil(left);\n}, 16);",
+    "let shown = previous;\nconst step = (next - previous) / 60;\nsetInterval(() => {\n  shown += step;\n  setCount(Math.floor(shown));\n}, 16);",
+    "let seconds = 0;\nsetInterval(() => {\n  seconds += 1;\n  el.textContent = Math.floor(seconds);\n}, 1000);",
+  ]) {
+    assert.deepStrictEqual(linesFor("count-up", src, "Stats.tsx"), [], src);
   }
 });
 
@@ -1723,11 +2070,16 @@ test("em-dash leaves the dash Cyrillic grammar needs alone", () => {
     ['"sale" = "Скидка 50% — только сегодня";', "ru.lproj/Localizable.strings"],
     [`<p>Скидка${" ".repeat(41)}50% — только сегодня</p>`, "Sale.tsx"],
     ["<p>Скидка&nbsp;50% — только сегодня</p>", "sale.html"],
+    ['"about" = "Acme Notes — это заметки для всей команды";', "ru.lproj/Localizable.strings"],
+    ['<resources><string name="language">%1$s — язык вашего телефона</string></resources>', "res/values-ru/strings.xml"],
+    ["<p>Перенос из Chrome&nbsp;— в один клик</p>", "import.html"],
+    ['{"about": "Acme \\u2014 \\u044d\\u0442\\u043e сервис"}', "lib/l10n/app_ru.arb"],
   ]) assert.ok(!flags("em-dash", src, file), src);
   for (const [src, file] of [
     ['"hero" = "Your week — sorted";', "en.lproj/Localizable.strings"],
     ["<p>Fast deploys — no config.</p>", "Hero.tsx"],
     ["<p>Ship fast — Быстро</p>", "Hero.tsx"],
+    ['"status" = "%1$@ failed — still showing %2$@";', "ru.lproj/Localizable.strings"],
   ]) assert.ok(flags("em-dash", src, file), src);
   // a Cyrillic dash first does not hide a later English one in the same text
   assert.deepStrictEqual(scanSource("<p>\n  Время — деньги,\n  fast deploys — no config\n</p>\n", "Hero.tsx").filter((f) => f.rule === "em-dash").map((f) => f.line), [3]);
@@ -1841,6 +2193,49 @@ test("default-accent flags Tailwind's indigo or violet as the accent, once per f
   assert.deepStrictEqual(linesFor("default-accent", page, "index.html"), [1]);
 });
 
+test("default-accent reads an accent token written as RGB channels", () => {
+  assert.deepStrictEqual(linesFor("default-accent", ":root {\n  --color-primary: 99 102 241;\n}\n", "app.css"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --primary-rgb: 99, 102, 241; }\n", "theme.css"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --brand: 79 70 229; }\n.btn { background: rgb(var(--brand) / 0.9); }\n", "theme.css"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --color-primary: 37 99 235; --accent-rgb: 15, 118, 110; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --accent: 99 102; --primary: 99 102 241 12; --main: 990 102 241; }\n", "app.css"), []);
+});
+
+test("default-accent reads the accent setting of a component library", () => {
+  for(const name of ["bs-primary", "el-color-primary", "ion-color-primary", "ifm-color-primary", "sl-color-accent", "vp-c-brand-1", "md-sys-color-primary", "mat-sys-primary", "p-primary-color", "pico-primary", "ui-primary"]) {
+    assert.deepStrictEqual(linesFor("default-accent", `:root {\n  --${name}: #4f46e5;\n}\n`, "theme.css"), [2], name);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --bs-primary-rgb: 99, 102, 241; }\n", "theme.css"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", '<ConfigProvider theme={{ token: { colorPrimary: "#6366f1" } }}>\n', "App.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", 'const themeOverrides = { common: { primaryColor: "#6366f1" } };\n', "theme.ts"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", "export default defineAppConfig({\n  ui: { colors: { primary: 'indigo', neutral: 'slate' } },\n})\n", "app.config.ts"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", "const preset = definePreset(Aura, {\n  semantic: {\n    primary: { 50: '{indigo.50}', 500: '{indigo.500}', 950: '{indigo.950}' },\n  },\n});\n", "theme.ts"), [3]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --bs-secondary: #4f46e5; --text-primary: #4f46e5; --el-color-primary-light-9: #4f46e5; --bs-primary: #0d6efd; }\n", "theme.css"), []);
+  assert.deepStrictEqual(linesFor("default-accent", "export default defineAppConfig({ ui: { colors: { primary: 'blue', info: 'indigo' } } })\n", "app.config.ts"), []);
+  assert.deepStrictEqual(linesFor("default-accent", "const outfit = { primary: 'violet', trim: 'gold' };\n", "outfit.ts"), []);
+  assert.deepStrictEqual(linesFor("default-accent", "const preset = definePreset(Aura, { semantic: { primary: { 50: '{blue.50}', 500: '{blue.500}' }, info: { 500: '{indigo.500}' } } });\n", "theme.ts"), []);
+});
+
+test("default-accent reads the accent a Tailwind config names", () => {
+  const config = (colors) => `module.exports = {\n  theme: { extend: { colors: {\n    ${colors}\n  } } },\n};\n`;
+  const lines = (colors) => linesFor("default-accent", config(colors), "tailwind.config.js");
+  assert.deepStrictEqual(lines('primary: { DEFAULT: "#6366f1", dark: "#4f46e5" },'), [3]);
+  assert.deepStrictEqual(lines("brand: {\n      50: '#eef2ff',\n      500: '#6366f1',\n      900: '#312e81',\n    },"), [3]);
+  assert.deepStrictEqual(lines("primary: colors.indigo,"), [3]);
+  assert.deepStrictEqual(lines("accent: colors.violet[600],"), [3]);
+  assert.deepStrictEqual(lines("primary: { DEFAULT: colors.indigo[500], foreground: colors.white },"), [3]);
+  assert.deepStrictEqual(lines('brand: {\n      primary: "#6366f1",\n      secondary: "#a855f7",\n    },'), [4]);
+  for(const colors of [
+    "primary: colors.blue,", "secondary: colors.indigo,", "accent: colors.indigo[100],",
+    'primary: { DEFAULT: "#0f766e", hover: "#4f46e5" },',
+    'primary: { 50: "#eff6ff", 500: "#3b82f6" }, chart: { 500: "#6366f1" },',
+    'primary: { DEFAULT: "hsl(var(--primary))" },',
+  ]) {
+    assert.deepStrictEqual(lines(colors), [], colors);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", "const colors = { purple: \"#4a044e\" };\nexport const theme = { primary: colors.purple };\n", "theme.ts"), []);
+});
+
 test("default-accent reads a button class list longer than 300 characters", () => {
   const classes = "cursor-pointer text-white disabled:opacity-80 disabled:cursor-not-allowed h-[52px] px-[20px] items-center justify-center bg-[#612BD3] flex rounded-[10px] mobile:h-[44px] mobile:rounded-[8px] mobile:font-[600] mobile:disabled:opacity-100 mobile:disabled:bg-btnSimple mobile:disabled:text-textItemBlur";
   const src = (list) => `<button\n  onClick={addMedia}\n  className="${list}"\n>\n  Add\n</button>\n`;
@@ -1862,6 +2257,21 @@ test("default-accent reads a button whose long onClick handler comes before its 
   assert.deepStrictEqual(linesFor("default-accent", src, "Delay.tsx"), [src.split("\n").findIndex((l) => l.includes("className")) + 1]);
   // the class of a tag after a closed button is not the button's
   assert.deepStrictEqual(linesFor("default-accent", `<button\n  ${handler}\n>\n  Set\n</button>\n<div className="h-8 bg-[#612BD3]" />\n`, "Delay.tsx"), []);
+});
+
+test("default-accent knows motion buttons, named button components, and submit inputs as buttons", () => {
+  const accent = "rounded-md bg-indigo-600 px-4 text-white";
+  for(const tag of ["motion.button", "motion.a", "Menu.Button", "MenuButton", "SubmitButton", "NavLink", "AlertDialogAction", "UButton", "v-btn", "el-button"]) {
+    assert.deepStrictEqual(linesFor("default-accent", `<${tag} className="${accent}">Save</${tag}>\n`, "Form.tsx"), [1], tag);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", `<form>\n  <input type="submit" value="Save" class="${accent}">\n</form>\n`, "edit.html"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", `<input class="${accent}" type="button" value="Save">\n`, "edit.html"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", 'input[type="submit"] { background: #4f46e5; }\n', "forms.css"), [1]);
+  for(const tag of ["motion.div", "ButtonGroup", "button-group", "LinkPreview", "Permalink", "section"]) {
+    assert.deepStrictEqual(linesFor("default-accent", `<${tag} className="${accent}">Save</${tag}>\n`, "Form.tsx"), [], tag);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", `<input type="range" class="${accent}">\n<input type="checkbox" class="${accent}">\n`, "edit.html"), []);
+  assert.deepStrictEqual(linesFor("default-accent", 'input[type="checkbox"]:checked { background: #4f46e5; }\n', "forms.css"), []);
 });
 
 test("default-accent reads an accent after a neutral arbitrary color in the same class string", () => {
@@ -2010,6 +2420,23 @@ test("token-sprawl stays quiet on a real scale, pills, font files and repeats", 
   const same = ".a { border-radius: 8px; }\n.b { border-radius: .5rem; }\n.c { border-radius: 0.5rem; }\n".repeat(20);
   assert.deepStrictEqual(linesFor("token-sprawl", same, "site.css"), []);
   assert.deepStrictEqual(linesFor("token-sprawl", '<div className="rounded-[9px] rounded-[10px] rounded-[11px]" />\n', "Card.tsx"), []);
+});
+
+test("token-sprawl leaves the steps of a utility sheet alone, as they are the scale", () => {
+  const steps = [100, 200, 300, 400, 500, 600, 700, 800, 900].map((w, i) => `.fw${i + 1} { font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", steps, "site.css"), []);
+  assert.deepStrictEqual(linesFor("token-sprawl", `@media (min-width: 30em) {\n${steps.replaceAll(" {", "-ns {")}}\n`, "site.css"), []);
+  const corners = [2, 3, 4, 6, 8, 10, 12, 14, 16].map((r, i) => `.rounded-top-${i + 1} {\n  border-start-start-radius: ${r}px;\n  border-start-end-radius: ${r}px;\n}`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", corners, "site.css"), []);
+
+  const cards = [100, 200, 300, 400, 500, 600, 700].map((w, i) => `.fw-card-${i} { color: #111; font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", cards, "site.css"), [7]);
+  const parts = [100, 200, 300, 400, 500, 600, 700].map((w, i) => `.fw${i + 1} .title { font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", parts, "site.css"), [7]);
+  const names = ["brand", "breadcrumb", "broken", "btn-rounded", "fonts", "weighted", "title"].map((name, i) => `.${name} { font-weight: ${i + 1}00; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", names, "site.css"), [7]);
+  const weights = [350, 450, 550, 600, 650, 700, 750].map((w, i) => `.panel-${i} { font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", steps + weights, "site.css"), [16]);
 });
 
 test("icon-tile reads an arbitrary color wash with the tw- prefix", () => {
@@ -2507,6 +2934,21 @@ struct V: View {
   }
 }`;
   assert.deepStrictEqual(linesFor("fixed-text-size", fixed, "V.swift"), [5]);
+});
+
+test("fixed-text-size leaves a SwiftUI size that UIFontMetrics or a share of @ScaledMetric scales alone", () => {
+  const lines = (src) => linesFor("fixed-text-size", src, "Badge.swift");
+  for (const size of ["UIFontMetrics.default.scaledValue(for: 13)", "UIFontMetrics.default.scaledValue(for: CGFloat(points))", "UIFontMetrics(forTextStyle: .body).scaledValue(for: 13)"]) {
+    assert.deepStrictEqual(lines(`Text(name).font(.system(size: ${size}, weight: .semibold))\n`), [], size);
+  }
+  assert.deepStrictEqual(lines("let scaledSize = UIFontMetrics.default.scaledValue(for: size)\nreturn content.font(.system(size: scaledSize, weight: weight))\n"), []);
+  for (const size of ["iconSize * 0.6", "iconSize / 2", "min(iconSize, 40)"]) {
+    assert.deepStrictEqual(lines(`@ScaledMetric private var iconSize = 24.0\nText(name).font(.system(size: ${size}))\n`), [], size);
+  }
+  for (const size of ["13", "side * 0.6", "min(side, 40)"]) {
+    assert.deepStrictEqual(lines(`@ScaledMetric private var iconSize = 24.0\nText(name).font(.system(size: ${size}))\n`), [2], size);
+  }
+  assert.deepStrictEqual(lines("Text(name).font(.system(size: 13)).frame(height: UIFontMetrics.default.scaledValue(for: 20))\n"), [1]);
 });
 
 test("img-no-alt ignores role=presentation inside another attribute value", () => {

@@ -420,7 +420,7 @@ const GOLDEN = {
   "android/activity_main.xml": ["fixed-text-size:11"],
   "android/strings.xml": ["emoji-icon:4"],
   "web/Blob.tsx": ["decorative-blob:3"],
-  "web/Features.tsx": ["staccato-slogan:9", "heavy-weight:9", "narrated-ui:10", "template-punctuation:11", "reassurance-note:12", "static-badge:13", "edge-stripe:14", "off-grid-spacing:15", "em-dash:15", "count-up:16", "decorative-numbering:19"],
+  "web/Features.tsx": ["staccato-slogan:9", "heavy-weight:9", "narrated-ui:10", "template-punctuation:11", "reassurance-note:12", "static-badge:13", "edge-stripe:14", "off-grid-spacing:15", "em-dash:15", "count-up:16", "invented-stat:16", "decorative-numbering:19"],
   "web/Card.svelte": ["clickable-div:7", "img-no-alt:9", "transition-all:7"],
   "web/Hero.astro": ["clickable-div:8", "img-no-alt:10", "transition-all:8", "hover-scale:8"],
   "web/Ionic.html": ["nested-cards:17"],

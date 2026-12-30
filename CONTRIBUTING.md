@@ -70,3 +70,10 @@ When the user decides a tell stays, it is not re-flagged. Project-wide,
 add the rule id to `ignoreRules` in `.unslop-anything/config.json`. For
 one line, add an inline `unslop-anything-ignore <rule-id>` comment.
 Contributors can use either form to test their change.
+
+## Pull requests
+
+- You can have 10 pull requests open at a time, drafts included. GitHub
+  blocks the next one until one of them is merged or closed.
+- Put small changes of the same kind into one pull request. Ten more
+  tags for `clickable-div` are one pull request, not ten.
